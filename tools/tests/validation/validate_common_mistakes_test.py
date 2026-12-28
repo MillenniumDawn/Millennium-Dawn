@@ -294,6 +294,158 @@ def test_state_loop_after_annex(tmp_path, body, expected):
     )
 
 
+# case: (script, expected (line, key, name) findings)
+_LOOP_NAME_CASES = {
+    "value and index": (
+        "find_highest_in_array = {\n\tarray = TST_scores\n"
+        "\tvalue = TST_best\n\tindex = TST_slot\n}\n",
+        [(1, "value", "TST_best"), (1, "index", "TST_slot")],
+    ),
+    "mixed-case break": (
+        "for_each_loop = { array = tst break = temp_TST_stop }\n",
+        [(1, "break", "temp_TST_stop")],
+    ),
+    "nested loop": (
+        "for_each_loop = {\n\tarray = tst\n\tvalue = outer\n"
+        "\tfor_loop_effect = { end = 3 value = Inner }\n}\n",
+        [(4, "value", "Inner")],
+    ),
+    "lowercase names": (
+        "for_each_loop = { array = TST_scores value = v index = i break = stop }\n",
+        [],
+    ),
+    "value of an inner effect": (
+        "for_each_loop = { array = tst set_variable = { var = x value = TST_y } }\n",
+        [],
+    ),
+    "trigger loops read uppercase names": (
+        "limit = { any_of = { array = tst value = TST_x check_variable = { TST_x > 0 } } }\n",
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "script, expected", _LOOP_NAME_CASES.values(), ids=_LOOP_NAME_CASES
+)
+def test_uppercase_loop_names(tmp_path, script, expected):
+    path = "common/scripted_effects/tst.txt"
+    _write(tmp_path, path, script)
+
+    validator = _validator(tmp_path)
+    validator.run_validations()
+
+    assert [(i.category, i.severity, i.file) for i in validator._issues] == [
+        ("uppercase-loop-name", "error", path)
+    ] * len(expected)
+    for issue, (line, key, name) in zip(validator._issues, expected, strict=True):
+        assert issue.line == line
+        assert f"{key} = {name};" in issue.message
+
+
+_SCOPE_LOOP = "tst_loop = {{\n\tfor_each_scope_loop = {{\n\t\tarray = global.tst\n\t\t{}\n\t}}\n}}\n"
+_ROLL = "random = { chance = 5 add_stability = 0.1 }"
+_SEEDED = "random_list = { seed = random 5 = { %s } 95 = { } }"
+
+# case: (loop body, helper effects, expected route)
+_SCOPE_LOOP_ROLL_CASES = {
+    "direct": (_ROLL, "", "random"),
+    "preview roll beside a hidden roll": (
+        f"effect_tooltip = {{ effect_tooltip = {{ {_ROLL} }} }}\n"
+        "hidden_effect = { random_neighbor_state = { add_manpower = 1 } }",
+        "",
+        "random_neighbor_state",
+    ),
+    "preview helper call": (
+        "effect_tooltip = { tst_a = yes }",
+        f"tst_a = {{ {_ROLL} }}\n",
+        None,
+    ),
+    "helper previews a roll": (
+        "tst_a = yes",
+        f"tst_a = {{ effect_tooltip = {{ {_ROLL} }} }}\n",
+        None,
+    ),
+    "quoted tooltip and roll": (
+        'log = "effect_tooltip = { random = yes }"',
+        "",
+        None,
+    ),
+    "unbalanced quoted tooltip before a roll": (
+        'log = "effect_tooltip = {" ' + _ROLL,
+        "",
+        "random",
+    ),
+    "scope named like a preview": (
+        f"event_target:effect_tooltip = {{ {_ROLL} }}",
+        "",
+        "random",
+    ),
+    "unseeded list": ("random_list = { 5 = { } 95 = { } }", "", "random_list"),
+    "seeded list": (_SEEDED % "add_stability = 0.1", "", None),
+    "roll inside a seeded list": (_SEEDED % _ROLL, "", "random"),
+    "through effects": (
+        "tst_a = yes",
+        f"tst_a = {{ tst_b = yes }}\ntst_b = {{ {_ROLL} }}\n",
+        "tst_a > tst_b > random",
+    ),
+    "recursive effect": ("tst_a = yes", "tst_a = { tst_a = yes }\n", None),
+    "four calls deep": (
+        "tst_a = yes",
+        "tst_a = { tst_b = yes }\ntst_b = { tst_c = yes }\ntst_c = { tst_d = yes }\n"
+        f"tst_d = {{ {_ROLL} }}\n",
+        None,
+    ),
+    "random value": ("set_temp_variable_to_random = { var = x max = 100 }", "", None),
+    "neighbor pick": (
+        _SEEDED % "random_neighbor_state = { add_manpower = 1 }",
+        "",
+        "random_neighbor_state",
+    ),
+    "array pick": (
+        "random_scope_in_array = { array = tst add_stability = 0.1 }",
+        "",
+        "random_scope_in_array",
+    ),
+}
+
+
+def _scope_roll_findings(tmp_path, path, script):
+    _write(tmp_path, path, script)
+    validator = _validator(tmp_path)
+    validator.run_validations()
+    return [i for i in validator._issues if i.category == "scope-loop-fixed-roll"]
+
+
+@pytest.mark.parametrize(
+    "body, helpers, route",
+    _SCOPE_LOOP_ROLL_CASES.values(),
+    ids=_SCOPE_LOOP_ROLL_CASES,
+)
+def test_unseeded_roll_in_scope_loop(tmp_path, body, helpers, route):
+    path = "common/scripted_effects/tst.txt"
+    found = _scope_roll_findings(tmp_path, path, _SCOPE_LOOP.format(body) + helpers)
+    assert [(i.severity, i.file, i.line) for i in found] == (
+        [("error", path, 2)] if route else []
+    )
+    if route:
+        assert f"reaches {route} without a seed" in found[0].message
+
+
+def test_preview_loop_does_not_shift_the_executed_loop_line(tmp_path):
+    path = "common/scripted_effects/tst.txt"
+    preview = _SCOPE_LOOP.format(_ROLL).replace("tst_loop", "effect_tooltip")
+    found = _scope_roll_findings(
+        tmp_path, path, f"tst_preview = {{\n{preview}}}\n" + _SCOPE_LOOP.format(_ROLL)
+    )
+    assert [(i.severity, i.file, i.line) for i in found] == [("error", path, 10)]
+
+
+def test_roll_in_scope_loop_of_a_focus_is_ignored(tmp_path):
+    path = "common/national_focus/tst.txt"
+    assert not _scope_roll_findings(tmp_path, path, _SCOPE_LOOP.format(_ROLL))
+
+
 def _findings(validator):
     return [(i.file, i.line, i.message) for i in validator._issues]
 

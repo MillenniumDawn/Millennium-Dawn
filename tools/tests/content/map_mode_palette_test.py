@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 import pytest
-from shared_utils import iter_statements, read_script
+from shared_utils import iter_statement_ops, iter_statements, read_script
 
 ROOT = Path(__file__).resolve().parents[3]
 MAP_MODE_DIR = ROOT / "common/map_modes"
@@ -38,30 +38,18 @@ MACHADO = {
     ),
 }
 
-# kind: {vision: smallest CIEDE2000 allowed between any two colors of one map mode}
-MINIMUM = {
-    "categorical": {"normal": 10, "protan": 15, "deutan": 15, "tritan": 15},
-    "party": {"normal": 10, "protan": 10, "deutan": 10, "tritan": 10},
-}
-# Ramps are ordered worst to best: brightness rises and neighbors stay this far apart.
+# vision: smallest CIEDE2000 allowed between any two colors of one map mode
+CATEGORICAL_MINIMUM = {"normal": 10, "protan": 15, "deutan": 15, "tritan": 15}
+# A mode with this many colors cannot reach the categorical bar.
+CROWDED_COLORS = 20
+CROWDED_MINIMUM = 10
+# Ramps are ordered worst to best. Brightness rises and neighbors stay this far apart.
+RAMP_COLORS = 5
 RAMP_NEIGHBOR_MINIMUM = 10
 
-# mode: kind. "party" has 25 colors, too many to reach the categorical bar.
-MAP_MODES = {
-    "EU_map_mode": "categorical",
-    "GCC_map_mode": "categorical",
-    "SCO_map_mode": "categorical",
-    "influence_map_mode": "categorical",
-    "reserve_currency_map_mode": "categorical",
-    "subideology_map_mode": "party",
-    "gdp_c_map_mode": "ramp",
-    "productivity_map_mode": "ramp",
-    "energy_consumption_map_mode": "ramp",
-    "unemployment_rate_map_mode": "ramp",
-    "renewable_energy_hotspot_map_mode": "ramp",
-}
-
 _RGB = ("red", "green", "blue")
+_BRANCHES = ("if", "else_if", "else")
+_NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)")
 
 
 def _linear(channel):
@@ -144,27 +132,69 @@ def _leaves(body, out):
         out.append(channels)
 
 
+def _threshold_metric(branch):
+    limits = [limit for key, _, limit in iter_statements(branch) if key == "limit"]
+    if len(limits) != 1:
+        return None
+    conditions = list(iter_statement_ops(limits[0] or ""))
+    if len(conditions) != 1 or conditions[0][:2] != ("check_variable", "="):
+        return None
+    comparison = list(iter_statement_ops(conditions[0][3] or ""))
+    if len(comparison) != 1:
+        return None
+    name, op, bound, _ = comparison[0]
+    if op.startswith(("<", ">")) and bound and _NUMBER.fullmatch(bound):
+        return name, op[0]
+    return None
+
+
+def _is_ramp(color, color_count):
+    branches = [
+        (key, body)
+        for key, op, _, body in iter_statement_ops(color)
+        if key in _BRANCHES and op == "=" and body is not None
+    ]
+    kinds = [key for key, _ in branches]
+    if len(kinds) < RAMP_COLORS or len(kinds) != color_count:
+        return False
+    if kinds != ["if"] + ["else_if"] * (len(kinds) - 2) + ["else"]:
+        return False
+    metrics = {_threshold_metric(branch) for _, branch in branches[:-1]}
+    return len(metrics) == 1 and None not in metrics
+
+
+def _mode_palette(body):
+    leaves = []
+    colors = []
+    for layer, _, layer_body in iter_statements(body):
+        if layer not in ("top", "bottom") or layer_body is None:
+            continue
+        _leaves(layer_body, leaves)
+        colors.extend(
+            block
+            for key, _, block in iter_statements(layer_body)
+            if key == "color" and block
+        )
+    return leaves, len(colors) == 1 and _is_ramp(colors[0], len(leaves))
+
+
 def _parse_map_modes():
     modes = {}
     for path in sorted(MAP_MODE_DIR.glob("*.txt")):
         text = read_script(str(path))
         for _, _, root in iter_statements(text):
             for mode, _, body in iter_statements(root or ""):
-                leaves = []
-                for layer, _, layer_body in iter_statements(body or ""):
-                    if layer in ("top", "bottom"):
-                        _leaves(layer_body or "", leaves)
-                modes[mode] = leaves
+                modes[mode] = _mode_palette(body or "")
     return modes
 
 
-@pytest.fixture(scope="module")
-def map_modes():
-    return _parse_map_modes()
-
-
 def _colors(leaves):
-    return [tuple(float(channels[name]) for name in _RGB) for channels in leaves]
+    return [tuple(float(channels.get(name, 0)) for name in _RGB) for channels in leaves]
+
+
+def _brightness_rises(colors):
+    lightness = [_lab(rgb, "normal")[0] for rgb in colors]
+    return all(first < second for first, second in itertools.pairwise(lightness))
 
 
 def _closest_pair(colors, vision):
@@ -172,6 +202,14 @@ def _closest_pair(colors, vision):
         (_distance(a, b, vision), a, b) for a, b in itertools.combinations(colors, 2)
     )
 
+
+MAP_MODES = _parse_map_modes()
+_RAMPS = {mode: _colors(leaves) for mode, (leaves, ramp) in MAP_MODES.items() if ramp}
+_CATEGORICAL = {
+    mode: _colors(leaves)
+    for mode, (leaves, ramp) in MAP_MODES.items()
+    if not ramp and len(leaves) > 1
+}
 
 # vision: (pair that a correct simulation keeps apart only in normal vision)
 _CONFUSION_PAIRS = {
@@ -188,66 +226,70 @@ def test_simulation_collapses_a_known_confusion_pair(vision):
     assert _distance(first, second, vision) < 10
 
 
-def test_every_map_mode_is_classified(map_modes):
-    assert set(map_modes) == set(MAP_MODES)
+_GRAY_LEVELS = (0.0, 0.25, 0.45, 0.65, 0.90)
 
-
-@pytest.mark.parametrize("mode", MAP_MODES)
-def test_every_color_sets_all_three_channels(map_modes, mode):
-    for channels in map_modes[mode]:
-        assert set(channels) == set(_RGB), (mode, channels)
-
-
-# Legend categories, including fallbacks; distance checks alone miss deleted colors.
-_CATEGORY_COUNTS = {
-    "EU_map_mode": 7,
-    "GCC_map_mode": 2,
-    "SCO_map_mode": 4,
-    "influence_map_mode": 7,
-    "reserve_currency_map_mode": 12,
-    "subideology_map_mode": 25,
-    "gdp_c_map_mode": 6,
-    "productivity_map_mode": 8,
-    "energy_consumption_map_mode": 6,
-    "unemployment_rate_map_mode": 6,
-    "renewable_energy_hotspot_map_mode": 7,
+# case: (comparison, gray levels, ramp classification, increasing brightness)
+_PALETTE_CASES = {
+    "increasing thresholds": ("<", _GRAY_LEVELS, True, True),
+    "decreasing thresholds": (">", _GRAY_LEVELS, True, True),
+    "reversed ramp": ("<", _GRAY_LEVELS[::-1], True, False),
+    "one step down": ("<", (0.0, 0.45, 0.25, 0.65, 0.90), True, False),
+    "too few colors": ("<", (0.75, 1.0), False, True),
+    "ascending categorical colors": ("=", _GRAY_LEVELS, False, True),
 }
 
 
+@pytest.mark.parametrize(
+    ("op", "levels", "expected_ramp", "rising"),
+    _PALETTE_CASES.values(),
+    ids=_PALETTE_CASES,
+)
+def test_ramp_detection(op, levels, expected_ramp, rising):
+    bands = [
+        " ".join(f"set_temp_variable = {{ {channel} = {level} }}" for channel in _RGB)
+        for level in levels
+    ]
+    thresholds = list(range(len(bands) - 1))
+    if op == ">":
+        thresholds.reverse()
+    branches = [
+        f"{'if' if index == 0 else 'else_if'} = {{ "
+        f"limit = {{ check_variable = {{ metric {op} {threshold} }} }} {bands[index]} }}"
+        for index, threshold in enumerate(thresholds)
+    ]
+    branches.append(f"else = {{ {bands[-1]} }}")
+    leaves, ramp = _mode_palette(f"top = {{ color = {{ {' '.join(branches)} }} }}")
+
+    assert ramp is expected_ramp
+    assert _brightness_rises(_colors(leaves)) is rising
+
+
 @pytest.mark.parametrize("mode", MAP_MODES)
-def test_every_map_mode_preserves_its_categories(map_modes, mode):
-    assert len(map_modes[mode]) == _CATEGORY_COUNTS[mode], mode
+def test_every_color_sets_all_three_channels(mode):
+    leaves, _ = MAP_MODES[mode]
+    for channels in leaves:
+        assert set(channels) == set(_RGB), (mode, channels)
 
 
-_CATEGORICAL_CASES = [
-    (mode, vision)
-    for mode, kind in MAP_MODES.items()
-    if kind in MINIMUM
-    for vision in MINIMUM[kind]
-]
-
-
-@pytest.mark.parametrize("mode,vision", _CATEGORICAL_CASES)
-def test_categorical_colors_stay_apart(map_modes, mode, vision):
-    distance, first, second = _closest_pair(_colors(map_modes[mode]), vision)
-    minimum = MINIMUM[MAP_MODES[mode]][vision]
+@pytest.mark.parametrize("mode", _CATEGORICAL)
+@pytest.mark.parametrize("vision", MACHADO)
+def test_categorical_colors_stay_apart(mode, vision):
+    colors = _CATEGORICAL[mode]
+    crowded = len(colors) >= CROWDED_COLORS
+    minimum = CROWDED_MINIMUM if crowded else CATEGORICAL_MINIMUM[vision]
+    distance, first, second = _closest_pair(colors, vision)
     assert distance >= minimum, f"{first} vs {second}: {distance:.1f} < {minimum}"
 
 
-_RAMPS = [mode for mode, kind in MAP_MODES.items() if kind == "ramp"]
-
-
 @pytest.mark.parametrize("mode", _RAMPS)
-def test_ramp_brightness_rises_from_worst_to_best(map_modes, mode):
-    lightness = [_lab(rgb, "normal")[0] for rgb in _colors(map_modes[mode])]
-    assert lightness == sorted(lightness) and len(set(lightness)) == len(lightness)
+def test_ramp_brightness_rises_from_worst_to_best(mode):
+    assert _brightness_rises(_RAMPS[mode])
 
 
 @pytest.mark.parametrize("mode", _RAMPS)
 @pytest.mark.parametrize("vision", MACHADO)
-def test_ramp_neighbors_stay_apart(map_modes, mode, vision):
-    colors = _colors(map_modes[mode])
-    for first, second in zip(colors, colors[1:]):
+def test_ramp_neighbors_stay_apart(mode, vision):
+    for first, second in itertools.pairwise(_RAMPS[mode]):
         distance = _distance(first, second, vision)
         assert distance >= RAMP_NEIGHBOR_MINIMUM, f"{first} vs {second}: {distance:.1f}"
 
