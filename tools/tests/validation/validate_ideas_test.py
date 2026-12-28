@@ -1879,11 +1879,88 @@ def _write_run_mod(tmp_path):
 
 
 def test_run_calls_every_check(tmp_path, monkeypatch):
-    validator = _validator(tmp_path, missing_name_loc=True, suggest_consolidation=True)
+    validator = _validator(
+        tmp_path, id_case=True, missing_name_loc=True, suggest_consolidation=True
+    )
     monkeypatch.setattr(validator, "_parse_all_ideas", lambda: ({}, {}, {"f": ["x"]}))
     validator.unused_ideas = True
     called, checks = checks_called_by_run(validator, monkeypatch)
     assert called == checks
+
+
+# case: (idea ID, whether to warn)
+_ID_CASES = {
+    "ordinary uppercase word": ("TST_Upper", True),
+    "lowercase": ("TST_lower", False),
+    "shared name": ("SHARED_Upper", False),
+    "unregistered three-letter prefix": ("UNK_Upper", False),
+    "alias is not a country prefix": ("ALI_Upper", False),
+    "abbreviation from shared list": ("TST_AI", False),
+    "idea abbreviation": ("TST_ITUC", False),
+    "abbreviation inside a longer word": ("TST_ITUCExtra", True),
+    "single-letter suffix": ("TST_lower_I", True),
+}
+
+
+@pytest.mark.parametrize(("name", "warns"), _ID_CASES.values(), ids=_ID_CASES)
+def test_id_case(tmp_path, name, warns):
+    _write(tmp_path, "common/country_tags/00_tags.txt", 'TST = "countries/Test.txt"\n')
+    _write(
+        tmp_path, "common/country_tag_aliases/aliases.txt", "ALI = { fallback = TST }"
+    )
+    _write(
+        tmp_path,
+        "common/characters/test.txt",
+        "characters = { test = { advisor = { idea_token = TST_Character } } }",
+    )
+    idea_file = "common/ideas/test.txt"
+    _write(
+        tmp_path,
+        idea_file,
+        f"# {name} = {{}}\nideas = {{ country = {{\n"
+        f"  TST_lower_idea = {{ modifier = {{ {name} = {{}} }} }}\n"
+        f"  {name} = {{}}\n"
+        "} }\n",
+    )
+    validator = _validator(tmp_path)
+    _, _, ideas_by_file = validator._parse_all_ideas()
+
+    validator.validate_id_case(ideas_by_file)
+
+    assert [
+        (issue.severity, issue.category, issue.file, issue.line, issue.message)
+        for issue in validator._issues
+    ] == (
+        [
+            (
+                Severity.WARNING,
+                "idea-id-case",
+                idea_file,
+                4,
+                f"Idea {name} is not lowercase after its country tag",
+            )
+        ]
+        if warns
+        else []
+    )
+
+
+def test_id_case_staged_uses_only_staged_idea_files(tmp_path, no_vanilla_gfx):
+    _write(tmp_path, "common/country_tags/00_tags.txt", 'TST = "countries/Test.txt"\n')
+    staged_file = "common/ideas/staged.txt"
+    _write(tmp_path, staged_file, _ideas("hidden_ideas", _idea("TST_Staged")))
+    _write(
+        tmp_path, "common/ideas/other.txt", _ideas("hidden_ideas", _idea("TST_Other"))
+    )
+    validator = _validator(tmp_path, id_case=True)
+    validator.staged_only = True
+    validator.staged_files = [staged_file]
+
+    validator.run_validations()
+
+    assert [
+        issue.file for issue in validator._issues if issue.category == "idea-id-case"
+    ] == [staged_file]
 
 
 _DEAD_NAME = (
@@ -2012,11 +2089,13 @@ def test_extra_cli_arguments_default_to_the_documented_values(tmp_path):
 
     defaults = parser.parse_args([])
     assert (
+        defaults.id_case,
         defaults.missing_name_loc,
         defaults.missing_starting_desc,
         defaults.unused_ideas,
         defaults.suggest_consolidation,
-    ) == (False, False, True, False)
+    ) == (False, False, False, True, False)
+    assert parser.parse_args(["--id-case"]).id_case is True
     assert parser.parse_args(["--no-unused-ideas"]).unused_ideas is False
     assert parser.parse_args(["--missing-name-loc"]).missing_name_loc is True
     assert parser.parse_args(["--missing-starting-desc"]).missing_starting_desc is True
