@@ -462,6 +462,8 @@ def _parse_effect_contracts_from_file(
 
 def _normalize_multiline_set_temp(text: str) -> str:
     """Collapse multi-line temp-variable writes without changing line numbers."""
+    if "_temp_variable" not in text:
+        return text
     normalized = []
     cursor = 0
     pattern = re.compile(r"\b(" + _TEMP_WRITERS + r")\s*=\s*\{")
@@ -500,6 +502,25 @@ def _normalize_multiline_set_temp(text: str) -> str:
     return "".join(normalized)
 
 
+def _loop_temp_writes(text: str) -> Dict[int, List[Tuple[int, str]]]:
+    """Line -> (column, name) for each temp variable a loop opened there sets."""
+    loop_temps: Dict[int, List[Tuple[int, str]]] = {}
+    if not any(loop in text for loop in _LOOP_TEMPS):
+        return loop_temps
+    offsets = compute_line_offsets(text)
+    for m in _LOOP_OPEN_RE.finditer(text):
+        body, _end = extract_block_from_text(text, m.end() - 1)
+        names = dict(_LOOP_TEMPS[m.group(1)])
+        for name in iter_flat_matches(body, _LOOP_NAME_RE):
+            if name.group(1) in names:
+                names[name.group(1)] = name.group(2)
+        column = m.end() - (text.rfind("\n", 0, m.start()) + 1)
+        loop_temps.setdefault(line_for_offset(offsets, m.start()), []).extend(
+            (column, var) for var in names.values()
+        )
+    return loop_temps
+
+
 def _tokenize(text: str) -> List[Tuple[str, int, str, str]]:
     """Tokenize script text, comments stripped and quotes blanked, into tokens.
 
@@ -519,19 +540,7 @@ def _tokenize(text: str) -> List[Tuple[str, int, str, str]]:
     # match them on a single line.
     text = _normalize_multiline_set_temp(text)
 
-    # Line -> (column, name) for each temp variable a loop opened there sets.
-    loop_temps: Dict[int, List[Tuple[int, str]]] = {}
-    offsets = compute_line_offsets(text)
-    for m in _LOOP_OPEN_RE.finditer(text):
-        body, _end = extract_block_from_text(text, m.end() - 1)
-        names = dict(_LOOP_TEMPS[m.group(1)])
-        for name in iter_flat_matches(body, _LOOP_NAME_RE):
-            if name.group(1) in names:
-                names[name.group(1)] = name.group(2)
-        column = m.end() - (text.rfind("\n", 0, m.start()) + 1)
-        loop_temps.setdefault(line_for_offset(offsets, m.start()), []).extend(
-            (column, var) for var in names.values()
-        )
+    loop_temps = _loop_temp_writes(text)
 
     tokens: List[Tuple[str, int, str, str]] = []
     lines = text.splitlines()
@@ -541,45 +550,39 @@ def _tokenize(text: str) -> List[Tuple[str, int, str, str]]:
         # After the loop's own open token, so the names land in its frame.
         for column, var in loop_temps.get(lineno, ()):
             line_tokens.append((column, 0, ("set_temp", lineno, var, "")))
-        for m in _SET_TEMP_RE.finditer(raw):
-            kind = (
-                "add_temp"
-                if m.group().startswith(("add_to", "subtract_from"))
-                else "set_temp"
-            )
-            line_tokens.append(
-                (m.start(), 0, (kind, lineno, m.group(1), m.group(2).strip()))
-            )
-        for m in _KW_OPEN_RE.finditer(raw):
-            kw = m.group(1)
-            line_tokens.append(
-                (
-                    m.start(),
-                    1,
-                    (
-                        (
-                            "scope_open"
-                            if kw.lower() in SCOPE_CHANGING_KEYWORDS
-                            or kw in EFFECT_BLOCK_KEYWORDS
-                            else "plain_open"
-                        ),
-                        lineno,
-                        kw,
-                        "",
-                    ),
+        if "_temp_variable" in raw:
+            for m in _SET_TEMP_RE.finditer(raw):
+                kind = (
+                    "add_temp"
+                    if m.group().startswith(("add_to", "subtract_from"))
+                    else "set_temp"
                 )
-            )
-        for m in re.finditer(r"\}", raw):
-            line_tokens.append((m.start(), 0, ("close", lineno, "", "")))
-        for m in _CALL_RE.finditer(raw):
-            line_tokens.append((m.start(), 0, ("call", lineno, m.group(1), "")))
+                line_tokens.append(
+                    (m.start(), 0, (kind, lineno, m.group(1), m.group(2).strip()))
+                )
+        if "{" in raw:
+            for m in _KW_OPEN_RE.finditer(raw):
+                kw = m.group(1)
+                kind = (
+                    "scope_open"
+                    if kw.lower() in SCOPE_CHANGING_KEYWORDS
+                    or kw in EFFECT_BLOCK_KEYWORDS
+                    else "plain_open"
+                )
+                line_tokens.append((m.start(), 1, (kind, lineno, kw, "")))
+        close = raw.find("}")
+        while close != -1:
+            line_tokens.append((close, 0, ("close", lineno, "", "")))
+            close = raw.find("}", close + 1)
+        if "yes" in raw:
+            for m in _CALL_RE.finditer(raw):
+                line_tokens.append((m.start(), 0, ("call", lineno, m.group(1), "")))
 
-        # Sort by source position, not by the category that discovered a token.
-        # The remaining fields make overlapping matches deterministic.
-        line_tokens.sort(
-            key=lambda item: (item[0], item[1], item[2][0], item[2][2], item[2][3])
-        )
-        tokens.extend(token for _offset, _priority, token in line_tokens)
+        # Every token here has the same line number, so tuple order breaks ties.
+        if len(line_tokens) > 1:
+            line_tokens.sort()
+        for _offset, _priority, token in line_tokens:
+            tokens.append(token)
 
     return tokens
 
@@ -685,17 +688,16 @@ def _validate_call_sites_in_file(
         str,
         "frozenset[str]",
         "frozenset[str]",
-        "frozenset[str]",
     ],
 ) -> List[Tuple[str, str, int]]:
     """Validate one file for missing required params and orphaned sets.
 
     A call may share its line with enclosing wrappers and closing braces,
-    but not other statements. ``audit_names`` checks uncontracted effects too.
+    but not other statements.
 
     Returns a list of (category, message, line_number) tuples.
     """
-    filepath, contracts, mod_path, valid_tags, audit_names, effect_names = args
+    filepath, contracts, mod_path, valid_tags, effect_names = args
 
     try:
         with open(filepath, "r", encoding="utf-8-sig") as fh:
@@ -711,7 +713,7 @@ def _validate_call_sites_in_file(
 
     # Quick pre-check: does this file reference any contracted effect?
     contracted_names = set(contracts.keys())
-    if not audit_names and not any(name in text for name in contracted_names):
+    if not any(name in text for name in contracted_names):
         return results
 
     lines = text.splitlines()
@@ -721,11 +723,6 @@ def _validate_call_sites_in_file(
     tokens = disk_cache.per_file_cached_by_content(
         mod_path, "scripted_params.tokens", filepath, text, lambda: _tokenize(text)
     )
-    contracted_lines = {
-        line
-        for kind, line, name, _rhs in tokens
-        if kind == "call" and name in contracts
-    }
 
     # Scope stack.  Each frame:
     #   "scope_changing": bool — True if opened by a scope-changing keyword
@@ -799,17 +796,14 @@ def _validate_call_sites_in_file(
         elif kind == "call":
             contracted = value in contracts
             if (
-                (
-                    contracted
-                    or (value in audit_names and lineno not in contracted_lines)
-                )
+                contracted
                 and lineno not in shared_lines
                 and not _SINGLE_CALL_LINE_RE.fullmatch(lines[lineno - 1].strip())
             ):
                 shared_lines.add(lineno)
                 results.append(
                     (
-                        "call-shares-line" if contracted else "audit-call-shares-line",
+                        "call-shares-line",
                         f"{rel}:{lineno} - '{value}' shares its line with other "
                         f"statements; put the call on its own line",
                         lineno,
@@ -1304,9 +1298,8 @@ class Validator(BaseValidator):
     TITLE = "SCRIPTED EFFECT PARAMETER VALIDATION"
     STAGED_EXTENSIONS = [".txt"]
 
-    def __init__(self, *args, audit_shared_lines: bool = False, **kwargs):
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.audit_shared_lines = audit_shared_lines
         self._effect_names: Set[str] = set()
         self._contracts: Dict[str, Dict[str, List[str]]] = {}
         # Every declared parameter, required or optional -> effects declaring it.
@@ -1409,14 +1402,12 @@ class Validator(BaseValidator):
         self.log(f"  Scanning {len(files)} files for effect calls")
 
         effect_names = frozenset(self._effect_names)
-        audit_names = effect_names if self.audit_shared_lines else frozenset()
         args_list = [
             (
                 f,
                 self._contracts,
                 self.mod_path,
                 self._valid_tags,
-                audit_names,
                 effect_names,
             )
             for f in files
@@ -1433,7 +1424,6 @@ class Validator(BaseValidator):
         gain_cap_results = []
         gain_floor_results = []
         shared_line_results = []
-        audit_shared_line_results = []
         unsupported_argument_results = []
         unsupported_placeholder_results = []
         lowercase_scope_results = []
@@ -1456,8 +1446,6 @@ class Validator(BaseValidator):
                     gain_floor_results.append(message)
                 elif category == "call-shares-line":
                     shared_line_results.append(message)
-                elif category == "audit-call-shares-line":
-                    audit_shared_line_results.append(message)
                 elif category == "unsupported-effect-arguments":
                     unsupported_argument_results.append(message)
                 elif category == "unsupported-effect-placeholder":
@@ -1552,14 +1540,6 @@ class Validator(BaseValidator):
             severity=Severity.ERROR,
             category="call-shares-line",
         )
-        if self.audit_shared_lines:
-            self._report(
-                audit_shared_line_results,
-                "No uncontracted effect calls share a line with other statements",
-                "Uncontracted effect calls sharing a line with other statements:",
-                severity=Severity.WARNING,
-                category="audit-call-shares-line",
-            )
 
         owners = {}
         for var, effects in self._declared.items():
@@ -1606,19 +1586,8 @@ class Validator(BaseValidator):
         )
 
 
-def _add_extra_args(parser):
-    parser.add_argument(
-        "--audit-shared-lines",
-        action="store_true",
-        dest="audit_shared_lines",
-        help="Also warn on uncontracted scripted effect calls that share a line "
-        "with other statements; contracted calls remain errors",
-    )
-
-
 if __name__ == "__main__":
     run_validator_main(
         Validator,
         "Validate scripted effect parameters in Millennium Dawn mod",
-        extra_args_fn=_add_extra_args,
     )

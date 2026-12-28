@@ -72,12 +72,15 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
         ValidatorSpec("countries", "validate_countries.py", _CORE_GROUPS),
         ValidatorSpec("unused-scripted", "validate_unused_scripted.py", _CORE_GROUPS),
         ValidatorSpec("agency-upgrades", "validate_agency_upgrades.py", _CORE_GROUPS),
-        # --missing-loc stays off: its `_desc` backlog would drown the report.
         ValidatorSpec(
             "ideas",
             "validate_ideas.py",
             _CORE_GROUPS,
-            args=("--missing-name-loc", "--suggest-consolidation"),
+            args=(
+                "--missing-name-loc",
+                "--missing-starting-desc",
+                "--suggest-consolidation",
+            ),
         ),
         ValidatorSpec("set-variables", "validate_set_variables.py", _CORE_GROUPS),
         # Cross-references the committed vanilla_defines.txt manifest.

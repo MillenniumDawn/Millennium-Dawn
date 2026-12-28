@@ -1695,6 +1695,19 @@ _COUNT_CASES: dict[
     ],
     _check_country_exists_scope_contradiction: [
         (
+            "untested country scope is not a plain AND parent",
+            0,
+            ["AAA = { NOT = { country_exists = BBB } BBB = { has_war = yes } }\n"],
+        ),
+        (
+            "two existence tests in one NOT are a NAND",
+            0,
+            [
+                "limit = { NOT = { country_exists = AAA country_exists = BBB }\n",
+                "\tBBB = { has_war = yes } }\n",
+            ],
+        ),
+        (
             "multi-line NOT = { country_exists = CAN } flagged",
             1,
             [
