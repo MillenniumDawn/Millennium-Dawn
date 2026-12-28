@@ -638,6 +638,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `gfx/texticons/keys_and_clicks/x.dds`.
 - `duplicate-sprite`, `case-variant-sprite` (ERROR): the message says whether the blocks
   share a texture. Unquoted `texturefile` values are read the same as quoted ones.
+- `missing-designer-icon` (WARNING): an equipment module, or a module category, with
+  neither a `GFX_EMI_<name>` nor a `GFX_SMI_<name>` sprite in the mod or vanilla. A
+  category counts only when a hull slot offers it next to another one, because the
+  designer shows no category in a single-category slot. A category with no modules still
+  reports: draw the icon or drop it from the slots. Known gaps: a module's `gfx =`
+  fallback icon is not read, and neither are categories that only an equipped module
+  unlocks.
+- `untracked-placeholder-art` (WARNING): an uppercase `TODO` or `PLACEHOLDER` comment in
+  `interface/**/*.gfx` with no issue number, such as `(#1234)`, on the same line.
 - `raw-icon-path` (ERROR): `icon =` inside `create_equipment_variant`, or an entry in a
   `graphic_db` `icons = { }` block, that is a texture path instead of a `GFX_` sprite.
   Quoted and unquoted, slash or backslash. Comments and focus-tree `icon =` are ignored.
