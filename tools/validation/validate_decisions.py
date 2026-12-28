@@ -1906,7 +1906,6 @@ def parse_decision_categories(
 # block can start.
 _LINE_OPENER_RE = re.compile(r"^(\S+) = \{", re.MULTILINE)
 _ID_PREFIX_RE = re.compile(r"^[A-Z][A-Z0-9]*_")
-_TAG_PREFIX_RE = re.compile(r"^([A-Z][A-Z0-9]{2})_")
 
 
 def _named_country(name: str, country_tags: AbstractSet[str]) -> Optional[str]:
@@ -2155,7 +2154,6 @@ class Validator(BaseValidator):
         missing_icons: bool = False,
         unannounced_categories: bool = False,
         id_case: bool = False,
-        prefix_owner: bool = False,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
@@ -2163,7 +2161,6 @@ class Validator(BaseValidator):
         self.missing_icons = missing_icons
         self.unannounced_categories = unannounced_categories
         self.id_case = id_case
-        self.prefix_owner = prefix_owner
         self._activation_removal_cache: Optional[_ActivationScan] = None
         self._ai_only_by_category: Optional[Set[str]] = None
         self._ai_only_categories: Optional[Dict[str, str]] = None
@@ -3828,46 +3825,6 @@ class Validator(BaseValidator):
             category="decision-id-case",
         )
 
-    def validate_prefix_owner(self):
-        """Flag decisions whose tag prefix names a country their allowed does not admit.
-
-        Opt-in: shared systems prefix with the subject country on purpose.
-        """
-        self._log_section("Checking decision prefixes against their owners...")
-        token_to_cat = {
-            dec: cat
-            for cat, decs in parse_categories_with_decisions(self.mod_path).items()
-            for dec in decs
-        }
-        cat_pins = _category_allowed_pins(parse_decision_categories(self.mod_path))
-        country_tags = self._country_tags()
-
-        results = []
-        for d in parse_all_decision_factories(self.mod_path):
-            prefix = _TAG_PREFIX_RE.match(d.token)
-            if not prefix or prefix.group(1) not in country_tags:
-                continue
-            pins = _flat_tag_pins(d.allowed) or {
-                tag for _, tag in cat_pins.get(token_to_cat.get(d.token, ""), set())
-            }
-            if pins and prefix.group(1) not in pins:
-                results.append(
-                    (
-                        f"Decision {d.token} has the {prefix.group(1)} prefix but"
-                        f" allowed admits {', '.join(sorted(pins))}",
-                        d.source_path,
-                        d.line,
-                    )
-                )
-
-        self._report(
-            results,
-            "✓ Decision prefixes match the countries allowed to take them",
-            "Decisions whose tag prefix names a country their allowed does not admit:",
-            Severity.WARNING,
-            category="decision-prefix-owner",
-        )
-
     def _unannounced_categories(self) -> List[str]:
         """Findings for mid-game categories nothing announces to the player."""
         ai_only = self._get_ai_only_categories()
@@ -5111,13 +5068,6 @@ class Validator(BaseValidator):
                 "Skipping decision id case check (pass --id-case to enable)"
             )
 
-        if self.prefix_owner:
-            self.validate_prefix_owner()
-        else:
-            self._log_section(
-                "Skipping decision prefix owner check (pass --prefix-owner to enable)"
-            )
-
 
 def _add_extra_args(parser):
     parser.add_argument(
@@ -5142,12 +5092,6 @@ def _add_extra_args(parser):
         action="store_true",
         dest="id_case",
         help="Flag decision and category ids with uppercase after the tag prefix",
-    )
-    parser.add_argument(
-        "--prefix-owner",
-        action="store_true",
-        dest="prefix_owner",
-        help="Flag decisions whose tag prefix names a country their allowed does not admit",
     )
 
 
