@@ -67,7 +67,16 @@ def test_specs_carry_their_opt_in_checks():
             True,
         ),
         "focus-tree": (("--missing-icons",), (), True),
-        "ideas": (("--missing-name-loc", "--suggest-consolidation"), (), True),
+        "ideas": (
+            (
+                "--id-case",
+                "--missing-name-loc",
+                "--missing-starting-desc",
+                "--suggest-consolidation",
+            ),
+            (),
+            True,
+        ),
         "math-expressions": (("--clamp-bounds",), (), True),
         "party-loc": ((), ("--all",), True),
         "variables": (("--redundant-focus-flags",), (), True),
