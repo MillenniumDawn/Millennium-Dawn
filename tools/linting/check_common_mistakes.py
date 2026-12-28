@@ -1183,7 +1183,9 @@ def _check_mutually_exclusive_contradictions(lines):
 def _check_has_idea_mutex_in_not_block(lines):
     """Flag NOT/AND blocks containing 2+ has_idea checks from the same mutex group."""
     src = _source(lines)
-    if not any(idea in src.raw for idea in _IDEA_TO_MUTEX_GROUP):
+    if src.raw.count("has_idea") < 2 or not any(
+        idea in src.raw for idea in _IDEA_TO_MUTEX_GROUP
+    ):
         return []
     issues = []
 
@@ -1313,6 +1315,18 @@ def _ce_blank_nested(text, pattern):
         text = new
 
 
+def _ce_tested_tags(src):
+    """Only scopes named by a literal existence test need a dead-tag scan."""
+    if "country_exists" not in src.raw or "NOT" not in src.raw:
+        return set()
+    return {
+        match[1]
+        for row in _lines_with(src, "country_exists")
+        for match in _RE_CE_TOKEN.finditer(src.depth_code[row])
+        if match[1] and match[1] not in _CE_LOGIC_TAGS
+    }
+
+
 def _check_country_exists_scope_contradiction(lines):
     """Flag an AND block with both `NOT = { country_exists = TAG }` and a
     `TAG = { ... }` country-scope switch as direct siblings.
@@ -1336,8 +1350,8 @@ def _check_country_exists_scope_contradiction(lines):
     # (raw, inside a NOT), "not_country_exists" (emitted from a closed NOT),
     # or "scope_switch" (emitted from a closed country-scope block).
     src = _source(lines)
-    # Every finding comes from a country_exists token.
-    if "country_exists" not in src.raw:
+    tested_tags = _ce_tested_tags(src)
+    if not tested_tags:
         return issues
     stack = [[False, False, "", 0, [], []]]
 
@@ -1376,7 +1390,7 @@ def _check_country_exists_scope_contradiction(lines):
                     block_text = " ".join(popped_texts)
                     stack[-1][5].append("{ " + block_text + " }")
                     parent = stack[-1][4]
-                    if popped_or:
+                    if popped_or or (popped_tag and popped_tag not in tested_tags):
                         pass
                     elif popped_not:
                         ce_children = [
@@ -1384,21 +1398,18 @@ def _check_country_exists_scope_contradiction(lines):
                             for cl, ck, ctag in popped_children
                             if ck == "country_exists"
                         ]
-                        # Direct statements = assignments/comparisons left after
-                        # blanking child blocks, plus the country_exists tokens
-                        # (consumed, never in text). A NOT with several is a
-                        # NAND: no child is individually negated.
-                        direct = _ce_blank_nested(block_text, _RE_CE_BRACE_BLOCK)
-                        n_stmts = len(_RE_CE_STMT.findall(direct)) + len(ce_children)
-                        if n_stmts <= 1:
-                            for cl, ctag in ce_children:
-                                parent.append((cl, "not_country_exists", ctag))
+                        # A NOT with multiple statements is NAND, not a negated test.
+                        if len(ce_children) == 1 and not _RE_CE_STMT.search(
+                            _ce_blank_nested(block_text, _RE_CE_BRACE_BLOCK)
+                        ):
+                            cl, ctag = ce_children[0]
+                            parent.append((cl, "not_country_exists", ctag))
                     elif popped_tag:
                         scan = _ce_blank_nested(block_text, _RE_CE_VAR_BLOCK)
                         keys = _RE_CE_TRIGGER_KEY.findall(scan)
                         if keys and not all(k in _CE_DEAD_TAG_SAFE for k in keys):
                             parent.append((pop_line, "scope_switch", popped_tag))
-                    else:
+                    elif len(popped_children) >= 2:
                         not_exists = [
                             (cl, ctag)
                             for cl, ck, ctag in popped_children
@@ -1571,13 +1582,11 @@ def _check_consecutive_scope_blocks(lines):
     logic_depths = set()
     src = _source(lines)
 
-    for i, line in enumerate(src):
+    # The gap check below already rejects intervening nonblank lines.
+    for i in src.brace_lines:
+        line = src[i]
         opens = src.opens[i]
         closes = src.closes[i]
-        # A braceless line can only end a pending tag pair; with none pending
-        # it changes no state (both openers below need a brace in code).
-        if prev_tag is None and not opens and not closes:
-            continue
         lineno = i + 1
         code = src.code[i]
         stripped = code.strip()
