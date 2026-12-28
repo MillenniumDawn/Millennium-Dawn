@@ -462,6 +462,8 @@ def _parse_effect_contracts_from_file(
 
 def _normalize_multiline_set_temp(text: str) -> str:
     """Collapse multi-line temp-variable writes without changing line numbers."""
+    if "_temp_variable" not in text:
+        return text
     normalized = []
     cursor = 0
     pattern = re.compile(r"\b(" + _TEMP_WRITERS + r")\s*=\s*\{")
@@ -500,6 +502,25 @@ def _normalize_multiline_set_temp(text: str) -> str:
     return "".join(normalized)
 
 
+def _loop_temp_writes(text: str) -> Dict[int, List[Tuple[int, str]]]:
+    """Line -> (column, name) for each temp variable a loop opened there sets."""
+    loop_temps: Dict[int, List[Tuple[int, str]]] = {}
+    if not any(loop in text for loop in _LOOP_TEMPS):
+        return loop_temps
+    offsets = compute_line_offsets(text)
+    for m in _LOOP_OPEN_RE.finditer(text):
+        body, _end = extract_block_from_text(text, m.end() - 1)
+        names = dict(_LOOP_TEMPS[m.group(1)])
+        for name in iter_flat_matches(body, _LOOP_NAME_RE):
+            if name.group(1) in names:
+                names[name.group(1)] = name.group(2)
+        column = m.end() - (text.rfind("\n", 0, m.start()) + 1)
+        loop_temps.setdefault(line_for_offset(offsets, m.start()), []).extend(
+            (column, var) for var in names.values()
+        )
+    return loop_temps
+
+
 def _tokenize(text: str) -> List[Tuple[str, int, str, str]]:
     """Tokenize script text, comments stripped and quotes blanked, into tokens.
 
@@ -519,19 +540,7 @@ def _tokenize(text: str) -> List[Tuple[str, int, str, str]]:
     # match them on a single line.
     text = _normalize_multiline_set_temp(text)
 
-    # Line -> (column, name) for each temp variable a loop opened there sets.
-    loop_temps: Dict[int, List[Tuple[int, str]]] = {}
-    offsets = compute_line_offsets(text)
-    for m in _LOOP_OPEN_RE.finditer(text):
-        body, _end = extract_block_from_text(text, m.end() - 1)
-        names = dict(_LOOP_TEMPS[m.group(1)])
-        for name in iter_flat_matches(body, _LOOP_NAME_RE):
-            if name.group(1) in names:
-                names[name.group(1)] = name.group(2)
-        column = m.end() - (text.rfind("\n", 0, m.start()) + 1)
-        loop_temps.setdefault(line_for_offset(offsets, m.start()), []).extend(
-            (column, var) for var in names.values()
-        )
+    loop_temps = _loop_temp_writes(text)
 
     tokens: List[Tuple[str, int, str, str]] = []
     lines = text.splitlines()
@@ -541,45 +550,39 @@ def _tokenize(text: str) -> List[Tuple[str, int, str, str]]:
         # After the loop's own open token, so the names land in its frame.
         for column, var in loop_temps.get(lineno, ()):
             line_tokens.append((column, 0, ("set_temp", lineno, var, "")))
-        for m in _SET_TEMP_RE.finditer(raw):
-            kind = (
-                "add_temp"
-                if m.group().startswith(("add_to", "subtract_from"))
-                else "set_temp"
-            )
-            line_tokens.append(
-                (m.start(), 0, (kind, lineno, m.group(1), m.group(2).strip()))
-            )
-        for m in _KW_OPEN_RE.finditer(raw):
-            kw = m.group(1)
-            line_tokens.append(
-                (
-                    m.start(),
-                    1,
-                    (
-                        (
-                            "scope_open"
-                            if kw.lower() in SCOPE_CHANGING_KEYWORDS
-                            or kw in EFFECT_BLOCK_KEYWORDS
-                            else "plain_open"
-                        ),
-                        lineno,
-                        kw,
-                        "",
-                    ),
+        if "_temp_variable" in raw:
+            for m in _SET_TEMP_RE.finditer(raw):
+                kind = (
+                    "add_temp"
+                    if m.group().startswith(("add_to", "subtract_from"))
+                    else "set_temp"
                 )
-            )
-        for m in re.finditer(r"\}", raw):
-            line_tokens.append((m.start(), 0, ("close", lineno, "", "")))
-        for m in _CALL_RE.finditer(raw):
-            line_tokens.append((m.start(), 0, ("call", lineno, m.group(1), "")))
+                line_tokens.append(
+                    (m.start(), 0, (kind, lineno, m.group(1), m.group(2).strip()))
+                )
+        if "{" in raw:
+            for m in _KW_OPEN_RE.finditer(raw):
+                kw = m.group(1)
+                kind = (
+                    "scope_open"
+                    if kw.lower() in SCOPE_CHANGING_KEYWORDS
+                    or kw in EFFECT_BLOCK_KEYWORDS
+                    else "plain_open"
+                )
+                line_tokens.append((m.start(), 1, (kind, lineno, kw, "")))
+        close = raw.find("}")
+        while close != -1:
+            line_tokens.append((close, 0, ("close", lineno, "", "")))
+            close = raw.find("}", close + 1)
+        if "yes" in raw:
+            for m in _CALL_RE.finditer(raw):
+                line_tokens.append((m.start(), 0, ("call", lineno, m.group(1), "")))
 
-        # Sort by source position, not by the category that discovered a token.
-        # The remaining fields make overlapping matches deterministic.
-        line_tokens.sort(
-            key=lambda item: (item[0], item[1], item[2][0], item[2][2], item[2][3])
-        )
-        tokens.extend(token for _offset, _priority, token in line_tokens)
+        # Every token here has the same line number, so tuple order breaks ties.
+        if len(line_tokens) > 1:
+            line_tokens.sort()
+        for _offset, _priority, token in line_tokens:
+            tokens.append(token)
 
     return tokens
 
