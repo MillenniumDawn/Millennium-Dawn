@@ -103,6 +103,13 @@ _CASES = {
         },
         [("CHI", "KOR", "resolved")],
     ),
+    "quoted event ID is a relevant call": (
+        {
+            _HISTORY: 'KOR = { country_event = { id = "test.1" } }',
+            _EVENTS: _event("sender_is_top5_influencer = yes"),
+        },
+        [("CHI", "KOR", "resolved")],
+    ),
     "sender uses firing ROOT, not nested scope": (
         {
             _HISTORY: "USA = { KOR = { country_event = test.1 } }",

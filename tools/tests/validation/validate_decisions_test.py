@@ -10,6 +10,7 @@ import re
 import sys
 from collections.abc import Mapping, Sequence
 
+import id_case
 import pytest
 import validate_decisions as V
 from shared.suite import (
@@ -3643,6 +3644,18 @@ def test_direct_target_gate_preserves_quoted_values_and_scope():
     assert V._gate_statement_lines(decision.target_trigger) == {"has_idea = target"}
 
 
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ("other_name = suffix on_add = { name = nested }", None),
+        ("on_add = { name = nested } # name = commented }\nname = direct", "direct"),
+        ('name = "literal" name = later', None),
+    ],
+)
+def test_loc_name_override_reads_the_first_direct_field(body, expected):
+    assert V.DecisionFactory(f"decision={{ {body} }}").name_override == expected
+
+
 def test_remove_direct_available_preserves_nested_content_and_inline_comments():
     prefix = (
         "cat={\n dec = {\n"
@@ -4430,7 +4443,7 @@ _TARGET_NAMING_CASES = {
     ],
 )
 def test_decision_id_case_abbreviations(tmp_path, monkeypatch, name, warns):
-    read_config = V.validation_config
+    read_config = id_case.validation_config
 
     def config(validator, key):
         entries = read_config(validator, key)
@@ -4438,7 +4451,7 @@ def test_decision_id_case_abbreviations(tmp_path, monkeypatch, name, warns):
             return {**entries, "SER_QXY": "Synthetic scoped abbreviation"}
         return entries
 
-    monkeypatch.setattr(V, "validation_config", config)
+    monkeypatch.setattr(id_case, "validation_config", config)
     validator = _mod(
         tmp_path,
         {

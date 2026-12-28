@@ -367,6 +367,14 @@ class VariantContext:
                     for outcome in node.children:
                         visit(outcome.children, current, root)
                     continue
+                if node.value is not None and node.key not in {
+                    "country_event",
+                    "news_event",
+                }:
+                    target = node.value.strip('"')
+                    if node.key != "id" and target in callers:
+                        callers[target].append(frozenset({None}))
+                    continue
                 selected = scope_country(node.key, current, root)
                 if id(node) in definition_ids:
                     trigger = _first_child(node, "trigger")
@@ -391,8 +399,6 @@ class VariantContext:
                     if target in callers:
                         callers[target].append(selected)
                     continue
-                if node.value and node.value.strip('"') in callers and node.key != "id":
-                    callers[node.value.strip('"')].append(frozenset({None}))
                 if node.key in callers and node.value is None:
                     callers[node.key].append(frozenset({None}))
                 visit(
