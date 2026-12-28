@@ -18240,17 +18240,46 @@ UKR_old_gear_deliver_strela2 = {
 		add_equipment_to_stockpile = { type = anti_air_0 amount = ukr_sov_amount producer = SOV }
 	}
 }
+# Effect: UKR_bmr64_vepr_take_hulls
+# Purpose: Reserves up to 94 stored T-64A hulls (two for each heavy engineer company at start) for the BMR-64 Vepr conversion.
+UKR_bmr64_vepr_take_hulls = {
+	set_variable = { UKR_bmr64_vepr_hulls = { value = ukraine_has_t64a_stockpile min = 94 } }
+	if = {
+		limit = { check_variable = { UKR_bmr64_vepr_hulls > 0 } }
+		subtract_from_variable = { ukraine_has_t64a_stockpile = UKR_bmr64_vepr_hulls tooltip = UKR_bmr64_vepr_hulls_taken_tt }
+		hidden_effect = { UKR_storage_refresh = yes }
+	}
+}
+
 # Effect: UKR_bmr64_vepr_finish
-# Purpose: Gives heavy engineer companies the Vepr mine clearing vehicles.
+# Purpose: Hands the converted hulls to the army and gives heavy engineer companies the Vepr mine clearing vehicles.
 UKR_bmr64_vepr_finish = {
+	if = {
+		limit = { check_variable = { UKR_bmr64_vepr_hulls > 0 } }
+		set_temp_variable = { ukr_sov_amount = UKR_bmr64_vepr_hulls }
+		custom_effect_tooltip = UKR_bmr64_vepr_hulls_delivered_tt
+		hidden_effect = {
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-64A" amount = ukr_sov_amount producer = UKR }
+			}
+			else = {
+				add_equipment_to_stockpile = { type = MBT_2 amount = ukr_sov_amount producer = UKR }
+			}
+		}
+	}
 	add_unit_bonus = {
 		name = ukr_bmr64_vepr_engineers
 		H_Engi_Comp = {
 			breakthrough = 0.1
 			defense = 0.05
+			need = {
+				medium_tank_chassis = 2
+			}
 		}
 	}
 	set_country_flag = UKR_develop_bmr64_vepr_flag
+	clear_variable = UKR_bmr64_vepr_hulls
 }
 
 UKR_old_gear_deliver_mt12 = {
@@ -30154,7 +30183,7 @@ UKR_sov_variant_planer = {
 					special_type_slot_5 = afv_troop_capacity
 				}
 				upgrades = { tank_nsb_armor_upgrade = 2 }
-				icon = "GFX_MT_LB"
+				icon = "GFX_PLANER_01_PROTOTYPE"
 				model = "SOV_MTLB_entity"
 				design_team = mio:UKR_khtz_tank_manufacturer
 			}
@@ -30165,7 +30194,7 @@ UKR_sov_variant_planer = {
 				type = APC_4
 				allow_without_tech = yes
 				design_team = mio:UKR_khtz_tank_manufacturer
-				icon = "GFX_MT_LB"
+				icon = "GFX_PLANER_01_PROTOTYPE"
 			}
 		}
 	}
