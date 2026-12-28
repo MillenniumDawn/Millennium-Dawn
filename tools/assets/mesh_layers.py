@@ -16,6 +16,8 @@ class Raster:
     next_faces: np.ndarray
     next_depth: np.ndarray
     layers: np.ndarray
+    focus_projected: np.ndarray | None = None
+    focus_front_depth: np.ndarray | None = None
 
 
 def _projected_hits(coords, limit, phase, enabled):
@@ -39,7 +41,17 @@ def _projected_hits(coords, limit, phase, enabled):
         yield face, (rows + top, cols + left), depth, area[face] < 0
 
 
-def rasterize(projected, triangles, size, phase, groups, layer_count=0, enabled=True):
+def rasterize(
+    projected,
+    triangles,
+    size,
+    phase,
+    groups,
+    layer_count=0,
+    enabled=True,
+    *,
+    focus=None
+):
     """Rasterize each overlapping triangle once. All depths are model-space lengths.
 
     Two drawn layers and one uncull mask share the same triangle/pixel tests. When
@@ -53,12 +65,19 @@ def rasterize(projected, triangles, size, phase, groups, layer_count=0, enabled=
         np.full(shape, -1, dtype=int),
         np.full(shape, np.inf),
         np.full((layer_count, *shape), np.inf),
+        np.zeros(shape, dtype=bool) if focus is not None else None,
+        np.full(shape, np.inf) if focus is not None else None,
     )
     for face, pixel, depth, front in _projected_hits(
         projected[triangles], size, phase, enabled
     ):
         result.uncull[pixel] = True
         group = groups[face]
+        if focus is not None and group == focus:
+            result.focus_projected[pixel] = True
+            if front:
+                screen = result.focus_front_depth
+                screen[pixel] = np.minimum(screen[pixel], depth)
         if layer_count and group >= 0:
             surface = result.layers[group]
             surface[pixel] = np.minimum(surface[pixel], depth)

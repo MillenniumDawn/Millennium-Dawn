@@ -7,7 +7,7 @@ import pytest
 np = pytest.importorskip("numpy")
 
 import mesh_components
-from shared.suite import mesh_bytes, mesh_root
+from shared.suite import call_main, mesh_bytes, mesh_root
 
 
 def _pieces(*triangles):
@@ -17,6 +17,30 @@ def _pieces(*triangles):
         faces.append([offset, offset + 1, offset + 2])
         points.extend(triangle)
     return mesh_root({"p": points, "tri": faces})
+
+
+def _check_contacts(tmp_path, monkeypatch, capsys, before, after):
+    pytest.importorskip("scipy")
+    pytest.importorskip("PIL")
+    import optimise_models
+
+    monkeypatch.setattr(optimise_models, "REPO_ROOT", tmp_path)
+    source, candidate = tmp_path / "source.mesh", tmp_path / "candidate.mesh"
+    for path, part in ((source, before), (candidate, after)):
+        path.write_bytes(mesh_bytes(part))
+    assert (
+        call_main(
+            monkeypatch,
+            optimise_models,
+            "check",
+            source,
+            candidate,
+            "--contacts",
+            "--json",
+        )
+        == 0
+    )
+    return json.loads(capsys.readouterr().out)["components"]["contacts"]
 
 
 SUPPORT_A = [(0, 0, 0), (-1, 0, 0), (0, -1, 0)]
@@ -270,30 +294,15 @@ _T_JOINT_CASES = {
 def test_rotated_t_joint_survives_support_extension(
     tmp_path, monkeypatch, capsys, y, z, kind, count, scale, offset, rotation
 ):
-    pytest.importorskip("scipy")
-    pytest.importorskip("PIL")
-    import optimise_models
-
-    monkeypatch.setattr(optimise_models, "REPO_ROOT", tmp_path)
     branch = list(zip((0.13, -0.3, 0.3), y, z))
-    source, candidate = tmp_path / "source.mesh", tmp_path / "candidate.mesh"
-    for path, top in ((source, 1), (candidate, 1.7)):
+    parts = []
+    for top in (1, 1.7):
         points = np.array([(-1, 0, 0), (1, 0, 0), (0, top, 0), *branch])
-        path.write_bytes(
-            mesh_bytes(
-                {
-                    "p": scale * (points @ rotation + offset),
-                    "tri": [[0, 1, 2], [3, 4, 5]],
-                }
-            )
+        parts.append(
+            {"p": scale * (points @ rotation + offset), "tri": [[0, 1, 2], [3, 4, 5]]}
         )
-    assert (
-        optimise_models.main(
-            ["check", str(source), str(candidate), "--contacts", "--json"]
-        )
-        == 0
-    )
-    contacts = json.loads(capsys.readouterr().out)["components"]["contacts"]
+    before, after = parts
+    contacts = _check_contacts(tmp_path, monkeypatch, capsys, before, after)
     for side in ("before", "after"):
         (contact,) = contacts[side]
         assert contact["kind"] == kind
@@ -308,6 +317,60 @@ def test_contact_budget_does_not_misreport_presence_as_absence(monkeypatch):
     contacts = mesh_components.compare(mesh, mesh, contacts=True)["contacts"]
     assert not contacts["before_complete"] and not contacts["after_complete"]
     assert contacts["lost"] == contacts["gained"] == []
+
+
+def _overlaid_strip():
+    left = [(-step / 8, step, 0) for step in range(5)]
+    right = [(x + 0.5, y, z) for x, y, z in left]
+    overlay = [(-1, 0.25, 0), (1, 0.25, 0), (-0.25, 3.5, 0)]
+    points = [*left, *right, *overlay]
+    strip = [[i, i + 5, i + 1] for i in range(4)]
+    strip += [[i + 1, i + 5, i + 6] for i in range(4)]
+    faces = [*strip, [10, 11, 12]]
+    # The remote tip pushes the strip from eight faces into a split bounds tree.
+    return (
+        {"p": [*points, (-0.5, 5, 0)], "tri": [*faces, [4, 9, 13]]},
+        {"p": points, "tri": faces},
+    )
+
+
+def _layered_panels():
+    height = 2**-17
+    base = [(-2, -1, 0), (2, -1, 0), (0, 0.5, 0), (0, -2, 0)]
+    panel = [(-2, 1, height), (2, 1, height), (0, 0, height)]
+    points = [*base, *panel]
+    faces = [[0, 1, 2], [0, 3, 1], [4, 5, 6]]
+    # The nearest pair stays the same when the smaller component switches sides.
+    return (
+        {
+            "p": [*points, (-2, 2, height), (2, 2, height)],
+            "tri": [*faces, [4, 5, 7], [5, 7, 8]],
+        },
+        {"p": points, "tri": faces},
+    )
+
+
+# case: (source/candidate fixture, retained contact type, triangle pairs checked)
+_WITNESS_CASES = {
+    "bounds split": (_overlaid_strip, "coplanar_overlap", 8),
+    "operand swap": (_layered_panels, "near_touch", 1),
+}
+
+
+@pytest.mark.parametrize(
+    "scene, kind, pairs", _WITNESS_CASES.values(), ids=_WITNESS_CASES.keys()
+)
+def test_contact_witness_survives_remote_face_removal(
+    tmp_path, monkeypatch, capsys, scene, kind, pairs
+):
+    contacts = _check_contacts(tmp_path, monkeypatch, capsys, *scene())
+    (before,) = contacts["before"]
+    (after,) = contacts["after"]
+    assert contacts["tested_triangle_pairs"] == {"before": pairs, "after": pairs}
+    assert before["kind"] == after["kind"] == kind
+    assert before["witness"] == after["witness"]
+    assert len(contacts["inherited"]) == 1
+    assert contacts["changed"] == contacts["lost"] == contacts["gained"] == []
 
 
 def test_crossing_witness_moves_without_a_change_of_pair():

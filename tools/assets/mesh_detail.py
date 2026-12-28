@@ -1,6 +1,7 @@
 """Compare protected regions in static meshes and explicitly supplied poses."""
 
 import json
+import ntpath
 import re
 from dataclasses import dataclass, replace
 from hashlib import sha256
@@ -113,22 +114,46 @@ def _load(path, cache):
 
 def _assignments(values):
     result = {}
+    seen = set()
     for arg in values:
         name, mark, path = arg.partition("=")
-        if not name or not mark or not path or name in result:
+        key = name.casefold()
+        if not name or not mark or not path or key in seen:
             raise ValueError(f"expected a unique LABEL=PATH, got {arg!r}")
+        seen.add(key)
         result[name] = Path(path)
     return result
 
 
-def _named(names):
+def _named(names, reserved=(), *, output=False):
+    reserved = {name.casefold() for name in reserved}
+    seen = set()
     for name in names:
         if not _NAME.fullmatch(name):
             raise ValueError(f"name must use letters, numbers, '-' and '_': {name!r}")
+        key = name.casefold()
+        if key in reserved or (output and ntpath.isreserved(name)):
+            raise ValueError(f"reserved name {name!r}")
+        if key in seen:
+            raise ValueError(f"duplicate name {name!r}")
+        seen.add(key)
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        result[key] = value
+    return result
 
 
 def _load_object(path):
-    data = json.loads(path.read_text(encoding="utf-8")) if path else {}
+    data = (
+        json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
+        if path
+        else {}
+    )
     if not isinstance(data, dict):
         raise ValueError(f"expected a JSON object in {path}")
     return data
@@ -140,12 +165,17 @@ def _images(spec):
         data = path.read_bytes()
         digest = sha256(data).hexdigest()
         if digest not in cache:
-            with Image.open(BytesIO(data)) as image:
-                if image.width * image.height > 4096**2:
-                    raise ValueError(
-                        f"diffuse preview image exceeds 16 megapixels: {path}"
-                    )
-                cache[digest] = np.asarray(image.convert("RGB"))
+            try:
+                with Image.open(BytesIO(data)) as image:
+                    if image.width * image.height > 4096**2:
+                        raise ValueError(
+                            f"diffuse preview image exceeds 16 megapixels: {path}"
+                        )
+                    cache[digest] = np.asarray(image.convert("RGB"))
+            except (OSError, NotImplementedError, Image.DecompressionBombError) as exc:
+                raise ValueError(
+                    f"cannot decode diffuse preview {path}: {exc}"
+                ) from exc
         result[key] = cache[digest], digest
     return result
 
@@ -221,12 +251,18 @@ def _ids(selection, count):
     return np.unique(selection).astype(int)
 
 
-def _select(model, selectors):
+def _select(model, selectors, layer, version):
+    if not isinstance(selectors, dict) or not selectors:
+        raise ValueError(f"layer group {layer!r} has no face selectors for {version!r}")
     selected = []
     for draw, selection in selectors.items():
         _, faces, _, _ = model.draws[draw]
-        ids = _ids(selection, faces.stop - faces.start) + faces.start
-        selected.extend(int(i) for i in ids)
+        ids = _ids(selection, faces.stop - faces.start)
+        if not len(ids):
+            raise ValueError(
+                f"empty face selector in layer {layer!r} for {version!r} draw {draw!r}"
+            )
+        selected.extend((ids + faces.start).tolist())
     return np.array(selected, dtype=int)
 
 
@@ -272,7 +308,10 @@ def _correspondence(source, compared, face_ids, cache):
 
 def _group_models(models, groups):
     source = models["source"]
-    frozen = {name: _select(source, item["source"]) for name, item in groups.items()}
+    frozen = {
+        name: _select(source, item["source"], name, "source")
+        for name, item in groups.items()
+    }
     labels, reports = {}, {}
     for label, model in models.items():
         labels[label] = np.full(len(model.faces), -1, dtype=int)
@@ -282,7 +321,11 @@ def _group_models(models, groups):
             original = frozen[name]
             ambiguous, missing = 0, 0
             if label in item:
-                ids = _select(model, item[label])
+                ids = (
+                    original
+                    if label == "source"
+                    else _select(model, item[label], name, label)
+                )
                 method = "explicit"
             else:
                 ids, ambiguous = _correspondence(source, model, original, cache)
@@ -305,15 +348,10 @@ def _group_models(models, groups):
 def _views(path):
     views = {name: (azimuth, elevation) for name, azimuth, elevation in mesh_pack.VIEWS}
     extra = _load_object(path)
-    _named(extra)
+    _named(extra, views, output=True)
     for name, angles in extra.items():
-        if (
-            name in views
-            or len(angles) != 2
-            or not np.isfinite(angles).all()
-            or abs(angles[1]) > 90
-        ):
-            raise ValueError(f"invalid or duplicate stress view {name!r}")
+        if len(angles) != 2 or not np.isfinite(angles).all() or abs(angles[1]) > 90:
+            raise ValueError(f"invalid stress view {name!r}")
         views[name] = tuple(angles)
     return views
 
@@ -459,6 +497,29 @@ def _edges(raster, normals, color, textured, tolerance):
     return results
 
 
+def _coverage(sample, tolerance):
+    raster = sample.raster
+    projected = raster.uncull
+    visible = int(sample.mask.sum())
+    occluded = unresolved = 0
+    if raster.focus_projected is None:
+        backface_only = int(projected.sum()) - visible
+    else:
+        projected = raster.focus_projected
+        facing = np.isfinite(raster.focus_front_depth)
+        backface_only = int(np.count_nonzero(projected & ~facing))
+        hidden = facing & (raster.depth < raster.focus_front_depth - tolerance * 0.001)
+        occluded = int(hidden.sum())
+        unresolved = int(facing.sum()) - (visible + occluded)
+    return {
+        "visible_samples": visible,
+        "projected_samples": int(projected.sum()),
+        "occluded_samples": occluded,
+        "backface_only_samples": backface_only,
+        "unresolved_samples": unresolved,
+    }
+
+
 def _compare(a, b, focus, tolerance, pixel, full):
     pre, post = a.raster, b.raster
     before, after = a.mask, b.mask
@@ -496,10 +557,13 @@ def _compare(a, b, focus, tolerance, pixel, full):
     combined |= depth | normal | color | culling
     if not full:
         return {}, combined
+    source_coverage = _coverage(a, tolerance)
+    compared_coverage = _coverage(b, tolerance)
     return {
         "focus": focus or "opaque_coverage",
-        "source_covered": int(before.sum()),
-        "compared_covered": int(after.sum()),
+        "source_covered": source_coverage["visible_samples"],
+        "compared_covered": compared_coverage["visible_samples"],
+        "coverage": {"source": source_coverage, "compared": compared_coverage},
         "pixels_lost": int(lost.sum()),
         "pixels_gained": int(gained.sum()),
         "signed_area_change_model_units2": float(
@@ -522,7 +586,7 @@ def _sample(
     model, projection, groups, enabled, size, phase, focus, layer_count, tolerance
 ):
     raster = mesh_layers.rasterize(
-        projection, model.faces, size, phase, groups, layer_count, enabled
+        projection, model.faces, size, phase, groups, layer_count, enabled, focus=focus
     )
     normals, color, textured = _preview(model, raster, projection, phase)
     mask = (
@@ -572,11 +636,10 @@ def _settings(args):
         raise ValueError("--size must be 16..512 and --map-size 16..256")
     paths = _assignments(args.control)
     attachments = _assignments(args.attachment)
-    _named([*paths, *attachments])
-    if {"source", "candidate"} & paths.keys() or len(paths) > 6:
-        raise ValueError(
-            "use up to six control labels other than 'source' and 'candidate'"
-        )
+    _named(paths, ("source", "candidate"), output=True)
+    _named(attachments)
+    if len(paths) > 6:
+        raise ValueError("use up to six control labels")
     if args.attachments != "off" and not attachments:
         raise ValueError(
             "attachment-enabled views need at least one --attachment LABEL=PATH"
@@ -586,9 +649,9 @@ def _settings(args):
     paths = {"source": args.source, **paths, "candidate": args.candidate}
     views = _views(args.stress_views)
     regions = _load_object(args.regions) if args.regions else {"whole": {}}
-    _named(regions)
-    if not regions or "map" in regions:
-        raise ValueError("define at least one region and reserve 'map' for thumbnails")
+    _named(regions, ("map",), output=True)
+    if not regions:
+        raise ValueError("define at least one region")
     groups, pairs, relative = _layer_config(args.layers, paths.keys(), args.depth)
     for name, region in regions.items():
         if not isinstance(region, dict):
@@ -765,7 +828,14 @@ class Crop:
                     )
                 layers.append(data)
         comparison["layer_contacts"] = layers
-        return comparison, combined
+        if self.focus is None:
+            return comparison, combined
+        visible = baseline.mask | result.mask
+        if full:
+            comparison["outside_visible_focus_affected_samples"] = int(
+                np.count_nonzero(combined & ~visible)
+            )
+        return comparison, combined & visible
 
 
 def _save_crop(path, label, sample, basis):
@@ -827,8 +897,14 @@ def _review_crop(crop, oriented, path):
             status = "incomplete_intersections"
         if any(not layer["mapping_complete"] for layer in layers):
             status = "incomplete_layer_mapping"
-        if crop.focus and not crop.mapping[name][crop.focus]["complete"]:
-            status = "incomplete_focus_mapping"
+        if crop.focus:
+            details["focus_mapping_complete"] = crop.mapping[name][crop.focus][
+                "complete"
+            ]
+            if not details["focus_mapping_complete"]:
+                status = "incomplete_focus_mapping"
+        if not (details["source_covered"] or details["compared_covered"]):
+            status = "not_sampled"
         details["status"] = status
         if path is not None:
             _save_crop(path, name, sample, crop.basis)
@@ -974,25 +1050,31 @@ def _review_frame(
 
 
 def _worst(frames):
-    result = {}
+    result, scores, counts = {}, {}, {}
     for frame in frames:
         for state, views in frame["attachment_states"].items():
             for view, crops in views.items():
                 for region, row in crops.items():
                     for name, finding in row["comparisons"].items():
-                        score = finding["affected_samples"]
-                        if (
-                            name not in result
-                            or score > result[name]["affected_samples"]
-                        ):
+                        sampled = finding["status"] != "not_sampled"
+                        count = counts.setdefault(
+                            name, {"sampled_crops": 0, "unsampled_crops": 0}
+                        )
+                        count["sampled_crops" if sampled else "unsampled_crops"] += 1
+                        score = sampled, finding["affected_samples"]
+                        if name not in scores or score > scores[name]:
+                            scores[name] = score
                             result[name] = {
                                 "sample": frame["sample"],
                                 "attachment_state": state,
                                 "view": view,
                                 "region": region,
-                                "affected_samples": score,
+                                "affected_samples": finding["affected_samples"],
                                 "status": finding["status"],
+                                "coverage": finding["coverage"],
                             }
+    for name, summary in result.items():
+        summary.update(counts[name])
     return result
 
 
@@ -1011,11 +1093,14 @@ def review(args):
         sample: mesh_pose.transforms(clip, sample) if sample is not None else None
         for sample in samples
     }
-    images = _images(_assignments(args.diffuse))
-    if any(":" not in key or key.partition(":")[0] not in models for key in images):
+    diffuse_paths = _assignments(args.diffuse)
+    if any(
+        ":" not in key or key.partition(":")[0] not in models for key in diffuse_paths
+    ):
         raise ValueError(
             "--diffuse needs a known version and a draw number, e.g. source:0=albedo.dds"
         )
+    images = _images(diffuse_paths)
     diffuse = {
         label: {
             key.partition(":")[2]: pair
@@ -1075,6 +1160,7 @@ def review(args):
         "limits": [
             "No native shaders, alpha, mip selection or animation blending.",
             "Attachments must be positioned explicitly and are held static while the model poses.",
+            "Detail status requires visible coverage. Occluded, backface-only and unresolved hits are listed separately.",
             "Layer order is unresolved in tied or incomplete samples. Intersection tests exclude coplanar and edge-only contact and are bounded.",
         ],
         "models": {

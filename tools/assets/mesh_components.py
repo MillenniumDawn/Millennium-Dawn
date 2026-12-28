@@ -560,6 +560,9 @@ def _coplanar_overlap(left, right, normal, exact):
 
 
 def _pair_contact(left, right, exact, tolerance):
+    # Clipping and nearest-point ties depend on which of the sorted faces is first.
+    if tuple(right.flat) < tuple(left.flat):
+        left, right = right, left
     a = np.cross(left[1] - left[0], left[2] - left[0])
     b = np.cross(right[1] - right[0], right[2] - right[0])
     a /= np.linalg.norm(a)
@@ -642,18 +645,17 @@ def _contact_geometry(component):
 
 def _contact_pair(left, right, exact, tolerance, remaining):
     priorities = (
-        "near_touch",
-        "point_join",
-        "surface_touch",
-        "coplanar_overlap",
         "intersection",
+        "coplanar_overlap",
+        "surface_touch",
+        "point_join",
+        "near_touch",
     )
     a, index_a = left
     b, index_b = right
     if len(b) < len(a):
         a, b, index_a, index_b = b, a, index_b, index_a
-    used, kind, witness, joins = 0, None, None, set()
-    touched = set()
+    used, best, joins, touched = 0, None, set(), set()
     low, high = index_a.low, index_a.high
     for index, face in enumerate(a):
         for other in index_b.query(low[index], high[index], tolerance):
@@ -665,18 +667,19 @@ def _contact_pair(left, right, exact, tolerance, remaining):
             used += 1
             joins.update(shared)
             touched.update(vertices)
-            if found and (
-                kind is None or priorities.index(found) > priorities.index(kind)
-            ):
-                kind, witness = found, point
+            if found is not None:
+                # Break equal-priority ties by position, independent of tree traversal.
+                candidate = priorities.index(found), (point + 0.0).tolist()
+                if best is None or candidate < best:
+                    best = candidate
     report = (
         {
-            "kind": kind,
-            "witness": witness.tolist(),
+            "kind": priorities[best[0]],
+            "witness": best[1],
             "point_joins": sorted(joins),
             "touching_vertices": sorted(touched),
         }
-        if kind is not None
+        if best is not None
         else None
     )
     return report, used, True

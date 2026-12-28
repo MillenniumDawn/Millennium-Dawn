@@ -24,6 +24,7 @@ import argparse
 import hashlib
 import json
 import math
+import ntpath
 import os
 import shutil
 import subprocess
@@ -170,8 +171,63 @@ def selected(manifest, batch=None, ids=None):
     ]
 
 
+def _valid_review_id(name):
+    return (
+        name not in {"", ".", ".."}
+        and ntpath.basename(name) == name
+        and not ntpath.isreserved(name)
+    )
+
+
+def _review_ids(item):
+    if not _valid_review_id(item["id"]):
+        raise ValueError(f"invalid review ID: {item['id']!r}")
+    yield item["id"]
+    for number in range(1, len(item["copies"]) + 1):
+        yield f"{item['id']}-copy-{number}"
+
+
+def _assign_review_ids(items):
+    taken = set()
+    for item in items:
+        # A valid source filename like Stall..mesh can have a reserved folder stem.
+        stem = Path(item["rel"]).stem.rstrip(" .")
+        if not _valid_review_id(stem):
+            stem = "model"
+        qualified = f"{item['category']}-{stem}"
+        item["id"] = stem
+        number = 1
+        while taken.intersection(name.casefold() for name in _review_ids(item)):
+            item["id"] = qualified if number == 1 else f"{qualified}-{number}"
+            number += 1
+        taken.update(name.casefold() for name in _review_ids(item))
+
+
+def _require_unique_names(names, label):
+    seen = {}
+    for name in names:
+        key = name.casefold()
+        if key in seen:
+            raise ValueError(
+                f"duplicate {label} (case-insensitive): {seen[key]} and {name}"
+            )
+        seen[key] = name
+
+
+def _validate_run_layout(manifest):
+    items = manifest["items"]
+    _require_unique_names(
+        (name for item in items for name in _review_ids(item)), "review ID"
+    )
+    _require_unique_names(
+        (path for item in items for path in mesh_snapshot.targets(item)),
+        "review target",
+    )
+
+
 def prepare(args):
     paths = resolve(args.inputs)
+    _require_unique_names(paths, "mesh path")
     name = args.run or time.strftime("%Y%m%d-%H%M%S")
     run = RUNS / name
     if (run / "manifest.json").exists():
@@ -195,16 +251,8 @@ def prepare(args):
             by_key[key]["copies"].append(rel_path)
             by_key[key]["source_hashes"][rel_path] = mesh_snapshot.digest(data)
             continue
-        stem = Path(rel_path).stem
-        taken = {i["id"] for i in items}
-        item_id = stem if stem not in taken else f"{category(rel_path)}-{stem}"
-        number = 2
-        while item_id in taken:
-            item_id = f"{category(rel_path)}-{stem}-{number}"
-            number += 1
         positions = mesh_review.geometry(root)[0]
         item = {
-            "id": item_id,
             "rel": rel_path,
             "copies": [],
             "source_hashes": {rel_path: mesh_snapshot.digest(data)},
@@ -223,6 +271,7 @@ def prepare(args):
         target = run / "before" / rel_path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+    _assign_review_ids(items)
     batch, counts = 0, {}
     for group in dict.fromkeys(i["category"] for i in items):
         members = [i for i in items if i["category"] == group]
@@ -250,8 +299,21 @@ def prepare(args):
 def optimise(args):
     run = run_dir(args.run)
     manifest = load(run)
+    selection = selected(manifest, args.batch, args.ids)
+    items = [item for item in selection if item.get("status") != "applied"]
+    if not items:
+        reason = (
+            "the selected models are already applied"
+            if selection
+            else "no models selected"
+        )
+        print(f"Nothing to optimise: {reason}")
+        return 0
+    _validate_run_layout(manifest)
+    for item in items:
+        mesh_snapshot.sources(REPO_ROOT, run, item)
     backend = optimize_mesh.MeshoptBackend()
-    for item in selected(manifest, args.batch, args.ids):
+    for item in items:
         data = (run / "before" / item["rel"]).read_bytes()
         result, report = optimize_mesh.optimize_file(
             data, item["rel"], backend, limit_of(item)
@@ -541,12 +603,6 @@ def _reference_hashes(out):
     return {p.name: mesh_snapshot.file_hash(p) for p in files if p.is_file()}
 
 
-def _review_ids(item):
-    yield item["id"]
-    for number in range(1, len(item["copies"]) + 1):
-        yield f"{item['id']}-copy-{number}"
-
-
 def _review_rows(run, items, *, stage=False):
     """Optimize geometry once. Render distinct materials and rigs independently."""
     rows = []
@@ -581,8 +637,6 @@ def _review_rows(run, items, *, stage=False):
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(pdx_mesh.write(transplant(candidate, source)))
             rows.append(row)
-    if len({row["id"] for row in rows}) != len(rows):
-        raise ValueError("duplicate review ID")
     return rows
 
 
@@ -612,23 +666,7 @@ def render(args):
     if not items:
         print("Nothing to render: the selected optimised models are already applied")
         return 0
-    applied_ids = {
-        review_id.casefold()
-        for item in manifest["items"]
-        if item.get("status") == "applied"
-        for review_id in _review_ids(item)
-    }
-    collisions = {
-        review_id
-        for item in items
-        for review_id in _review_ids(item)
-        if review_id.casefold() in applied_ids
-    }
-    if collisions:
-        raise ValueError(
-            "review IDs already belong to applied models: "
-            + ", ".join(sorted(collisions))
-        )
+    _validate_run_layout(manifest)
     jobs = []
     texture_checks = {}
     shared = mesh_review.texture_index(REPO_ROOT / "gfx")
@@ -822,6 +860,7 @@ def apply(args):
         return 1
     outputs = {}
     try:
+        _validate_run_layout(manifest)
         rows = _review_rows(run, items)
         for row in rows:
             if not (run / "metrics" / f"{row['id']}.json").is_file():
@@ -958,7 +997,14 @@ def check(args):
     problems += mesh_review.weight_failures(before, after)
     try:
         advisory = diagnostics(args, original, result, index, duplicates)
-    except (OSError, ValueError, KeyError, IndexError, AttributeError) as exc:
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        IndexError,
+        AttributeError,
+        subprocess.TimeoutExpired,
+    ) as exc:
         raise SystemExit(f"Cannot run diagnostics: {exc}") from exc
     if args.json:
         print(

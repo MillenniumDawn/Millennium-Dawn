@@ -118,15 +118,25 @@ python "$tool" detail A.mesh B.mesh --control shipping=shipping.mesh --control p
   --diffuse source:0=source.dds --diffuse candidate:0=candidate.dds --output new-review
 ```
 
-Use a new output directory. Without a region file the entire source is compared.
+Use a new output directory. Choose unique names even when case is ignored.
+Reserve `map` for thumbnails, `source` and `candidate` for the two input versions,
+and the six standard view names for their built-in angles.
+
+Without a region file the entire source is compared.
 Source vertices follow the source pose. Alternatively use a fixed model-space
 `"bounds": [minX,minY,minZ,maxX,maxY,maxZ]`. Omit `group` for the full visible mask.
-Freeze semantic face sets on the source with arrays of face IDs or `"all"`.
+Freeze semantic face sets on the source with nonempty arrays of face IDs or `"all"`.
 Omitted versions attempt exact rest-corner correspondence in the same unique
 shape. Supply explicit assignments after edits and inspect unmapped or ambiguous
 counts. Add `--clip local.anim --sample 0 --sample 1` for posed crops, or
 `--attachment trim=trim.mesh --attachments both` for a **pre-positioned static**
 occluder. It stays fixed through motion. Draw 0 of that attachment is `trim:0`.
+
+A `not_sampled` crop gives no evidence of visible detail preservation. Check
+coverage for both versions and try another angle, wider bounds or a finer grid.
+A group can be hidden behind another surface even when the crop contains pixels.
+Coverage on just one side can reveal a loss or gain. At identical depths the
+software preview keeps the first face drawn. Inspect ties separately in game.
 
 Compare the PNGs, masks, thumbnails and `report.json` together. Review lost and
 gained samples, gap widths, signed area, color, depth and normal edges even at
@@ -153,6 +163,11 @@ Use the run and item IDs printed by `prepare`. It skips models already within th
 limit. Inspect the Blender sheets and metrics before applying. Blender's diffuse
 preview and the independent binding report serve different purposes. An override
 in the report does not imply Blender rendered that override.
+
+After you apply part of a batch, `optimise` and `render` skip the applied groups.
+Run them again to work on the remaining models. To revisit an applied model,
+prepare a new run from its current files. If an older run has conflicting IDs
+or output paths, prepare it again so each destination has separate evidence.
 
 Matching geometry and limits share one optimization. Every destination needs its own
 metrics, source and output hashes. Copies have IDs like `example-copy-1`. Render

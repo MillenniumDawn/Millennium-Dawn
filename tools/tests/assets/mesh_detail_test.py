@@ -13,7 +13,7 @@ pytest.importorskip("scipy")
 
 import optimise_models
 import pdx_mesh
-from shared.suite import MESH_QUAD, mesh_bytes, mesh_root
+from shared.suite import MESH_QUAD, dds_texture, mesh_bytes, mesh_root
 
 
 def _json(path, data):
@@ -54,9 +54,9 @@ def _fixture(tmp_path, source, candidate, *, region=None, layers=None):
         "64",
     ]
     if layers is not None:
-        args.extend(
-            ["--layers", str(_json(tmp_path / "layers.json", layers)), "--depth"]
-        )
+        args.extend(["--layers", str(_json(tmp_path / "layers.json", layers))])
+        if layers.get("pairs"):
+            args.append("--depth")
     return args
 
 
@@ -116,6 +116,80 @@ def test_small_static_details_show_the_direction_of_change(defect, tmp_path, cap
         assert (
             detail["pixels_lost"] > 0 and detail["signed_area_change_model_units2"] < 0
         )
+
+
+@pytest.mark.parametrize("has_visible_crop", [False, True])
+def test_worst_summary_prefers_sampled_crops(has_visible_crop, tmp_path, capsys):
+    outside = {"views": ["direct"], "bounds": [2, 2, 0, 3, 3, 0]}
+    args = _fixture(tmp_path, [_quad()], [_quad()], region=outside)
+    if has_visible_crop:
+        _json(
+            tmp_path / "regions.json",
+            {"detail": outside, "visible": {"views": ["direct"]}},
+        )
+    report = _run(args, capsys)
+    finding = _detail(report)
+    assert finding["status"] == "not_sampled"
+    assert finding["coverage"]["source"]["projected_samples"] == 0
+    summary = report["worst_by_affected_samples"]["candidate"]
+    assert summary["region"] == ("visible" if has_visible_crop else "detail")
+    assert summary["status"] == (
+        "no_sampled_change" if has_visible_crop else "not_sampled"
+    )
+    assert summary["unsampled_crops"] == 1 and summary["sampled_crops"] == int(
+        has_visible_crop
+    )
+    assert all(
+        bool(row["visible_samples"]) == has_visible_crop
+        for row in summary["coverage"].values()
+    )
+
+
+_HIDDEN_FOCUS_CASES = {
+    "occluded": (_quad(z=0.1), _quad(z=0.2), _quad()),
+    "backface_only": (_quad(), _quad(), {**_quad(z=0.1), "tri": [2, 1, 0, 3, 2, 0]}),
+    "unresolved": (_quad(), _quad(), _quad()),
+}
+
+
+@pytest.mark.parametrize("reason", _HIDDEN_FOCUS_CASES)
+def test_focus_reports_why_quads_were_never_visible(reason, tmp_path, capsys):
+    before, after, target = _HIDDEN_FOCUS_CASES[reason]
+    args = _fixture(
+        tmp_path,
+        [before, target],
+        [after, target],
+        region={"group": "target"},
+        layers={"groups": {"target": {"source": {"1": "all"}}}},
+    )
+    finding = _detail(_run(args, capsys))
+    assert finding["status"] == "not_sampled" and finding["affected_samples"] == 0
+    for row in finding["coverage"].values():
+        assert row["visible_samples"] == 0
+        assert row[f"{reason}_samples"] == row["projected_samples"] > 0
+    if reason == "occluded":
+        assert finding["outside_visible_focus_affected_samples"] > 0
+
+
+@pytest.mark.parametrize("occluded", [False, True])
+def test_visible_focus_loss_remains_observable(occluded, tmp_path, capsys):
+    candidate = [_quad(z=0.1), _quad()] if occluded else [_quad(z=-0.1)]
+    args = _fixture(
+        tmp_path,
+        [_quad(z=-0.1), _quad()],
+        candidate,
+        region={"group": "target"},
+        layers={"groups": {"target": {"source": {"1": "all"}}}},
+    )
+    finding = _detail(_run(args, capsys))
+    assert finding["source_covered"] == finding["pixels_lost"] > 0
+    assert finding["compared_covered"] == 0 and finding["affected_samples"] > 0
+    coverage = finding["coverage"]["compared"]
+    assert bool(coverage["occluded_samples"]) == occluded
+    assert finding["focus_mapping_complete"] is occluded
+    assert finding["status"] == (
+        "repeatable_samples" if occluded else "incomplete_focus_mapping"
+    )
 
 
 def test_subpixel_edge_shift_only_requests_another_sample(tmp_path, capsys):
@@ -179,6 +253,18 @@ def test_reversed_winding_has_real_geometry_under_the_culled_gap(tmp_path, capsy
     args = _fixture(tmp_path, [_quad()], [{**_quad(), "tri": [2, 1, 0, 3, 2, 0]}])
     detail = _detail(_run(args, capsys))
     assert detail["newly_backface_only"] == detail["pixels_lost"] > 0
+
+
+def test_ungrouped_crop_keeps_culling_changes_outside_the_visible_mask(
+    tmp_path, capsys
+):
+    visible = _quad(right=0.45)
+    reversed = {**_quad(left=0.55), "tri": [2, 1, 0, 3, 2, 0]}
+    args = _fixture(tmp_path, [visible, reversed], [visible])
+    finding = _detail(_run(args, capsys))
+    assert finding["source_covered"] == finding["compared_covered"] > 0
+    assert finding["affected_samples"] == finding["no_longer_backface_only"] > 0
+    assert finding["status"] == "repeatable_samples"
 
 
 def test_below_band_occluder_does_not_count_as_exposed_contact(tmp_path, capsys):
@@ -265,6 +351,34 @@ def test_diffuse_uv_wrap_samples_expected_texel(size, uv, texel, tmp_path, capsy
     )
 
     assert _detail(_run(args, capsys))["diffuse_color_changed"] == 0
+
+
+@pytest.mark.parametrize("image_error", ["unsupported_fourcc", "pillow_size_limit"])
+def test_diffuse_decode_failures_name_the_image_and_write_nothing(
+    image_error, tmp_path, monkeypatch
+):
+    args = _fixture(tmp_path, [_quad()], [_quad()])
+    if image_error == "unsupported_fourcc":
+        texture = tmp_path / "legacy-float.dds"
+        # Legacy D3DFMT_A16B16G16R16F with one 64-bit-per-texel level.
+        texture.write_bytes(
+            dds_texture(4, 4, fourcc=(113).to_bytes(4, "little"), body=bytes(4 * 4 * 8))
+        )
+        message = "Unimplemented pixel format 113"
+    else:
+        texture = tmp_path / "large.png"
+        Image.new("RGB", (4, 4)).save(texture)
+        monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 4)
+        message = "decompression bomb"
+    output = tmp_path / "unused"
+    with pytest.raises(
+        SystemExit, match=f"cannot decode diffuse preview.*{message}"
+    ) as error:
+        optimise_models.main(
+            [*args, "--output", str(output), "--diffuse", f"source:0={texture}"]
+        )
+    assert str(texture) in str(error.value)
+    assert not output.exists()
 
 
 def _motion(tmp_path):
@@ -361,6 +475,78 @@ def test_invalid_review_does_not_create_output(invalid, message, tmp_path):
     output = tmp_path / "unused"
     with pytest.raises(SystemExit, match=message):
         optimise_models.main([*args, "--output", str(output), *invalid])
+    assert not output.exists()
+
+
+_NAME_COLLISIONS = {
+    "reserved_thumbnail": ("--regions", '{"Map": {}}', "reserved name 'Map'"),
+    "case_alias_region": (
+        "--regions",
+        '{"Edge": {}, "edge": {}}',
+        "duplicate name 'edge'",
+    ),
+    "repeated_json_key": (
+        "--regions",
+        '{"edge": {"padding": 0.1, "padding": 0.2}}',
+        "duplicate JSON key 'padding'",
+    ),
+    "implicit_view": ("--stress-views", '{"Front": [180, 0]}', "reserved name 'Front'"),
+    "case_alias_extra_view": (
+        "--stress-views",
+        '{"Tilt": [180, 0], "tilt": [180, 0]}',
+        "duplicate name 'tilt'",
+    ),
+    "device_directory": ("--regions", '{"AUX": {}}', "reserved name 'AUX'"),
+    "device_filename": ("--control", ("lPt1",), "reserved name 'lPt1'"),
+    "source_control": ("--control", ("Source",), "reserved name 'Source'"),
+    "candidate_control": ("--control", ("Candidate",), "reserved name 'Candidate'"),
+    "case_alias_controls": ("--control", ("Shipping", "shipping"), "unique LABEL=PATH"),
+    "case_alias_attachments": ("--attachment", ("Cover", "cover"), "unique LABEL=PATH"),
+    "case_alias_diffuse": ("--diffuse", ("Source:0", "source:0"), "unique LABEL=PATH"),
+}
+
+
+@pytest.mark.parametrize(
+    "flag, values, message", _NAME_COLLISIONS.values(), ids=_NAME_COLLISIONS
+)
+def test_review_output_names_are_unique_on_case_insensitive_filesystems(
+    flag, values, message, tmp_path
+):
+    args = _fixture(tmp_path, [_quad()], [_quad()])
+    output = tmp_path / "unused"
+    if isinstance(values, str):
+        path = tmp_path / "conflicting-names.json"
+        path.write_bytes(values.encode("utf-8"))
+        extra = [flag, str(path)]
+    else:
+        extra = [arg for value in values for arg in (flag, f"{value}={args[1]}")]
+    with pytest.raises(SystemExit, match=message):
+        optimise_models.main([*args, "--output", str(output), *extra])
+    assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    "version, selector, message",
+    [
+        ("source", {}, "has no face selectors for 'source'"),
+        ("source", {"0": []}, "empty face selector.*'source' draw '0'"),
+        ("candidate", {"0": []}, "empty face selector.*'candidate' draw '0'"),
+    ],
+)
+def test_empty_explicit_focus_assignments_are_rejected(
+    version, selector, message, tmp_path
+):
+    source = {"source": {"0": "all"}}
+    args = _fixture(
+        tmp_path,
+        [_quad()],
+        [_quad()],
+        region={"group": "target"},
+        layers={"groups": {"target": {**source, version: selector}}},
+    )
+    output = tmp_path / "unused"
+    with pytest.raises(SystemExit, match=message):
+        optimise_models.main([*args, "--output", str(output)])
     assert not output.exists()
 
 
