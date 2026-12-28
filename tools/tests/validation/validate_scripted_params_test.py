@@ -1327,6 +1327,20 @@ def test_semantic_fixture_agrees_uncached_cold_and_warm(tmp_path, monkeypatch, f
     assert [(category, line) for category, _message, line in uncached] == expected
 
 
+def test_packed_loop_keeps_token_priority_and_all_closing_braces():
+    script = "for_each_loop = { 25 = { run = yes }}\nignored = no\nnext_call = yes"
+    assert vsp._tokenize(script) == [
+        ("scope_open", 1, "for_each_loop", ""),
+        ("set_temp", 1, "i", ""),
+        ("set_temp", 1, "v", ""),
+        ("plain_open", 1, "25", ""),
+        ("call", 1, "run", ""),
+        ("close", 1, "", ""),
+        ("close", 1, "", ""),
+        ("call", 3, "next_call", ""),
+    ]
+
+
 def test_loop_default_names_supply_v_and_i_inside_the_loop_only(tmp_path):
     path = tmp_path / "events" / "fixture.txt"
     _write(
