@@ -412,6 +412,31 @@ country_event = {
 		calculate_investment_spendable_treasury = yes
 		if = {
 			limit = { check_variable = { investment_spendable_treasury > 5 } }
+			# Accumulate by recipient and clear the penalties before leaving this selection.
+			clear_temp_array = inv_project_penalty_recipients
+			if = {
+				limit = { check_variable = { active_projects > 0 } }
+				for_each_loop = {
+					array = project_array
+					value = inv_project_kind
+					index = inv_project_slot
+					if = {
+						limit = {
+							check_variable = { inv_project_kind < 0 }
+							country_exists = var:project_target_country^inv_project_slot
+						}
+						var:project_target_country^inv_project_slot = {
+							if = {
+								limit = { NOT = { has_variable = ai_investment_project_penalty@ROOT } }
+								set_variable = { ai_investment_project_penalty@ROOT = 0 }
+								add_to_temp_array = { inv_project_penalty_recipients = THIS.id }
+							}
+							add_to_variable = { ai_investment_project_penalty@ROOT = -35 }
+						}
+					}
+				}
+			}
+
 			for_each_scope_loop = {
 				array = investment_targets
 				if = {
@@ -436,6 +461,10 @@ country_event = {
 						set_temp_variable = { AI_best_country = AI_selected_country }
 					}
 				}
+			}
+			for_each_scope_loop = {
+				array = inv_project_penalty_recipients
+				clear_variable = ai_investment_project_penalty@ROOT
 			}
 		}
 
