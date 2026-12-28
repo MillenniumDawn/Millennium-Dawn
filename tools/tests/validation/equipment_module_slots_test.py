@@ -1810,6 +1810,12 @@ def test_one_walk_feeds_every_created_variant_check_with_real_lines():
     ]
 
 
+def test_absent_block_name_skips_parsing_the_first_sibling(monkeypatch):
+    text = "unrelated = { child = { } }\ntarget = { }"
+    monkeypatch.delattr("equipment_module_slots._iter_blocks")
+    assert list(_iter_named_blocks(text, 0, text.index("target"), "target")) == []
+
+
 def test_named_block_walk_reaches_the_last_block_past_unrelated_siblings():
     text = blank_comments(
         '# create_equipment_variant = { name = "Commented" }\n'
