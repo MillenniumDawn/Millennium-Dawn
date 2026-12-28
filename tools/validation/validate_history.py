@@ -4,12 +4,15 @@ special-project requirements, and ruling_party seeding in history files."""
 
 import os
 import re
+import sys
 from collections import defaultdict
 from typing import DefaultDict, Dict, List, Optional, Set, Tuple, TypedDict
 
-import disk_cache
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import disk_cache  # noqa: E402 — tools/ on sys.path for linting helpers
 from equipment_variant_context import branches, script_nodes
-from shared_utils import FileOpener, list_files
+from linting.check_common_mistakes import read_faction_opinions  # noqa: E402
+from shared_utils import FileOpener, blank_quoted_strings, list_files
 from validator_common import (
     BaseValidator,
     Severity,
@@ -61,6 +64,11 @@ _START_POLITICS_INPUT_RE = re.compile(
 _RULING_PARTY_VAR_RE = re.compile(
     r"set_variable\s*=\s*\{\s*ruling_party\s*=\s*(-?\d+)\s*\}",
     re.MULTILINE,
+)
+# A bare faction id in a set_variable block (either `name = N` or `var = name value = N`).
+_FACTION_OPINION_SET_RE = re.compile(
+    r"\bset_variable\s*=\s*\{\s*(?:var\s*=\s*)?"
+    r"([a-zA-Z_][a-zA-Z0-9_]*)\s*(?:=|value\s*=)\s*-?\d"
 )
 # `is_special_project_completed = sp:sp_X` inside a tech's `allow` block.
 _SP_REQUIRED_RE = re.compile(r"is_special_project_completed\s*=\s*sp:([a-zA-Z0-9_]+)")
@@ -1155,6 +1163,36 @@ def validate_country_file(
     return results
 
 
+def check_faction_opinion_variables(args: Tuple[str, Set[str]]) -> List[str]:
+    """Flag country-history set_variable writes to a faction id without `_opinion`.
+
+    setup_init_factions sets `<faction>_opinion` to 50 when the variable is
+    missing, so a line like `set_variable = { small_medium_business_owners = 75 }`
+    writes a dead variable and the country starts at 50 instead of 75.
+    """
+    filepath, faction_ids = args
+    filename = os.path.basename(filepath)
+    if not faction_ids:
+        return []
+    try:
+        with open(filepath, "r", encoding="utf-8-sig") as f:
+            content = blank_quoted_strings(strip_comments(f.read()))
+    except (OSError, UnicodeError):
+        return []
+
+    results = []
+    for m in _FACTION_OPINION_SET_RE.finditer(content):
+        name = m.group(1)
+        if name not in faction_ids:
+            continue
+        line = content.count("\n", 0, m.start()) + 1
+        results.append(
+            f"{filename}:{line} - {name} sets a faction id without _opinion; "
+            f"use {name}_opinion so setup_init_factions does not reset it to 50"
+        )
+    return results
+
+
 def check_influence_order(text, country):
     """Check country-local execution paths, keeping dated setups independent."""
     findings = set()
@@ -1488,6 +1526,22 @@ class Validator(BaseValidator):
             "History files whose start_politics_input does not assign ruling_party:",
         )
 
+    def validate_faction_opinion_variables(self):
+        """Check that country history sets `<faction>_opinion`, not the bare id."""
+        faction_ids = {
+            name.removesuffix("_opinion")
+            for name in read_faction_opinions(self.mod_path)
+        }
+        files = self._get_history_files()
+        args_list = [(f, faction_ids) for f in files]
+        self._validate_history_files(
+            "Checking faction opinion variables in history files...",
+            "✓ All history files set faction opinion with the _opinion suffix",
+            "History files setting a faction id without the _opinion suffix:",
+            args_list,
+            check_faction_opinion_variables,
+        )
+
     def validate_influence_order(self):
         results = []
         for path in self._get_history_files():
@@ -1518,6 +1572,7 @@ class Validator(BaseValidator):
         self.validate_oob_references()
         self.validate_capital_defined()
         self.validate_ruling_party_assigned()
+        self.validate_faction_opinion_variables()
         self.validate_influence_order()
 
 
