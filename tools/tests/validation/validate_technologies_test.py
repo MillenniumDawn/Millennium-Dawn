@@ -168,6 +168,7 @@ _NESTED = (
 )
 _TWICE = (*_ACROSS, _header(2035, 660, 50))
 _BAD_YEAR = [("tech-year-header", "common/technologies/test.txt", 7)]
+_BAD_POSITION = [("tech-year-position", "common/technologies/test.txt", 7)]
 _BAD_HEADER = [("tech-year-header-conflict", "interface/countrytechtreeview.gui", 7)]
 
 # case: (tech tree GUI, tech, expected findings)
@@ -210,13 +211,24 @@ _YEAR_CASES = {
         _BAD_HEADER,
     ),
     "no start year": (_folder(*_ACROSS), _tech(None, "x = 0 y = 8"), []),
-    "undefined constant": (_folder(*_ACROSS), _tech(2015, "x = 0 y = @2085"), []),
+    "undefined constant": (_folder(*_ACROSS), _tech(2085, "x = 0 y = @2085"), []),
     "tech outside every grid": (
         _folder(*_ACROSS),
         _tech(2015, "x = 0 y = 8", name="loner"),
         [],
     ),
     "folder without headers": (_folder(), _tech(2015, "x = 0 y = 8"), []),
+    "constant names another year on the row axis": (
+        None,
+        _tech(2020, "x = 0 y = @2025"),
+        _BAD_POSITION,
+    ),
+    "constant names another year on the column axis": (
+        None,
+        _tech(2020, "x = @2025 y = 0"),
+        _BAD_POSITION,
+    ),
+    "constant without a start year": (None, _tech(None, "x = 0 y = @2025"), []),
     "no tech tree GUI": (None, _tech(2015, "x = 0 y = 8"), []),
 }
 

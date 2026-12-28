@@ -13,6 +13,7 @@ Rules:
   * A tech's start_year must match the year header its card sits under in the
     tech tree GUI. The `@2015`-style position constants are not trusted: one can
     point at the column headed 2025.
+  * A year constant in a tech's position must name its start_year.
   * Two year headers at the same spot in one folder must show the same year.
 """
 
@@ -51,6 +52,7 @@ FOLDER_RE = re.compile(
     r"\bfolder\s*=\s*\{\s*name\s*=\s*(\w+)\s*"
     r"position\s*=\s*\{\s*x\s*=\s*(\S+)\s+y\s*=\s*([^\s}]+)"
 )
+YEAR_CONSTANT_RE = re.compile(r"@(\d{4})")
 BLOCK_RE = re.compile(r"(\w+)\s*=\s*\{")
 INT_RE = re.compile(r"-?\d+")
 YEAR_RE = re.compile(r"\d{4}")
@@ -189,6 +191,12 @@ def _parse_file(text: str) -> Dict[str, Dict]:
             "cats": cat_list,
             "leads": leads,
             "year": int(year.group(1)) if year else None,
+            "row_years": [
+                int(year.group(1))
+                for _, x, y in FOLDER_RE.findall(body)
+                for year in map(YEAR_CONSTANT_RE.fullmatch, (x, y))
+                if year
+            ],
             "cards": list(resolved(FOLDER_RE.findall(body))),
             "line": text.count("\n", 0, m.start()) + 1,
         }
@@ -233,6 +241,17 @@ class Validator(BaseValidator):
                 and Path(self.mod_path).joinpath(rel).resolve() not in staged
             ):
                 continue
+            tech = all_techs[tid]
+            for row_year in tech["row_years"]:
+                if tech["year"] not in (None, row_year):
+                    findings += 1
+                    self.add_error(
+                        "tech-year-position",
+                        f"tech '{tid}' has start_year {tech['year']} but is "
+                        f"positioned at @{row_year}",
+                        rel,
+                        tech["line"],
+                    )
             for parent in parents.get(tid, []):
                 if parent not in all_techs:
                     continue

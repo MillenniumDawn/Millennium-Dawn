@@ -1321,6 +1321,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   comes from the gridbox of its root tech, the slot size, and the `position`. The name
   of an `@2015` constant proves nothing: it can point at the column headed 2025. Fix
   whichever of the year, the position, or the header is wrong.
+- `tech-year-position` (ERROR): the year constant in a tech's `position` is not its
+  `start_year`. This also covers tabs whose headers are out of reach.
 - `tech-year-header-conflict` (ERROR): two headers in one row or column of a folder show
   different years, such as a second year column left behind by an edit.
 - Cards placed between two headers are up to five years off either one and pass.
