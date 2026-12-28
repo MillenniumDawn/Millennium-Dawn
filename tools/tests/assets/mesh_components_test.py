@@ -133,6 +133,10 @@ def test_reordering_faces_and_vertices_does_not_change_component_or_contact_iden
 # case: (second triangle coordinates, reported contact)
 _CONTACT_CASES = {
     "interior crossing": ([(0, -0.4, -1), (0, 0.8, 1), (0, 0.8, -1)], "intersection"),
+    "shallow crossing": (
+        [(-0.6, -0.6, -3e-10), (0.6, -0.6, 3e-10), (0, 0.6, 0)],
+        "intersection",
+    ),
     "within tolerance": ([(-1, -1, 1e-6), (1, -1, 1e-6), (0, 1, 1e-6)], "near_touch"),
     "coplanar interior overlap": (
         [(-1, -1, 0), (0.5, -0.5, 0), (0, 0.5, 0)],
@@ -150,6 +154,90 @@ def test_contact_classification(other, kind):
     contacts = mesh_components.compare(mesh, mesh, contacts=True)["contacts"]
     assert [row["kind"] for row in contacts["before"]] == ([kind] if kind else [])
     assert contacts["before_complete"] and contacts["after_complete"]
+
+
+def _tilted(xy, offset=0):
+    xy = np.asarray(xy)
+    return np.c_[xy, xy @ [0.3, 0.7] + offset]
+
+
+_TILT_BASE = [(-1, -1), (1, -1), (0, 1)]
+_TILT_INSET = [(-0.6, -0.6), (0, 0.6), (0.6, -0.6)]
+
+# case: (model size, vertical translation, inset scale, inset gap, expected contact)
+_TILTED_CASES = {
+    "origin": (1, 0, 1, 0, "coplanar_overlap"),
+    "translated": (1, 10, 1, 0, "coplanar_overlap"),
+    "small model": (1e-4, 3e-4, 1, 0, "coplanar_overlap"),
+    "large model": (7654.321, 3e5, 1, 0, "coplanar_overlap"),
+    "small inset": (1, 10, 1e-3, 0, "coplanar_overlap"),
+    "distinct layers": (1, 10, 1, 2e-6, "near_touch"),
+    "distinct small inset": (1, 10, 1e-3, 4e-6, "near_touch"),
+}
+
+
+@pytest.mark.parametrize(
+    "size, offset, inset, gap, kind", _TILTED_CASES.values(), ids=_TILTED_CASES.keys()
+)
+def test_float32_tilted_layers(size, offset, inset, gap, kind):
+    base = _tilted(np.asarray(_TILT_BASE) * size, offset)
+    overlap = _tilted(np.asarray(_TILT_INSET) * size * inset, offset + gap)
+    mesh = _pieces(base, overlap)
+    (contact,) = mesh_components.compare(mesh, mesh, contacts=True)["contacts"][
+        "before"
+    ]
+    assert contact["kind"] == kind
+    assert len(contact["touching_vertices"]) == (0 if gap else 3)
+
+
+def test_extending_tilted_support_keeps_the_same_contact():
+    inset = _tilted(_TILT_INSET, 10)
+    original = _pieces(_tilted(_TILT_BASE, 10), inset)
+    extended = _pieces(_tilted([*_TILT_BASE[:2], (0, 1.5)], 10), inset)
+    contacts = mesh_components.compare(original, extended, contacts=True)["contacts"]
+    assert len(contacts["inherited"]) == 1
+    assert contacts["changed"] == []
+
+
+# case: (heights above the base plane, expected number of touching vertices)
+_TILTED_EDGES = {"point": ([0, 0.3, 0.55], 1), "edge": ([0, 0, 0.55], 2)}
+
+
+@pytest.mark.parametrize(
+    "heights, count", _TILTED_EDGES.values(), ids=_TILTED_EDGES.keys()
+)
+def test_float32_tilted_surface_touches(heights, count):
+    base = _tilted(_TILT_BASE, 10)
+    other = _tilted([(-0.41, -0.3), (0.4, -0.3), (0.01, 0.1)], 10)
+    other[:, 2] += heights
+    mesh = _pieces(base, other)
+    (contact,) = mesh_components.compare(mesh, mesh, contacts=True)["contacts"][
+        "before"
+    ]
+    assert contact["kind"] == "surface_touch"
+    assert len(contact["touching_vertices"]) == count
+
+
+def test_coplanar_bounds_overlap_without_surface_contact():
+    disjoint = [(0.55, 0.55), (0.65, 0.55), (0.55, 0.65)]
+    mesh = _pieces(_tilted(_TILT_BASE), _tilted(disjoint))
+    assert (
+        mesh_components.compare(mesh, mesh, contacts=True)["contacts"]["before"] == []
+    )
+
+
+@pytest.mark.parametrize("direction", [np.float32(-np.inf), np.float32(np.inf)])
+def test_adjacent_float_axis_gap_stays_open_next_to_distant_geometry(direction):
+    base = [(x, y, 1.0) for x, y in _TILT_BASE]
+    gap_height = np.nextafter(np.float32(1), direction)
+    other = [(x, y, gap_height) for x, y in _TILT_INSET]
+    distant = [(100, 100, 100), (101, 100, 100), (100, 101, 100)]
+    mesh = _pieces(base, other, distant)
+    (contact,) = mesh_components.compare(mesh, mesh, contacts=True)["contacts"][
+        "before"
+    ]
+    assert contact["kind"] == "near_touch"
+    assert contact["touching_vertices"] == []
 
 
 def test_contact_budget_does_not_misreport_presence_as_absence(monkeypatch):

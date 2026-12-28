@@ -235,6 +235,38 @@ def test_detects_normal_and_explicit_diffuse_changes_and_writes_matched_pngs(tmp
         assert image.size == (64, 64)
 
 
+# Texture size, UV to wrap, expected texel at (x, y).
+_REPEAT_DIFFUSE_CASES = {
+    "negative_u_at_edge": ((3, 7), (-1e-17, 0.25), (0, 1)),
+    "negative_v_at_edge": ((3, 7), (0.5, -1e-17), (1, 0)),
+    "single_column": ((1, 7), (-1e-17, 0.25), (0, 1)),
+    "single_row": ((3, 1), (0.5, -1e-17), (1, 0)),
+    "inside_tile": ((3, 7), (0.5, 0.75), (1, 5)),
+    "just_below_tile_edge": ((3, 7), (-1e-6, -1e-6), (2, 6)),
+    "negative_tiles": ((3, 7), (-2.5, -3.125), (1, 6)),
+}
+
+
+@pytest.mark.parametrize(
+    "size, uv, texel", _REPEAT_DIFFUSE_CASES.values(), ids=_REPEAT_DIFFUSE_CASES
+)
+def test_diffuse_uv_wrap_samples_expected_texel(size, uv, texel, tmp_path, capsys):
+    center = [(index + 0.5) / dimension for index, dimension in zip(texel, size)]
+    source = {**_quad(), "u0": [uv] * 4}
+    candidate = {**_quad(), "u0": [center] * 4}
+    args = _fixture(tmp_path, [source], [candidate])
+    width, height = size
+    texture = tmp_path / "distinct_texels.png"
+    image = Image.new("RGB", size)
+    image.putdata([(64 * x, 36 * y, 0) for y in range(height) for x in range(width)])
+    image.save(texture)
+    args.extend(
+        ["--diffuse", f"source:0={texture}", "--diffuse", f"candidate:0={texture}"]
+    )
+
+    assert _detail(_run(args, capsys))["diffuse_color_changed"] == 0
+
+
 def _motion(tmp_path):
     clip = pdx_mesh.Node("", 0)
     info, samples = pdx_mesh.Node("info", 1), pdx_mesh.Node("samples", 1)

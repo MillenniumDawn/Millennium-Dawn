@@ -314,7 +314,7 @@ class Definition:
 
 
 def pdxmesh_files(repo_root):
-    """Return unambiguous live pdxmesh names usable by the prepare command."""
+    """Return the single file path all declarations of a prepare alias reference."""
     tree = AssetTree(repo_root)
     result = {}
     for (_, name), declarations in tree.definitions({"pdxmesh"}).items():
@@ -322,11 +322,7 @@ def pdxmesh_files(repo_root):
             _file_context(_value(d.node, "file"), d) if _value(d.node, "file") else None
             for d in declarations
         }
-        if (
-            len(paths) == 1
-            and (path := next(iter(paths)))
-            and len({d.stamp for d in declarations}) == 1
-        ):
+        if len(paths) == 1 and (path := next(iter(paths))):
             result[name] = path.replace("\\", "/")
     return result
 

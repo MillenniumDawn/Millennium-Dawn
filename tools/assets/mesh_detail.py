@@ -384,7 +384,9 @@ def _preview(model, raster, projection, phase):
         if not np.isfinite(uv).all():
             raise ValueError(f"cannot preview draw {draw} without finite UV0")
         height, width = image.shape[:2]
-        tx, ty = (np.mod(uv, 1) * [width, height]).astype(int).T
+        size = np.array([width, height])
+        # A UV just below a repeat boundary can round to the next tile.
+        tx, ty = ((np.mod(uv, 1) * size).astype(int) % size).T
         pixels = y[selected], x[selected]
         color[pixels] = image[ty, tx]
         textured[pixels] = True

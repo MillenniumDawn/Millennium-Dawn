@@ -90,6 +90,67 @@ def test_static_material_overrides_and_shared_dds_payload_are_resolved_once(
     assert coverage["unique_sample_view_evaluations"] == 0
 
 
+@pytest.mark.parametrize(
+    "definition, fields, exists, resolves",
+    [
+        (
+            "gfx/models/alias.gfx",
+            "file = tray.mesh meshsettings = { shader = Plain }",
+            True,
+            True,
+        ),
+        ("gfx/models/nested/alias.gfx", "file = tray.mesh", True, False),
+        ("gfx/models/alias.gfx", "", True, False),
+        ("gfx/models/alias.gfx", "file = tray.mesh", False, False),
+    ],
+    ids=["shared-file", "different-relative-paths", "no-file", "absent-file"],
+)
+def test_prepare_mesh_alias_requires_one_live_path(
+    display, monkeypatch, definition, fields, exists, resolves
+):
+    mesh = "gfx/models/tray.mesh"
+    source = (display / mesh).read_bytes()
+    _write(display, "gfx/models/nested/tray.mesh", source)
+    _write(display, definition, f"pdxmesh = {{ name = tray_model {fields} }}")
+    if not exists:
+        (display / mesh).unlink()
+    runs = display / ".optimise-model"
+    monkeypatch.setattr(optimise_models, "REPO_ROOT", display)
+    monkeypatch.setattr(optimise_models, "RUNS", runs)
+    args = ["prepare", "Tray_Model", "--run", "alias", "--budget", "1"]
+
+    if resolves:
+        assert optimise_models.main(args) == 0
+        (item,) = optimise_models.load(runs / "alias")["items"]
+        assert item["rel"] == mesh
+        assert (runs / "alias" / "before" / mesh).read_bytes() == source
+    else:
+        with pytest.raises(SystemExit, match="Not a mesh, folder or pdxmesh name"):
+            optimise_models.main(args)
+        assert not runs.exists()
+
+
+def test_bindings_keeps_divergent_declarations_for_a_shared_mesh(display, capsys):
+    _write(
+        display,
+        "gfx/models/alias.gfx",
+        "pdxmesh = { name = tray_model file = tray.mesh meshsettings = { shader = Plain } }",
+    )
+
+    report = _command(display, capsys, "display", "--require-complete", exit_code=1)
+    (issue,) = [
+        item
+        for item in report["issues"]
+        if item["kind"] == "pdxmesh" and item["name"] == "tray_model"
+    ]
+    assert issue["status"] == "ambiguous"
+    assert [(d["path"], d["line"]) for d in issue["candidates"]] == [
+        ("gfx/entities/display.gfx", 2),
+        ("gfx/models/alias.gfx", 1),
+    ]
+    assert len({d["sha256"] for d in issue["candidates"]}) == 2
+
+
 @pytest.mark.parametrize("identical", [False, True])
 def test_content_distinguishes_ambiguous_and_identical_texture_basenames(
     display, capsys, identical

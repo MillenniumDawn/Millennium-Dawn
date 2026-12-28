@@ -9,6 +9,8 @@ import pdx_mesh
 
 CONTACT_PAIR_LIMIT = 25_000
 TRIANGLE_PAIR_LIMIT = 30_000
+FLOAT32 = np.finfo(np.float32)
+FLOAT64_EPS = np.spacing(1.0)
 
 
 def drawn_parts(root):
@@ -356,24 +358,67 @@ def split_polygon(polygon, start, stop):
     return inside, outside
 
 
-def _plane_span(face, distances, tolerance):
-    hits = list(face[np.abs(distances) <= tolerance])
+def _half_ulp(points):
+    # Binary32 has 24 significant bits and a single spacing for subnormals.
+    _, powers = np.frexp(np.maximum(abs(points), FLOAT32.tiny))
+    return np.ldexp(0.5, powers - 24)
+
+
+def _plane_roundoff(points, face, normal):
+    # Barycentric weights carry vertex rounding error through the fitted plane.
+    keep = np.arange(3) != abs(normal).argmax()
+    offsets = points[:, keep] - face[0, keep]
+    a, b = face[1:, keep] - face[0, keep]
+    area = _cross_2d(a, b)
+    u, v = _cross_2d(offsets.T, b) / area, _cross_2d(a, offsets.T) / area
+    weights = np.column_stack((1 - u - v, u, v))
+    return (_half_ulp(points) + abs(weights) @ _half_ulp(face)) @ abs(normal)
+
+
+def _plane_sides(points, face, normal, tolerance):
+    offsets = points - face[0]
+    distances = offsets @ normal
+    arithmetic_error = 8 * FLOAT64_EPS * (abs(offsets) @ abs(normal))
+    distances[abs(distances) <= arithmetic_error] = 0
+    near_plane = (distances != 0) & (abs(distances) <= tolerance)
+    if near_plane.any():
+        rounding = _plane_roundoff(points[near_plane], face, normal)
+        distances[near_plane] = np.where(
+            abs(distances[near_plane]) < rounding, 0, distances[near_plane]
+        )
+    return distances
+
+
+def _contact_sides(left, right, a, b, tolerance):
+    left_side = _plane_sides(left, right, b, tolerance)
+    right_side = _plane_sides(right, left, a, tolerance)
+    # The smaller face can fit the larger one while the reverse extrapolates far
+    # outside its footprint. Widen the rounding check only for that whole plane.
+    if left_side.any() and not right_side.any():
+        if not _plane_sides(left, right, b, np.inf).any():
+            left_side.fill(0)
+    elif right_side.any() and not left_side.any():
+        if not _plane_sides(right, left, a, np.inf).any():
+            right_side.fill(0)
+    return left_side, right_side
+
+
+def _plane_span(face, distances):
+    hits = list(face[distances == 0])
     for index in range(3):
         other = (index + 1) % 3
         a, b = distances[index], distances[other]
-        if (a < -tolerance and b > tolerance) or (a > tolerance and b < -tolerance):
+        if a < 0 < b or b < 0 < a:
             hits.append(face[index] + a / (a - b) * (face[other] - face[index]))
     return np.asarray(hits)
 
 
-def _crossing(left, right, left_normal, right_normal, exact):
-    left_side = (left - right[0]) @ right_normal
-    right_side = (right - left[0]) @ left_normal
+def _crossing(left, right, left_normal, right_normal, sides, exact):
     axis = np.cross(left_normal, right_normal)
     length = np.linalg.norm(axis)
-    if length <= 1e-9:
+    if length == 0:
         return None
-    a, b = _plane_span(left, left_side, exact), _plane_span(right, right_side, exact)
+    a, b = _plane_span(left, sides[0]), _plane_span(right, sides[1])
     if not len(a) or not len(b):
         return None
     axis /= length
@@ -381,9 +426,7 @@ def _crossing(left, right, left_normal, right_normal, exact):
     low, high = max(along_a.min(), along_b.min()), min(along_a.max(), along_b.max())
     if low > high + exact:
         return None
-    interior = all(
-        side.min() < -exact < 0 < exact < side.max() for side in (left_side, right_side)
-    )
+    interior = all(side.min() < 0 < side.max() for side in sides)
     kind = "intersection" if interior and high - low > exact else "surface_touch"
     return kind, a[0] + axis * (low + high) / 2
 
@@ -424,8 +467,6 @@ def _edge_candidates(left, right):
 
 
 def _coplanar_overlap(left, right, normal, exact):
-    if (abs((right - left[0]) @ normal) > exact).any():
-        return None
     axis = abs(normal).argmax()
     keep = [index for index in range(3) if index != axis]
     subject, clip = left[:, keep], right[:, keep]
@@ -450,28 +491,46 @@ def _pair_contact(left, right, exact, tolerance):
     b = np.cross(right[1] - right[0], right[2] - right[0])
     a /= np.linalg.norm(a)
     b /= np.linalg.norm(b)
+    left_low, left_high = left.min(0), left.max(0)
+    right_low, right_high = right.min(0), right.max(0)
+    local_scale = max((left_high - left_low).max(), (right_high - right_low).max())
+    exact = min(exact, local_scale * 1e-8)
+    # Float32 rounding is monotonic, so a strict axis gap excludes contact.
+    separate_bounds = ((left_high < right_low) | (right_high < left_low)).any()
+    sides = (
+        _contact_sides(left, right, a, b, tolerance)
+        if not separate_bounds
+        else (np.ones(3), np.ones(3))
+    )
     # Exact shared corners are inventoried separately, even for crossing faces.
     joins = {tuple(p) for p in left.tolist()} & {tuple(p) for p in right.tolist()}
     left_candidates = _point_face_candidates(left, right, b)
     right_candidates = _point_face_candidates(right, left, a)
     touched = {
         tuple(point)
-        for triangle, (_, distances) in (
-            (left, left_candidates),
-            (right, right_candidates),
+        for triangle, (_, distances), side in zip(
+            (left, right), (left_candidates, right_candidates), sides
         )
-        for point in triangle[(distances <= exact**2).any(1)].tolist()
+        for point in triangle[
+            (side == 0)
+            & (np.isfinite(distances[:, -1]) | (distances <= exact**2).any(1))
+        ].tolist()
     }
-    crossing = _crossing(left, right, a, b, exact)
+    if not any(side.any() for side in sides):
+        overlap = _coplanar_overlap(left, right, a, exact)
+        if overlap is not None:
+            return "coplanar_overlap", overlap, joins, touched
+    crossing = (
+        _crossing(left, right, a, b, sides, exact)
+        if not separate_bounds and all(side.any() for side in sides)
+        else None
+    )
     if crossing and (
         not joins
         or crossing[0] == "intersection"
         or all(np.linalg.norm(crossing[1] - point) > exact for point in joins)
     ):
         return crossing[0], crossing[1], joins, touched
-    overlap = _coplanar_overlap(left, right, a, exact)
-    if overlap is not None:
-        return "coplanar_overlap", overlap, joins, touched
     best, witness = np.inf, None
     for points, distances in (
         left_candidates,
@@ -485,6 +544,8 @@ def _pair_contact(left, right, exact, tolerance):
             witness = np.take(np.reshape(points, (-1, 3)), index, axis=0)
     if best > tolerance**2:
         return None, None, joins, touched
+    if separate_bounds or any((side > 0).all() or (side < 0).all() for side in sides):
+        return "near_touch", witness, joins, set()
     if best <= exact**2:
         kind = "point_join" if len(joins) == len(touched) == 1 else "surface_touch"
     else:
@@ -630,6 +691,7 @@ def _contacts_diff(before, after, matches, findings, tolerance):
     return {
         "near_tolerance": tolerance,
         "exact_tolerance": tolerance / 1000,
+        "contact_precision": "local triangle extent caps exact tolerance and projected float32 rounding bounds determine plane sides",
         "before": [{"pair": pair, **row} for pair, row in old.items()],
         "after": [{"pair": pair, **row} for pair, row in new.items()],
         "uncertain_before_pairs": sorted(old.keys() - known_old - removed),
