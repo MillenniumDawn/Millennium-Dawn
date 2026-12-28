@@ -525,10 +525,7 @@ population_tax_transition_check = {
 		}
 	}
 	else_if = {
-		limit = {
-			check_variable = { population_tax_rate < previous_tax_rate }
-			policy_transition_tax_cut_lasts = yes
-		}
+		limit = { check_variable = { population_tax_rate < previous_tax_rate } }
 		if = {
 			limit = {
 				check_variable = { previous_tax_rate > expected_population_tax_rate }
@@ -552,6 +549,11 @@ population_tax_transition_check = {
 		}
 		if = {
 			limit = { check_variable = { policy_transition_points > 0 } }
+			# The decay later in the AI's tax tick takes one point, so a first point needs a second to last the month
+			if = {
+				limit = { is_ai = yes check_variable = { policy_transition_tax_bonus = 0 } }
+				add_to_temp_variable = { policy_transition_points = 1 }
+			}
 			set_temp_variable = { policy_transition_amount = { value = policy_transition_points multiply = @policy_transition_tax_bonus_per_point } }
 			policy_transition_add_tax_bonus = yes
 		}
@@ -599,10 +601,7 @@ corporate_tax_transition_check = {
 		}
 	}
 	else_if = {
-		limit = {
-			check_variable = { corporate_tax_rate < previous_tax_rate }
-			policy_transition_tax_cut_lasts = yes
-		}
+		limit = { check_variable = { corporate_tax_rate < previous_tax_rate } }
 		if = {
 			limit = {
 				check_variable = { previous_tax_rate > expected_corporate_tax_rate }
@@ -626,6 +625,11 @@ corporate_tax_transition_check = {
 		}
 		if = {
 			limit = { check_variable = { policy_transition_points > 0 } }
+			# Same extra AI point as above
+			if = {
+				limit = { is_ai = yes check_variable = { policy_transition_productivity = 0 } }
+				add_to_temp_variable = { policy_transition_points = 1 }
+			}
 			policy_transition_ensure_modifier = yes
 			policy_transition_add_corporate_bonus = yes
 		}
