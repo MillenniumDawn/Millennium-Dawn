@@ -1,4 +1,4 @@
-"""Check project skills and optionally expose them to .agents clients."""
+"""Check project skills and the docs index, and optionally link .agents clients."""
 
 import argparse
 import re
@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / ".claude/skills"
+DOCS_INDEX = ROOT / ".claude/docs/documentation-references.md"
 LINK = ROOT / ".agents/skills"
 REPO_PATH = re.compile(r"(?<![\w/])(?:\.[\w-]+|docs|tools)/[\w./-]+\.(?:md|py|json)\b")
 LOCAL_LINK = re.compile(r"\]\(([^:/#\s][^:#\s)]*\.md)(?:#[^)]*)?\)")
@@ -36,6 +37,19 @@ def check_skills() -> None:
                     if not (base / target).is_file():
                         raise SystemExit(f"{path}: missing reference {target}")
     print(f"Checked {len(folders)} project skills.")
+
+
+def check_docs_index() -> None:
+    index = DOCS_INDEX.read_text(encoding="utf-8")
+    unlisted = [
+        doc.name
+        for doc in sorted(DOCS_INDEX.parent.glob("*.md"))
+        if doc != DOCS_INDEX and f"`{doc.name}`" not in index
+    ]
+    if unlisted:
+        raise SystemExit(
+            f"Not listed in {DOCS_INDEX.name}, add or delete: {', '.join(unlisted)}"
+        )
 
 
 def link_skills() -> None:
@@ -72,6 +86,7 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     check_skills()
+    check_docs_index()
     if args.link:
         link_skills()
     if LINK.exists(follow_symlinks=False) and LINK.resolve() != SKILLS:
