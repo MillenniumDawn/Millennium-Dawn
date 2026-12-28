@@ -401,6 +401,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_history.py
 
+- Faction opinion variables (ERROR): country history `set_variable` writes that use a
+  bare internal faction id (from `common/ideas/00_law_internal_factions_ideas.txt`)
+  instead of `<id>_opinion`. `setup_init_factions` defaults a missing
+  `<id>_opinion` to 50, so the intended starting opinion is silently lost.
+  Both `id = N` and `var = id value = N` forms are checked; comments and quoted
+  strings are ignored.
 - `history-influence-order` (WARNING): country history writes to `influence_array`
   or `influence_array_val` need preceding `init_influence` and following
   `sort_influence` (or its `recalculate_influence` wrapper). A later initialization
@@ -1037,7 +1043,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `common/ai_templates`.
 - `create_unit` is checked for state scope, `owner`, block keys, a single-line division
   string that parses, zero or near-zero factors, and template order.
-- `missing-equipment-factor` (WARNING, opt-in `--missing-equipment-factor`).
+- `missing-equipment-factor` (WARNING): the division string sets no `start_equipment_factor`.
 - `out-of-bounds-division` (WARNING): the parser rejects German and Danish letters
   (`äöüßæøå`) in the division string, even inside quotes. Other accents render.
 - `missing-template-ensure` (WARNING): a `create_unit` naming a template that
