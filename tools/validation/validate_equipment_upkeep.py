@@ -232,14 +232,17 @@ class Validator(BaseValidator):
         self.log(f"  Equipment archetypes: {len(archetypes)}")
         return archetypes, parents
 
+    def _unit_files(self) -> Iterator[Tuple[str, str]]:
+        """Yield (text, mod-relative path) for every readable unit file."""
+        for path in self._collect_files([UNIT_GLOB], ignore_staged=True):
+            text = _read(path)
+            if text is not None:
+                yield text, os.path.relpath(path, self.mod_path).replace(os.sep, "/")
+
     def _load_land_refs(self) -> Dict[str, Tuple[str, int, str]]:
         """equipment token -> (battalion, line, mod-relative file)."""
         refs: Dict[str, Tuple[str, int, str]] = {}
-        for path in self._collect_files([UNIT_GLOB], ignore_staged=True):
-            text = _read(path)
-            if text is None:
-                continue
-            rel = os.path.relpath(path, self.mod_path).replace(os.sep, "/")
+        for text, rel in self._unit_files():
             for token, (unit, line) in _land_equipment_refs(text).items():
                 refs.setdefault(token, (unit, line, rel))
         self.log(f"  Land battalion equipment references: {len(refs)}")
@@ -363,11 +366,7 @@ class Validator(BaseValidator):
         """count variable -> {token: (sub_unit, mod-relative file)}."""
         archetypes, parents = self.cached("equipment_archetypes", self._load_archetypes)
         units: Dict[str, Dict[str, Tuple[str, str]]] = {}
-        for path in self._collect_files([UNIT_GLOB], ignore_staged=True):
-            text = _read(path)
-            if text is None:
-                continue
-            rel = os.path.relpath(path, self.mod_path).replace(os.sep, "/")
+        for text, rel in self._unit_files():
             for variable, token, unit in _counted_units(text):
                 if variable == "airforce_count":
                     token = self._resolve(token, archetypes, parents)
