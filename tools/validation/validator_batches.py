@@ -77,6 +77,7 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             "validate_ideas.py",
             _CORE_GROUPS,
             args=(
+                "--id-case",
                 "--missing-name-loc",
                 "--missing-starting-desc",
                 "--suggest-consolidation",

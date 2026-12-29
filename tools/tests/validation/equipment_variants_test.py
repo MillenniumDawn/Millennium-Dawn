@@ -251,17 +251,25 @@ def test_ci_registration_is_strict():
     assert set(spec.groups) == {"common", "events", "history"}
 
 
-@pytest.mark.parametrize("staged", ["events/first.txt", "common/technologies/test.txt"])
-def test_staged_sources_and_technology_changes(tmp_path, staged):
+@pytest.mark.parametrize(
+    ("staged", "expected"),
+    [
+        ("common/on_actions/first.txt", 1),
+        ("events/first.txt", 3),
+        ("common/technologies/test.txt", 3),
+    ],
+)
+def test_staged_sources_and_technology_changes(tmp_path, staged, expected):
     write_technology(tmp_path)
     for name in ("first", "second"):
         write_under(tmp_path, f"events/{name}.txt", reward())
+    write_under(tmp_path, "common/on_actions/first.txt", reward())
     validator = Validator(
         mod_path=str(tmp_path), staged_only=True, workers=1, use_colors=False
     )
     validator.staged_files = [str(tmp_path / staged)]
     validator.run_validations()
-    assert len(validator._issues) == 2
+    assert len(validator._issues) == expected
 
 
 @pytest.mark.parametrize(

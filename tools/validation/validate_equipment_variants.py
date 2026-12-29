@@ -28,7 +28,7 @@ from equipment_variant_context import (
     value as _value,
 )
 from linting.check_common_mistakes import _first_child, _scope_frame_kind
-from shared_utils import FileOpener
+from shared_utils import read_text_strict
 from validator_common import BaseValidator, Severity, run_validator_main
 
 _LITERAL = re.compile(r"[A-Za-z_][\w.-]*\Z")
@@ -378,49 +378,50 @@ class Validator(BaseValidator):
     TITLE = "EQUIPMENT VARIANT AVAILABILITY"
     STAGED_EXTENSIONS = [".txt"]
 
-    def run_validations(self):
+    def _load_context(self, paths):
         unlocks = {}
-        tech_files = self._collect_files(
-            ["common/technologies/**/*.txt"], ignore_staged=True
-        )
-        for path in tech_files:
-            for equipment, techs in equipment_unlocks(
-                FileOpener.open_text_file(path)
-            ).items():
-                unlocks.setdefault(equipment, set()).update(techs)
         context = VariantContext()
         for path in self._collect_files(
             ["common/scripted_effects/**/*.txt"], ignore_staged=True
         ):
             relative = os.path.relpath(path, self.mod_path).replace("\\", "/")
-            context.documents[relative] = _nodes(FileOpener.open_text_file(path))
+            text = read_text_strict(path)
+            context.documents[relative] = _nodes(text)
+            context.unknown_events.update(event_pool_targets(text))
         effect_names = {
             node.key
             for nodes in context.documents.values()
             for node in nodes
             if node.value is None
         }
-        paths = self._collect_files(
-            ["common/**/*.txt", "events/**/*.txt", "history/**/*.txt"],
-            ignore_staged=True,
-        )
+        candidates = {}
         for path in paths:
             relative = os.path.relpath(path, self.mod_path).replace("\\", "/")
-            text = FileOpener.open_text_file(path)
             if relative in context.documents:
-                context.unknown_events.update(event_pool_targets(text))
                 continue
+            text = read_text_strict(path)
+            if relative.startswith("common/technologies/"):
+                for equipment, techs in equipment_unlocks(text).items():
+                    unlocks.setdefault(equipment, set()).update(techs)
+            creates_variant = "create_equipment_variant" in text
+            calls = (
+                effect_names.intersection(_ASSIGNMENT.findall(text))
+                if effect_names and not creates_variant
+                else set()
+            )
+            if creates_variant or calls:
+                candidates[path] = (relative, creates_variant, calls)
             if (
-                any(
+                creates_variant
+                or calls
+                or any(
                     token in text
                     for token in (
-                        "create_equipment_variant",
                         "country_event",
                         "news_event",
                         "set_technology",
                     )
                 )
-                or any(name in effect_names for name in _ASSIGNMENT.findall(text))
                 or re.search(r"\b[A-Za-z_]\w*\.\d+\b", text)
                 or relative.startswith(
                     (
@@ -434,6 +435,12 @@ class Validator(BaseValidator):
                 context.documents[relative] = _nodes(text)
                 context.unknown_events.update(event_pool_targets(text))
         context.index()
+        return unlocks, context, candidates
+
+    def run_validations(self):
+        patterns = ["common/**/*.txt", "events/**/*.txt", "history/**/*.txt"]
+        paths = self._collect_files(patterns, ignore_staged=True)
+        unlocks, context, candidates = self._load_context(paths)
         context_changed = (
             self.staged_only
             and self.staged_files is not None
@@ -453,14 +460,9 @@ class Validator(BaseValidator):
                             "events/",
                         )
                     )
-                    or any(
-                        token in FileOpener.open_text_file(path)
-                        for token in (
-                            "country_event",
-                            "news_event",
-                            "random_events",
-                            "events =",
-                        )
+                    or re.search(
+                        r"country_event|news_event|random_events|events =",
+                        read_text_strict(path),
                     )
                 )
                 for path in self.staged_files
@@ -468,16 +470,13 @@ class Validator(BaseValidator):
         )
         results = set()
         for path in self._collect_files(
-            ["common/**/*.txt", "events/**/*.txt", "history/**/*.txt"],
-            ignore_staged=context_changed,
+            patterns, ignore_staged=context_changed, full_scan_files=paths
         ):
-            relative = os.path.relpath(path, self.mod_path).replace("\\", "/")
-            if relative.startswith("common/scripted_effects/"):
+            candidate = candidates.get(os.path.normpath(path))
+            if candidate is None:
                 continue
-            text = FileOpener.open_text_file(path)
-            if "create_equipment_variant" not in text and not any(
-                name in context.effects for name in _ASSIGNMENT.findall(text)
-            ):
+            relative, creates_variant, calls = candidate
+            if not creates_variant and calls.isdisjoint(context.effects):
                 continue
             match = re.match(r"history/countries/([A-Z]{3})(?:\s|\.)", relative)
             history_country = match[1] if match else None
