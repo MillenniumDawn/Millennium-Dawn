@@ -4703,17 +4703,20 @@ update_state_variables = {
 		set_variable = {
 			state_renewable_energy_var = {
 				value = 0
-				every_collection = {
-					named_collection = controlled_states_collection
-					if = {
-						limit = { value = building_level@renewable_energy_infra greater_than = 0 }
-						add = {
-							value = building_level@renewable_energy_infra
-							multiply = 0.5
-							multiply = renewable_energy_random_var
-							multiply = {
-								value = 1
-								add = THIS.modifier@state_renewable_energy_generation_modifier
+				if = {
+					limit = { value = renewable_energy_infra greater_than = 0 }
+					every_collection = {
+						named_collection = controlled_states_collection
+						if = {
+							limit = { value = building_level@renewable_energy_infra greater_than = 0 }
+							add = {
+								value = building_level@renewable_energy_infra
+								multiply = 0.5
+								multiply = renewable_energy_random_var
+								multiply = {
+									value = 1
+									add = THIS.modifier@state_renewable_energy_generation_modifier
+								}
 							}
 						}
 					}
@@ -4727,17 +4730,20 @@ update_state_variables = {
 		set_variable = {
 			maximum_renewable_energy_var_base = {
 				value = 1
-				every_collection = {
-					named_collection = controlled_states_collection
-					if = {
-						limit = { value = building_level@renewable_energy_infra greater_than = 0 }
-						add = {
-							value = building_level@renewable_energy_infra
-							multiply = 0.5
-							multiply = max_renewable_energy_var
-							multiply = {
-								value = 1
-								add = THIS.modifier@state_renewable_energy_generation_modifier
+				if = {
+					limit = { value = renewable_energy_infra greater_than = 0 }
+					every_collection = {
+						named_collection = controlled_states_collection
+						if = {
+							limit = { value = building_level@renewable_energy_infra greater_than = 0 }
+							add = {
+								value = building_level@renewable_energy_infra
+								multiply = 0.5
+								multiply = max_renewable_energy_var
+								multiply = {
+									value = 1
+									add = THIS.modifier@state_renewable_energy_generation_modifier
+								}
 							}
 						}
 					}
@@ -4749,16 +4755,19 @@ update_state_variables = {
 		set_variable = {
 			state_fossil_energy_var = {
 				value = 0
-				every_collection = {
-					named_collection = controlled_states_collection
-					if = {
-						limit = { value = building_level@fossil_powerplant greater_than = 0 }
-						add = {
-							value = building_level@fossil_powerplant
-							multiply = 2
-							multiply = {
-								value = 1
-								add = THIS.modifier@state_fossil_fuel_energy_generation_modifier
+				if = {
+					limit = { value = number_of_fossil_pps greater_than = 0 }
+					every_collection = {
+						named_collection = controlled_states_collection
+						if = {
+							limit = { value = building_level@fossil_powerplant greater_than = 0 }
+							add = {
+								value = building_level@fossil_powerplant
+								multiply = 2
+								multiply = {
+									value = 1
+									add = THIS.modifier@state_fossil_fuel_energy_generation_modifier
+								}
 							}
 						}
 					}
@@ -4769,16 +4778,19 @@ update_state_variables = {
 		set_variable = {
 			state_nuclear_energy_var = {
 				value = 0
-				every_collection = {
-					named_collection = controlled_states_collection
-					if = {
-						limit = { value = building_level@nuclear_reactor greater_than = 0 }
-						add = {
-							value = building_level@nuclear_reactor
-							multiply = 4
-							multiply = {
-								value = 1
-								add = THIS.modifier@state_nuclear_energy_generation_modifier
+				if = {
+					limit = { value = nuclear_reactors greater_than = 0 }
+					every_collection = {
+						named_collection = controlled_states_collection
+						if = {
+							limit = { value = building_level@nuclear_reactor greater_than = 0 }
+							add = {
+								value = building_level@nuclear_reactor
+								multiply = 4
+								multiply = {
+									value = 1
+									add = THIS.modifier@state_nuclear_energy_generation_modifier
+								}
 							}
 						}
 					}
@@ -5908,11 +5920,12 @@ calculate_gdp = {
 	}
 
 	# Calculate GDP Percentages
+	set_temp_variable = { gdp_share_denominator = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } } }
 	set_variable = {
 		military_factory_total_percent = {
 			value = gdp_from_mils
 			multiply = military_factories_manpower_fulfillment
-			divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+			divide = gdp_share_denominator
 			clamp = { min = 0 max = 1 }
 		}
 	}
@@ -5920,21 +5933,21 @@ calculate_gdp = {
 		naval_factory_total_percent = {
 			value = gdp_from_dockyards
 			multiply = naval_factories_manpower_fulfillment
-			divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+			divide = gdp_share_denominator
 			clamp = { min = 0 max = 1 }
 		}
 	}
 	set_variable = {
 		agriculture_percent = {
 			value = gdp_from_agriculture
-			divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+			divide = gdp_share_denominator
 			clamp = { min = 0 max = 1 }
 		}
 	}
 	set_variable = {
 		resources_percent = {
 			value = gdp_from_resource_sector
-			divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+			divide = gdp_share_denominator
 			clamp = { min = 0 max = 1 }
 		}
 	}
@@ -5945,42 +5958,42 @@ calculate_gdp = {
 		set_variable = {
 			civil_fac_percent = {
 				value = civilian_factory_gdp_current
-				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+				divide = gdp_share_denominator
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			office_fac_percent = {
 				value = office_gdp_current
-				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+				divide = gdp_share_denominator
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			agriculture_district_fac_percent = {
 				value = agriculture_district_gdp_current
-				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+				divide = gdp_share_denominator
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			microchip_plant_percent = {
 				value = microchip_plant_gdp_current
-				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+				divide = gdp_share_denominator
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			composite_plant_percent = {
 				value = composite_plant_gdp_current
-				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+				divide = gdp_share_denominator
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			synthetic_refinery_percent = {
 				value = synthetic_refinery_gdp_current
-				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+				divide = gdp_share_denominator
 				clamp = { min = 0 max = 1 }
 			}
 		}
@@ -5991,14 +6004,14 @@ calculate_gdp = {
 				add = renewable_energy_gdp_current
 				add = internet_station_gdp_current
 				add = rail_terminal_gdp_current
-				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+				divide = gdp_share_denominator
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			healthcare_gdp_percent = {
 				value = healthcare_gdp_var
-				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
+				divide = gdp_share_denominator
 				clamp = { min = 0 max = 1 }
 			}
 		}

@@ -206,6 +206,11 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
         ),
         ValidatorSpec("file-naming", "validate_file_naming.py", ("common", "events")),
         ValidatorSpec(
+            "tech-localisation",
+            "validate_tech_localisation.py",
+            ("common", "localisation"),
+        ),
+        ValidatorSpec(
             "script-bundles",
             "validate_script_bundles.py",
             ("common", "events", "history", "tests"),
