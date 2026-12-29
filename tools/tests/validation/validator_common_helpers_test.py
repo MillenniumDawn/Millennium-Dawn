@@ -639,6 +639,18 @@ def test_localisation_loader_skips_unreadable_yml(dummy, tmp_path):
     assert "recruit_in_europe" in keys
 
 
+def test_localisation_values_keep_the_last_definition_and_its_line(dummy, tmp_path):
+    path = "localisation/english/good_l_english.yml"
+    write_under(tmp_path, path, 'l_english:\n k: ""\n other: "o"\n k: "v" # note\n')
+    (tmp_path / "localisation" / "english" / "broken_l_english.yml").mkdir()
+
+    values = dummy._load_localisation_values()
+
+    assert set(values) == {"k", "other"}
+    assert (values["k"][0], values["k"][2]) == ("v", 4)
+    assert set(dummy._load_localisation_values({"k"})) == {"k"}
+
+
 @pytest.mark.parametrize(
     "registry, expected",
     [
