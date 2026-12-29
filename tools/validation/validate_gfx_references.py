@@ -18,6 +18,9 @@ on disk has its own portrait size.
 
 Also reports vanilla sprites, windows and elements that an MD file at a vanilla
 interface path drops, from vanilla_ui_paths.txt.
+
+Warns on equipment modules and module categories the designer has no icon for, and
+on TODO or PLACEHOLDER comments in interface/*.gfx that name no issue.
 """
 
 import glob
@@ -34,6 +37,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "assets"))
 
 import disk_cache
+from equipment_module_slots import (
+    _CATEGORY_TOKEN_RE,
+    _iter_blocks,
+    _iter_named_blocks,
+    _top_level_category,
+    blank_comments,
+)
 from model_standards import PORTRAIT_SIZES
 from shared_utils import COUNTRY_TAG_ASSIGNMENT_LINE_RE as _COUNTRY_TAG_RE
 from shared_utils import (
@@ -651,6 +661,50 @@ def _module_icon_names_from_text(raw: str) -> List[str]:
 def _load_module_icon_names(mod_path: str) -> FrozenSet[str]:
     """Return every module and category the designer can draw an icon for."""
     return _load_equipment_tree(mod_path)[1]
+
+
+def designer_module_sites(raw: str) -> List[Tuple[str, int]]:
+    """Return (name, line) for every module an equipment_modules file defines."""
+    text = blank_comments(raw)
+    offsets = compute_line_offsets(text)
+    return [
+        (name, line_for_offset(offsets, start))
+        for lo, hi in _iter_named_blocks(text, 0, len(text), "equipment_modules")
+        for name, body_lo, body_hi, start in _iter_blocks(text, lo, hi)
+        if _top_level_category(text, body_lo, body_hi)
+    ]
+
+
+def designer_category_sites(raw: str) -> List[Tuple[str, int]]:
+    """Return (name, line) for every category offered next to another in a hull slot.
+
+    The designer shows no category icon in a slot with a single category.
+    """
+    text = blank_comments(raw)
+    offsets = compute_line_offsets(text)
+    sites: List[Tuple[str, int]] = []
+    for lo, hi in _iter_named_blocks(text, 0, len(text), "allowed_module_categories"):
+        tokens = list(_CATEGORY_TOKEN_RE.finditer(text, lo, hi))
+        if len({token.group() for token in tokens}) > 1:
+            sites.extend(
+                (token.group(), line_for_offset(offsets, token.start()))
+                for token in tokens
+            )
+    return sites
+
+
+_ART_TODO_RE = re.compile(r"\b(?:TODO|PLACEHOLDERS?)\b")
+_ISSUE_REF_RE = re.compile(r"#\d+")
+
+
+def untracked_placeholder_comments(raw: str) -> List[Tuple[str, int]]:
+    """Return (comment, line) for every TODO or PLACEHOLDER comment naming no issue."""
+    hits: List[Tuple[str, int]] = []
+    for number, line in enumerate(raw.splitlines(), 1):
+        comment = line[len(strip_inline_comment(line)) :].lstrip("#").strip()
+        if _ART_TODO_RE.search(comment) and not _ISSUE_REF_RE.search(comment):
+            hits.append((comment, number))
+    return hits
 
 
 def _unit_category_names_from_text(raw: str) -> List[str]:
@@ -1851,6 +1905,69 @@ class Validator(BaseValidator):
             category="sprite-texture-folder",
         )
 
+    def _check_designer_icons(self, defined: Set[str]) -> None:
+        """Report modules and module categories the equipment designer has no icon for.
+
+        Each name reports once, at its first site. Under --staged, only sites in
+        staged files report.
+        """
+        self._log_section("Checking equipment designer module and category icons")
+        staged_rel = self._staged_rel()
+        root = os.path.join(self.mod_path, "common", "units", "equipment")
+        findings = []
+        for label, folder, parse in (
+            ("Module", os.path.join(root, "modules"), designer_module_sites),
+            ("Module category", root, designer_category_sites),
+        ):
+            seen: Set[str] = set()
+            for filepath in _iter_txt_files(folder, recursive=False):
+                rel = os.path.relpath(filepath, self.mod_path)
+                for name, line in parse(_read_raw(filepath) or ""):
+                    if name in seen:
+                        continue
+                    seen.add(name)
+                    icons = (f"GFX_EMI_{name}", f"GFX_SMI_{name}")
+                    if defined.isdisjoint(icons) and (
+                        staged_rel is None or rel in staged_rel
+                    ):
+                        findings.append(
+                            (
+                                f"{label} '{name}' has no {' or '.join(icons)} sprite",
+                                rel,
+                                line,
+                            )
+                        )
+        self._report(
+            findings,
+            ok_msg="Every designer module and category has an icon.",
+            fail_msg=f"Designer icons missing ({len(findings)} total):",
+            severity=Severity.WARNING,
+            category="missing-designer-icon",
+        )
+
+    def _check_placeholder_comments(self) -> None:
+        """Report TODO and PLACEHOLDER comments in .gfx files that name no issue."""
+        self._log_section("Checking placeholder art comments in interface/*.gfx")
+        findings = [
+            (
+                f"Placeholder comment '{comment}' names no issue; file one and add"
+                " its number on this line, such as (#1234)",
+                os.path.relpath(filepath, self.mod_path),
+                line,
+            )
+            for filepath in self._collect_files(["interface/**/*.gfx"])
+            for comment, line in untracked_placeholder_comments(
+                _read_raw(filepath) or ""
+            )
+        ]
+        self._report(
+            findings,
+            ok_msg="Every placeholder art comment names an issue.",
+            fail_msg=f"Placeholder art with no issue ({len(findings)} total):",
+            severity=Severity.WARNING,
+            category="untracked-placeholder-art",
+        )
+
     def _check_undefined_fonts(self) -> None:
         """Report .gui `font = "x"` naming a bitmapfont nothing declares.
 
@@ -2350,6 +2467,8 @@ class Validator(BaseValidator):
 
         self._check_duplicate_definitions()
         self._check_sprite_texture_folders()
+        self._check_designer_icons(defined)
+        self._check_placeholder_comments()
         self._check_undefined_fonts()
         self._check_commander_portraits()
 

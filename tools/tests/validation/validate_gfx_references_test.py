@@ -1306,6 +1306,101 @@ def test_sprite_texture_folder_check_reports_only_staged_files(tmp_path):
     assert issues[0].severity == Severity.WARNING
 
 
+# --- designer icons and placeholder art -------------------------------------
+
+
+def _write_equipment(tmp_path, *slots):
+    body = "".join(
+        f"\t\t\tslot_{i} = {{ allowed_module_categories = {{ {slot} }} }}\n"
+        for i, slot in enumerate(slots)
+    )
+    _write(
+        tmp_path / "common/units/equipment/hulls.txt",
+        "equipments = {\n\thull = {\n\t\tmodule_slots = {\n" + body + "\t\t}\n\t}\n}\n",
+    )
+    return _write(
+        tmp_path / "common/units/equipment/modules/guns.txt",
+        "equipment_modules = {\n"
+        "\tlimit = { has_dlc = x }\n"
+        "\tgun = {\n\t\tcategory = guns\n\t}\n"
+        "}\n",
+    )
+
+
+_NO_GUN = ("Module 'gun' has no GFX_EMI_gun or GFX_SMI_gun sprite", 3)
+
+
+def _no_category(name, line):
+    icons = f"GFX_EMI_{name} or GFX_SMI_{name}"
+    return f"Module category '{name}' has no {icons} sprite", line
+
+
+@pytest.mark.parametrize(
+    "sprites, slots, expected",
+    [
+        pytest.param([], [], [_NO_GUN], id="module without an icon"),
+        pytest.param(["GFX_EMI_gun"], [], [], id="equipment prefix"),
+        pytest.param(["GFX_SMI_gun"], [], [], id="ship prefix"),
+        pytest.param(["GFX_EMI_gun"], ["guns", "guns guns"], [], id="lone category"),
+        pytest.param(
+            ["GFX_EMI_gun", "GFX_EMI_ammo"],
+            ["guns", "guns ammo", "ammo guns"],
+            [_no_category("guns", 5)],
+            id="category beside another reports once",
+        ),
+    ],
+)
+def test_designer_icons(tmp_path, sprites, slots, expected):
+    _write_equipment(tmp_path, *slots)
+    validator = _validator(tmp_path)
+    validator._check_designer_icons(set(sprites))
+
+    issues = _categories(validator, "missing-designer-icon")
+    assert [(i.message, i.line) for i in issues] == expected
+    assert {i.severity for i in issues} <= {Severity.WARNING}
+
+
+def test_staged_designer_icons_report_only_staged_files(tmp_path):
+    modules = _write_equipment(tmp_path, "guns ammo")
+    validator = _validator(tmp_path)
+    validator.staged_only = True
+    validator.staged_files = [modules]
+    validator._check_designer_icons(set())
+    assert [(i.message, i.line) for i in validator._issues] == [_NO_GUN]
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("# TODO: draw an icon", ["TODO: draw an icon"]),
+        ("spriteType = { ### PLACEHOLDER???", ["PLACEHOLDER???"]),
+        ("# TODO: Placeholders, draw both (#123)", []),
+        ("### Placeholder Doctrine ###", []),
+        ('texturefile = "gfx/a#TODO.dds"', []),
+    ],
+)
+def test_untracked_placeholder_comments(line, expected):
+    hits = vg.untracked_placeholder_comments("spriteTypes = {\n" + line + "\n}\n")
+    assert hits == [(comment, 2) for comment in expected]
+
+
+def test_run_reports_missing_icons_and_untracked_placeholders(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        vg, "_load_vanilla_sprite_manifest", lambda: frozenset({"GFX_EMI_ammo"})
+    )
+    _write_equipment(tmp_path, "guns ammo")
+    _write_gfx(
+        tmp_path, "a.gfx", "\t# TODO: draw it\n", _sprite("GFX_EMI_gun", "a.dds")
+    )
+    validator = run_validator(GfxReferenceValidator, tmp_path)
+
+    icons = _categories(validator, "missing-designer-icon")
+    assert [(i.message, i.line) for i in icons] == [_no_category("guns", 4)]
+    (comment,) = _categories(validator, "untracked-placeholder-art")
+    assert (comment.file, comment.line) == ("interface/a.gfx", 2)
+    assert comment.severity == Severity.WARNING
+
+
 # --- unused sprites ---------------------------------------------------------
 
 # case: (defined sprites, references, vanilla names, (category, sprite) per finding)
