@@ -650,6 +650,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `gfx/texticons/keys_and_clicks/x.dds`.
 - `duplicate-sprite`, `case-variant-sprite` (ERROR): the message says whether the blocks
   share a texture. Unquoted `texturefile` values are read the same as quoted ones.
+- `missing-designer-icon` (WARNING): an equipment module, or a module category, with
+  neither a `GFX_EMI_<name>` nor a `GFX_SMI_<name>` sprite in the mod or vanilla. A
+  category counts only when a hull slot offers it next to another one, because the
+  designer shows no category in a single-category slot. A category with no modules still
+  reports: draw the icon or drop it from the slots. Known gaps: a module's `gfx =`
+  fallback icon is not read, and neither are categories that only an equipped module
+  unlocks.
+- `untracked-placeholder-art` (WARNING): an uppercase `TODO` or `PLACEHOLDER` comment in
+  `interface/**/*.gfx` with no issue number, such as `(#1234)`, on the same line.
 - `raw-icon-path` (ERROR): `icon =` inside `create_equipment_variant`, or an entry in a
   `graphic_db` `icons = { }` block, that is a texture path instead of a `GFX_` sprite.
   Quoted and unquoted, slash or backslash. Comments and focus-tree `icon =` are ignored.
@@ -1347,6 +1356,22 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `idea-newline-gap` (WARNING): `newline = yes` right after a `swap_ideas`
   block. `add_ideas` and `add_timed_idea` need theirs. Known gap: a law or budget effect that
   swaps ideas (`increase_healthcare_privatization`) is not recognized.
+
+## validate_technologies.py
+
+- `tech-year-header` (ERROR): a tech's `start_year` is 10 years or more off the year
+  header its card sits under in `interface/countrytechtreeview.gui`. The card position
+  comes from the gridbox of its root tech, the slot size, and the `position`. The name
+  of an `@2015` constant proves nothing: it can point at the column headed 2025. Fix
+  whichever of the year, the position, or the header is wrong.
+- `tech-year-position` (ERROR): the year constant in a tech's `position` is not its
+  `start_year`. This also covers tabs whose headers are out of reach.
+- `tech-year-header-conflict` (ERROR): two headers in one row or column of a folder show
+  different years, such as a second year column left behind by an edit.
+- Cards placed between two headers are up to five years off either one and pass.
+- Known gaps: a header more than 30 pixels from the card is not compared. That covers
+  most of the artillery tab and the late rows of the NSB armor tab, where headers and
+  rows drift apart. Equipment `year` is not compared with `start_year`.
 
 ## validate_dynamic_tokens.py
 
