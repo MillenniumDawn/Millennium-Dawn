@@ -4403,14 +4403,21 @@ update_display = {
 	}
 
 	# The same judgment as a share of income, so it also fits small economies.
-	if = { limit = { check_variable = { display_income > 0 } }
-		set_variable = { budget_balance_ratio = { value = treasury_rate_with_interest divide = display_income add = ai_deficit_room } }
-	}
-	else_if = { limit = { check_variable = { treasury_rate_with_interest < 0 } }
-		set_variable = { budget_balance_ratio = -1 }
-	}
-	else = {
-		set_variable = { budget_balance_ratio = 0 }
+	set_variable = {
+		budget_balance_ratio = {
+			value = 0
+			if = {
+				limit = { value = display_income greater_than = 0 }
+				add = {
+					value = treasury_rate_with_interest
+					divide = display_income
+					add = ai_deficit_room
+				}
+			}
+			else = {
+				subtract = { value = treasury_rate_with_interest less_than = 0 }
+			}
+		}
 	}
 	# Share of income paid as interest, read by ai_fiscal_last_resort_open
 	set_variable = { debt_service_share = { value = debt_rate divide = { value = potential_income clamp = { min = 0.001 max = 100000000 } } } }
