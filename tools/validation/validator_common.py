@@ -66,6 +66,8 @@ from shared_utils import (
 T = TypeVar("T")
 
 _ANSI_RE = re.compile(r"\033\[[0-9;]+m")
+# A single `key: "value"` localisation line, version suffix and comment optional.
+_LOC_LINE_RE = re.compile(r'^[ \t]*([\w.\-]+)\s*:\d*\s*"(.*)"[ \t]*(?:#.*)?$')
 BANKRUPTCY_GUARD_RE = re.compile(
     r"\bhas_active_mission\s*=\s*bankruptcy_incoming_collapse\b"
 )
@@ -1663,6 +1665,30 @@ class BaseValidator:
         )
         self._loc_keys_memo = keys
         return keys
+
+    def _load_localisation_values(
+        self, wanted: Optional[AbstractSet[str]] = None
+    ) -> Dict[str, Tuple[str, str, int]]:
+        """Map English loc keys to their (value, filepath, line).
+
+        ``_load_localisation_keys`` yields key names only, so checks that need
+        the strings themselves use this. Later definitions win, matching how the
+        game resolves a duplicated key.
+        """
+        values: Dict[str, Tuple[str, str, int]] = {}
+        for filepath in self._collect_files(
+            ["localisation/english/**/*.yml"], ignore_staged=True
+        ):
+            try:
+                with open(filepath, encoding="utf-8-sig", errors="replace") as fh:
+                    lines = fh.readlines()
+            except OSError:
+                continue
+            for line_no, line in enumerate(lines, 1):
+                match = _LOC_LINE_RE.match(line.rstrip("\r\n"))
+                if match and (wanted is None or match.group(1) in wanted):
+                    values[match.group(1)] = (match.group(2), filepath, line_no)
+        return values
 
     def run_validations(self):
         raise NotImplementedError("Subclasses must implement run_validations()")
