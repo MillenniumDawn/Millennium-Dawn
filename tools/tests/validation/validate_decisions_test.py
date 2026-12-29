@@ -1724,8 +1724,9 @@ def test_one_run_parses_decisions_once(tmp_path, no_cache):
     assert V.parse_all_decision_factories(validator.mod_path) is first
 
 
-def test_checkout_folder_named_categories_keeps_decisions(tmp_path):
-    root = tmp_path / "clear-categories"
+@pytest.mark.parametrize("checkout", ["clear-categories", "decisions/categories/mod"])
+def test_checkout_path_keeps_decisions(tmp_path, checkout):
+    root = tmp_path / checkout
     write_tree(
         root,
         {
@@ -2989,17 +2990,18 @@ _ICON_REFERENCE_CASES = {
 def test_icon_references_are_read_with_their_owner(
     tmp_path, relative, text, references
 ):
+    root = tmp_path / "decisions" / "categories" / "mod"
     if text is not None:
-        write_tree(tmp_path, {relative: text})
+        write_tree(root, {relative: text})
 
-    found = V._extract_decision_icons((str(tmp_path / relative), str(tmp_path)))
+    found = V._extract_decision_icons((str(root / relative), str(root)))
 
     assert found == references
 
 
 def test_category_file_is_recognised_with_windows_separators():
-    assert V._is_category_file(r"mod\common\decisions\categories\99_x.txt")
-    assert not V._is_category_file("mod/common/decisions/99_x.txt")
+    assert V._is_category_file(r"common\decisions\categories\99_x.txt")
+    assert not V._is_category_file("common/decisions/categories_extra/99_x.txt")
 
 
 def test_slot_follows_the_size_band():
@@ -4643,7 +4645,7 @@ def test_allowed_game_rule(tmp_path, category, gate, reason):
     owner = f"example-entry = {{ {gate} }}\n"
     content = owner if category else f"example_category = {{\n\t{owner}}}\n"
     validator = _mod(
-        tmp_path,
+        tmp_path / "decisions" / "categories" / "mod",
         {
             path: content,
             "common/scripted_triggers/Example.txt": "outer_gate = { inner_gate = no }\n"

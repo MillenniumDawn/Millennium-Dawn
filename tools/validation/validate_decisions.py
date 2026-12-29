@@ -362,8 +362,8 @@ def _desc_image_message(
     )
 
 
-def _is_category_file(filepath: str) -> bool:
-    return "decisions/categories/" in filepath.replace("\\", "/")
+def _is_category_file(relative_path: str) -> bool:
+    return relative_path.replace("\\", "/").startswith("common/decisions/categories/")
 
 
 def _extract_decision_icons(args: Tuple[str, str]) -> List[Tuple[str, str, str, int]]:
@@ -378,7 +378,7 @@ def _extract_decision_icons(args: Tuple[str, str]) -> List[Tuple[str, str, str, 
         text = strip_comments(read_text_strict(filepath))
     except FileNotFoundError:
         return []
-    is_category = _is_category_file(filepath)
+    is_category = _is_category_file(os.path.relpath(filepath, mod_path))
     icon_kind = "category_icon" if is_category else "decision"
 
     def _compute() -> List[Tuple[str, str, str, int]]:
@@ -1813,7 +1813,8 @@ def parse_all_decisions(
         paths = {}
 
         for filename in list_files(filepath):
-            if _is_category_file(filename):
+            relative_path = os.path.relpath(filename, mod_path)
+            if _is_category_file(relative_path):
                 continue
             text_file = FileOpener.open_text_file(
                 filename, lowercase=lowercase, strip_comments_flag=True
@@ -1827,10 +1828,7 @@ def parse_all_decisions(
             for m in _DECISIONS_BLOCK_RE.finditer(blanked):
                 match = text_file[m.start() : m.end()]
                 decisions.append(match)
-                paths[match] = (
-                    os.path.relpath(filename, mod_path),
-                    line_of(text_file, m.start()),
-                )
+                paths[match] = (relative_path, line_of(text_file, m.start()))
 
         return decisions, paths
 
@@ -1936,7 +1934,7 @@ def parse_categories_with_decisions(
         filepath = str(Path(mod_path) / "common" / "decisions")
 
         for filename in list_files(filepath):
-            if _is_category_file(filename):
+            if _is_category_file(os.path.relpath(filename, mod_path)):
                 continue
             text_file = FileOpener.open_text_file(
                 filename, lowercase=lowercase, strip_comments_flag=True
@@ -3005,7 +3003,8 @@ class Validator(BaseValidator):
             text = read_script(path)
             if not GAME_RULE_RE.search(text) and not called_triggers(text, readers):
                 continue
-            depth = 0 if _is_category_file(path) else 1
+            relative_path = os.path.relpath(path, self.mod_path)
+            depth = 0 if _is_category_file(relative_path) else 1
             for start, end, name in _owner_spans(text, depth):
                 allowed = direct_child_block(text[start + 1 : end], "allowed")
                 if guard := first_flat_match(allowed, IS_AI_NO_RE):
@@ -3019,7 +3018,7 @@ class Validator(BaseValidator):
                 results.append(
                     (
                         f"{name} - allowed {reason}; move the rule check to visible",
-                        os.path.relpath(path, self.mod_path),
+                        relative_path,
                         line_of(text, start),
                     )
                 )
