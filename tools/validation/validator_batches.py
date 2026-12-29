@@ -77,6 +77,7 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             "validate_ideas.py",
             _CORE_GROUPS,
             args=(
+                "--id-case",
                 "--missing-name-loc",
                 "--missing-starting-desc",
                 "--suggest-consolidation",
@@ -206,6 +207,11 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             strict=False,
         ),
         ValidatorSpec("file-naming", "validate_file_naming.py", ("common", "events")),
+        ValidatorSpec(
+            "tech-localisation",
+            "validate_tech_localisation.py",
+            ("common", "localisation"),
+        ),
         ValidatorSpec(
             "script-bundles",
             "validate_script_bundles.py",
