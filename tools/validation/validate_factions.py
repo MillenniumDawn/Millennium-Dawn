@@ -484,10 +484,10 @@ class Validator(BaseValidator):
         seen: Dict[str, str] = {}
         rules_dir = self._faction_path("rules")
         for filepath in list_files(rules_dir, recursive=False):
-            if "groups" in filepath:
+            fname = os.path.basename(filepath)
+            if "groups" in fname:
                 continue
             content = read_file(filepath)
-            fname = os.path.basename(filepath)
             for block_id in extract_block_ids(content):
                 if block_id in seen and seen[block_id] != fname:
                     results.append(

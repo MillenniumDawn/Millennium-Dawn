@@ -115,15 +115,10 @@ def find_texture_files(mod_path: str) -> Set[str]:
 
     for ext in TEXTURE_EXTENSIONS:
         for filename in list_files(gfx_path, (f"*{ext}",)):
-            # Check only for specific skip patterns (not the default gfx skip)
-            skip = False
-            for pattern in EXTRA_SKIP_PATTERNS:
-                if pattern in filename:
-                    skip = True
-                    break
-            if skip:
-                continue
             rel_path = os.path.relpath(filename, mod_path).replace("\\", "/")
+            # Check only for specific skip patterns (not the default gfx skip)
+            if any(pattern in rel_path for pattern in EXTRA_SKIP_PATTERNS):
+                continue
             if rel_path.startswith(_FLAG_DIR_PREFIX):
                 continue
 
@@ -332,13 +327,9 @@ class Validator(BaseValidator):
         for search_dir in search_dirs:
             if os.path.exists(search_dir):
                 for filename in list_files(search_dir, patterns):
+                    rel_path = os.path.relpath(filename, base_path)
                     # Check only for specific skip patterns (not the default gfx skip)
-                    skip = False
-                    for pattern in EXTRA_SKIP_PATTERNS:
-                        if pattern in filename:
-                            skip = True
-                            break
-                    if skip:
+                    if any(pattern in rel_path for pattern in EXTRA_SKIP_PATTERNS):
                         continue
                     gfx_files.append(filename)
 

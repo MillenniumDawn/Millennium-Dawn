@@ -374,6 +374,18 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   scope and literal state IDs match. `ROOT`, `PREV`, country tags, `random_list`
   buckets, and earlier sibling effects are not followed, so a warning is a review lead.
 
+## validate_equipment_upkeep.py
+
+- Every land equipment archetype needs a deployed and a stockpile term in
+  `equipment_operative_cost` (ERROR).
+- Every sub_unit needs a term in its personnel count in `update_military_rate` (ERROR).
+  Ships go in `navy_count` and battalions in `land_count`. Aircraft need a deployed and a
+  stockpile term in `airforce_count`.
+- Not checked: missiles, which are charged per launch site, `group = support` companies,
+  which are charged only through their equipment, and whether a weight is right.
+- Exemptions are `upkeep_exempt` and `unit_count_exempt` in `validation_config.json`. An
+  exempt name that gains a term is a WARNING.
+
 ## validate_equipment_variants.py
 
 - `equipment-variant-unavailable` (ERROR): an effect sequence creates a named variant
