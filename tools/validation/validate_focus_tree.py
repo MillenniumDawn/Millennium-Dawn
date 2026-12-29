@@ -79,8 +79,6 @@ _SHARED_FOCUS_DEF_START = re.compile(
     r"(?:shared|joint)_focus(?:(?<=\bshared_focus)|(?<=\bjoint_focus))\s*=\s*\{"
 )
 
-# A single `key: "value"` localisation line, version suffix optional.
-_LOC_LINE_RE = re.compile(r'^[ \t]*([\w.\-]+)\s*:\d*\s*"(.*)"[ \t]*$')
 # Focus descriptions may highlight a term (§Y), mark a gain (§G) or a cost (§R);
 # titles carry no color at all. See .claude/docs/localisation-rules.md.
 _DESC_PALETTE = frozenset("YGR")
@@ -2668,30 +2666,12 @@ class Validator(BaseValidator):
     def _load_focus_loc_values(
         self, wanted: FrozenSet[str]
     ) -> Dict[str, Tuple[str, str, int]]:
-        """Map each wanted loc key to its (value, filepath, line).
-
-        ``_load_localisation_keys`` yields key names only, so the palette check
-        needs its own pass to see the strings themselves. Later definitions win,
-        matching how the game resolves a duplicated key.
-        """
+        """Map each wanted loc key to its (value, filepath, line)."""
         memo = getattr(self, "_focus_loc_values_memo", None)
-        if memo is not None:
-            return memo
-        values: Dict[str, Tuple[str, str, int]] = {}
-        for filepath in self._collect_files(
-            ["localisation/english/**/*.yml"], ignore_staged=True
-        ):
-            try:
-                with open(filepath, encoding="utf-8-sig", errors="replace") as fh:
-                    lines = fh.readlines()
-            except OSError:
-                continue
-            for line_idx, line in enumerate(lines):
-                match = _LOC_LINE_RE.match(line.rstrip("\r\n"))
-                if match and match.group(1) in wanted:
-                    values[match.group(1)] = (match.group(2), filepath, line_idx + 1)
-        self._focus_loc_values_memo = values
-        return values
+        if memo is None:
+            memo = self._load_localisation_values(wanted)
+            self._focus_loc_values_memo = memo
+        return memo
 
     def validate_focus_loc_colors(self):
         self._log_section("Checking focus localisation against the color palette...")
