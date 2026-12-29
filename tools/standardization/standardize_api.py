@@ -13,6 +13,7 @@ import os
 import re
 import sys
 from collections import defaultdict
+from itertools import zip_longest
 from typing import Callable, List, Optional, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -86,6 +87,18 @@ _MERGED_FOCUS_BLOCKS = {
 
 def _script_tokens(text: str) -> list[str]:
     return [token for token in _SCRIPT_TOKEN.findall(text) if not token.startswith("#")]
+
+
+def decision_content_change(before: str, after: str) -> int | None:
+    """Return the source line of the first changed decision token or comment."""
+    before_tokens = _SCRIPT_TOKEN.finditer(before)
+    after_tokens = _SCRIPT_TOKEN.finditer(after)
+    for old, new in zip_longest(before_tokens, after_tokens):
+        if old is None:
+            return len(before.splitlines()) + 1
+        if new is None or old[0].rstrip() != new[0].rstrip():
+            return before.count("\n", 0, old.start()) + 1
+    return None
 
 
 def _focus_properties(body: str) -> dict[str, list[tuple[str, ...]]]:

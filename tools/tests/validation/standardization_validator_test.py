@@ -84,6 +84,65 @@ def test_unstandardized_history_warns_with_the_fixing_command(tmp_path):
     assert 'standardize.py history "history/countries/ARA - Arabistan.txt"' in message
 
 
+@pytest.mark.parametrize(
+    ("filename", "body"),
+    [
+        ("test.txt", '\ttest_decision = {\n\n\t\ticon = "A # icon"\n\t}\n'),
+        ("categories/test.txt", "\tallowed = {\n\t\talways = yes\n\t}\n"),
+    ],
+)
+def test_decision_whitespace_drift_warns(tmp_path, filename, body):
+    source = f"test_category = {{\n{body}}}\n"
+    write_under(tmp_path, f"common/decisions/{filename}", source)
+
+    validator = _run(tmp_path, kind="decision")
+
+    assert [issue.category for issue in validator._issues] == ["not-standardized"]
+
+
+@pytest.mark.parametrize(
+    ("property_text", "line"),
+    [
+        ("complete_effect = { add_political_power = 5 }", 3),
+        ('remove_effect = { log = "old" }', 3),
+        ("timeout_effect = { }", 3),
+        ("ai_will_do = {\n\t\t\tfactor = 10\n\t\t}", 4),
+    ],
+    ids=[
+        "log-added",
+        "log-only-block-removed",
+        "empty-block-removed",
+        "ai-key-rewritten",
+    ],
+)
+def test_decision_content_changes_error(tmp_path, property_text, line):
+    source = (
+        f"test_category = {{\n\ttest_decision = {{\n\t\t{property_text}\n\t}}\n}}\n"
+    )
+    path = write_under(tmp_path, "common/decisions/test.txt", source)
+
+    validator = _run(tmp_path, kind="decision")
+
+    assert [(issue.category, issue.line) for issue in validator._issues] == [
+        ("standardizer-error", line)
+    ]
+    assert "decision script tokens or comments changed" in validator._issues[0].message
+    assert path.read_text(encoding="utf-8") == source
+
+
+def test_decision_category_content_loss_errors(tmp_path):
+    source = "test_category = { icon = GFX_test }\n"
+    path = write_under(tmp_path, "common/decisions/categories/test.txt", source)
+
+    validator = _run(tmp_path, kind="decision")
+
+    assert [(issue.category, issue.line) for issue in validator._issues] == [
+        ("standardizer-error", 1)
+    ]
+    assert "decision script tokens or comments changed" in validator._issues[0].message
+    assert path.read_text(encoding="utf-8") == source
+
+
 def test_standardized_history_is_clean(tmp_path):
     standardized = standardize_api.standardize_text(
         "history", _MESSY_HISTORY, mod_root=str(tmp_path)

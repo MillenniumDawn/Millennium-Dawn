@@ -396,7 +396,7 @@ tools/
 ├── publishing/        Steam Workshop publishing
 ├── report_lib/        PR validation report renderer + GitHub Checks API client
 ├── shared/            Test harness helpers and repo-anchored paths
-├── standardization/   Auto-standardizers for focuses, events, decisions, ideas
+├── standardization/   Script and localisation formatters
 ├── tests/             All Python tests for tools/ (root scripts plus domain subdirs)
 ├── types/             Type definitions
 ├── validation/        Content validators (events, decisions, variables, etc.)
@@ -513,7 +513,9 @@ direct compatibility entry point.
 
 ### Standardization (`standardization/`)
 
-Auto-standardizers for focus trees, events, decisions, and ideas. See `standardization/README.md` for details.
+Format focus trees, events, decisions and categories, ideas, MIOs, technologies,
+history, and English localisation. The `indent` command fixes tabs and spacing on
+script paths without block layout rules. See the [standardization guide](standardization/README.md) for commands and review steps.
 
 ### Assets (`assets/`)
 
