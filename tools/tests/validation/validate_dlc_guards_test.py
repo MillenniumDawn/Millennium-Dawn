@@ -8,6 +8,9 @@ to desktop. Regression for the China `CHI_project_jxx` CTD (issue #2790).
 A `has_tech` for a technology gated through a DLC special project, required by a
 focus or decision availability block without a `has_dlc` guard, makes the focus
 unreachable without the DLC (issue #5328, the ENG moonbase focus in #5314).
+
+A `has_tech` there for a technology with an equivalent in the other DLC setup must
+accept that one too (issue #8008).
 """
 
 import pytest
@@ -29,6 +32,10 @@ TECH_GATES = {
 CATEGORY_GATES = {"CAT_air_engine": frozenset({("require", BBA)})}
 PROJECT_GATES = {"sp_stealth_technology": frozenset({("require", BBA)})}
 PROJECT_TECH_GATES = {"solar_engines_1": frozenset({("require", BBA)})}
+TWINS = {
+    "new_gun": {("require", NSB): frozenset({"old_gun"})},
+    "old_gun": {("forbid", NSB): frozenset({"new_gun"})},
+}
 
 
 def _scan(script, availability=frozenset()):
@@ -39,6 +46,7 @@ def _scan(script, availability=frozenset()):
         PROJECT_GATES,
         PROJECT_TECH_GATES,
         availability,
+        TWINS,
     )
     scanner.walk(0, len(scanner.text), V.Context())
     return scanner.findings
@@ -570,8 +578,113 @@ def test_has_tech_inside_scope_block_is_flagged_once():
 def test_fingerprint_changes_with_the_project_gated_tech_set():
     gates = {"gen_5_light": frozenset({("require", BBA)})}
 
-    assert V._fingerprint_gates(gates, {}, {}, {}) != V._fingerprint_gates(
-        {}, {}, {}, gates
+    assert V._fingerprint_gates(gates, {}, {}, {}, {}) != V._fingerprint_gates(
+        {}, {}, {}, gates, {}
+    )
+
+
+# --- equivalent techs -------------------------------------------------------
+
+
+def _gun(name, extra="", equipment="gun_1"):
+    return f"\t{name} = {{\n\t\tenable_equipments = {{ {equipment} }}\n{extra}\t}}\n"
+
+
+def _twins(tmp_path, body):
+    gates, _, _ = _tech_gates(tmp_path, body, {})
+    return V.parse_tech_twins(str(tmp_path) + "/", gates)
+
+
+_REQUIRE = f'\t\tallow_branch = {{ has_dlc = "{NSB}" }}\n'
+_FORBID = f'\t\tallow_branch = {{ NOT = {{ has_dlc = "{NSB}" }} }}\n'
+_ROOTS = (
+    f"\tnew_root = {{\n{_REQUIRE}\t\tpath = {{ leads_to_tech = new_gun }}\n\t}}\n"
+    f"\told_root = {{\n{_FORBID}\t\tpath = {{ leads_to_tech = old_gun }}\n\t}}\n"
+)
+_OPEN_ROOT = "\topen_root = {\n\t\tpath = { leads_to_tech = new_gun }\n\t}\n"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        _gun("new_gun", _REQUIRE) + _gun("old_gun", _FORBID),
+        _gun("new_gun") + _gun("old_gun") + _ROOTS,
+    ],
+    ids=["own_gate", "gate_from_parent"],
+)
+def test_techs_with_shared_equipment_and_opposite_gates_are_twins(tmp_path, body):
+    assert _twins(tmp_path, body) == TWINS
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        _gun("new_gun") + _gun("old_gun") + _ROOTS + _OPEN_ROOT,
+        _gun("new_gun", _REQUIRE) + _gun("old_gun", _FORBID, "gun_2"),
+        _gun("new_gun", _REQUIRE) + _gun("old_gun", _REQUIRE),
+        _gun("new_gun", _REQUIRE) + _gun("old_gun", _FORBID.replace(NSB, BBA)),
+    ],
+    ids=["open_parent", "other_equipment", "same_gate", "other_dlc"],
+)
+def test_techs_without_a_counterpart_have_no_twin(tmp_path, body):
+    assert _twins(tmp_path, body) == {}
+
+
+def _guns(*techs, indent="\t\t\t"):
+    return "".join(_has_tech(tech, indent) for tech in techs)
+
+
+_DLC_LIMIT = f'\t\t\tlimit = {{ has_dlc = "{NSB}" }}\n'
+
+
+@pytest.mark.parametrize(
+    ("body", "line", "tech"),
+    [
+        (_has_tech("new_gun"), 3, "new_gun only exists with "),
+        (_has_tech("old_gun"), 3, "old_gun only exists without "),
+        (_nested("OR", _guns("ungated_tech", "new_gun")), 5, "new_gun only"),
+        (_nested("ROOT", _guns("old_gun")), 4, "old_gun only"),
+        (
+            _nested("if", _DLC_LIMIT + _guns("new_gun"))
+            + _nested("else", _guns("new_gun")),
+            8,
+            "new_gun only",
+        ),
+    ],
+    ids=["require", "forbid", "one_side_of_or", "country_scope", "wrong_branch"],
+)
+def test_tech_without_its_twin_is_flagged(body, line, tech):
+    findings = _scan(_object(body), FOCUS)
+
+    assert [(category, at) for category, at, _ in findings] == [("dlc_tech_twin", line)]
+    assert tech in findings[0][2]
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        _object(
+            _nested("if", _DLC_LIMIT + _guns("new_gun"))
+            + _nested("else", _guns("old_gun"))
+        ),
+        _object(_nested("OR", _guns("new_gun", "old_gun"))),
+        _object(
+            _nested(
+                "OR", _guns("old_gun") + _nested("ROOT", _guns("new_gun"), "\t\t\t")
+            )
+        ),
+        _object(_has_tech("new_gun"), extra=f'\tvisible = {{ has_dlc = "{NSB}" }}\n'),
+        _object(_nested("NOT", _guns("new_gun"))),
+    ],
+    ids=["dlc_split", "both_in_or", "scope_in_or", "object_gate", "not_block"],
+)
+def test_tech_that_covers_both_dlc_setups_is_clean(script):
+    assert _scan(script, FOCUS) == []
+
+
+def test_fingerprint_changes_with_the_twins():
+    assert V._fingerprint_gates({}, {}, {}, {}, TWINS) != V._fingerprint_gates(
+        {}, {}, {}, {}, {}
     )
 
 
@@ -618,13 +731,15 @@ def test_scan_file_cache_invalidates_when_gate_maps_change(tmp_path, monkeypatch
         {},
         {},
         {},
-        V._fingerprint_gates(ungated, {}, {}, {}),
+        {},
+        V._fingerprint_gates(ungated, {}, {}, {}, {}),
         mod_path,
     )
     assert V.scan_file(str(filepath)) == []
 
     gated = {"gen_5_light": frozenset({("require", BBA)})}
-    V._init_worker(gated, {}, {}, {}, V._fingerprint_gates(gated, {}, {}, {}), mod_path)
+    fingerprint = V._fingerprint_gates(gated, {}, {}, {}, {})
+    V._init_worker(gated, {}, {}, {}, {}, fingerprint, mod_path)
     findings = V.scan_file(str(filepath))
     assert len(findings) == 1
     assert "gen_5_light" in findings[0][3]
@@ -641,7 +756,7 @@ def test_ungated_category_and_project_references_are_clean():
 
 
 def test_scan_file_skips_unreadable_and_irrelevant_files(tmp_path):
-    V._init_worker({}, {}, {}, {}, "", str(tmp_path) + "/")
+    V._init_worker({}, {}, {}, {}, {}, "", str(tmp_path) + "/")
     (tmp_path / "broken.txt").mkdir()
     plain = _write(tmp_path, "events/plain.txt", "country_event = { id = test.1 }\n")
 
@@ -649,12 +764,13 @@ def test_scan_file_skips_unreadable_and_irrelevant_files(tmp_path):
     assert V.scan_file(str(plain)) == []
 
 
-def test_scan_file_checks_has_tech_only_in_focus_and_decision_files(tmp_path):
-    V._init_worker(TECH_GATES, {}, {}, PROJECT_TECH_GATES, "", str(tmp_path) + "/")
+def test_scan_file_checks_has_tech_only_in_focus_decision_and_project_files(tmp_path):
+    V._init_worker(TECH_GATES, {}, {}, PROJECT_TECH_GATES, {}, "", str(tmp_path) + "/")
     script = _object(_has_tech(), "available")
     paths = {
         "common/national_focus/05_test.txt": 1,
         "common/decisions/Test.txt": 1,
+        "common/special_projects/projects/test.txt": 1,
         "common/decisions/categories/Test.txt": 0,
         "common/ideas/test.txt": 0,
         "events/test.txt": 0,
@@ -770,6 +886,12 @@ def test_validator_stays_quiet_when_every_reference_is_guarded(tmp_path, monkeyp
     assert any("sit behind a has_dlc guard" in line for line in validator.output_lines)
 
 
+def _issues(tmp_path):
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1, no_cache=True)
+    validator.run_validations()
+    return [(i.category, i.severity, i.line) for i in validator._issues]
+
+
 def test_validator_reports_unguarded_project_tech_as_warning(tmp_path, monkeypatch):
     import validator_common
 
@@ -780,10 +902,17 @@ def test_validator_reports_unguarded_project_tech_as_warning(tmp_path, monkeypat
         "common/national_focus/05_test.txt",
         "focus = {\n\tid = TST_moon\n\tavailable = { has_tech = solar_engines_1 }\n}\n",
     )
-    validator = V.Validator(str(tmp_path), use_colors=False, workers=1, no_cache=True)
+    assert _issues(tmp_path) == [("dlc_has_tech", "warning", 3)]
 
-    validator.run_validations()
 
-    assert [(i.category, i.severity, i.line) for i in validator._issues] == [
-        ("dlc_has_tech", "warning", 3)
-    ]
+def test_validator_reports_a_missing_twin_as_error(tmp_path):
+    guns = _gun("new_gun", _REQUIRE) + _gun("old_gun", _FORBID)
+    _write(
+        tmp_path, "common/technologies/guns.txt", "technologies = {\n" + guns + "}\n"
+    )
+    _write(
+        tmp_path,
+        "common/special_projects/projects/guns.txt",
+        "sp_gun = {\n\tavailable = { FROM = { has_tech = new_gun } }\n}\n",
+    )
+    assert _issues(tmp_path) == [("dlc_tech_twin", "error", 2)]

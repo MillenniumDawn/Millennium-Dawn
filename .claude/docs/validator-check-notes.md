@@ -638,6 +638,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `gfx/texticons/keys_and_clicks/x.dds`.
 - `duplicate-sprite`, `case-variant-sprite` (ERROR): the message says whether the blocks
   share a texture. Unquoted `texturefile` values are read the same as quoted ones.
+- `missing-designer-icon` (WARNING): an equipment module, or a module category, with
+  neither a `GFX_EMI_<name>` nor a `GFX_SMI_<name>` sprite in the mod or vanilla. A
+  category counts only when a hull slot offers it next to another one, because the
+  designer shows no category in a single-category slot. A category with no modules still
+  reports: draw the icon or drop it from the slots. Known gaps: a module's `gfx =`
+  fallback icon is not read, and neither are categories that only an equipped module
+  unlocks.
+- `untracked-placeholder-art` (WARNING): an uppercase `TODO` or `PLACEHOLDER` comment in
+  `interface/**/*.gfx` with no issue number, such as `(#1234)`, on the same line.
 - `raw-icon-path` (ERROR): `icon =` inside `create_equipment_variant`, or an entry in a
   `graphic_db` `icons = { }` block, that is a texture path instead of a `GFX_` sprite.
   Quoted and unquoted, slash or backslash. Comments and focus-tree `icon =` are ignored.
@@ -1152,6 +1161,20 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     the ladder skips, and a country that holds none of the ideas must give what the
     line gives there. `set_law_vars` sets the law variables to 1 for a country that
     holds none, while the ladder adds nothing.
+
+## validate_tech_localisation.py
+
+- `missing-tech-loc` (ERROR): a visible tech has no English name or description.
+  Visible means it has a `folder`, or a visible tech lists it in `sub_technologies`.
+- A tech without its own key takes the text of the equipment it enables. Which of
+  several equipments the game picks is not known, so all of them need text.
+- An empty key counts as missing, even when the equipment has text. The game shows the
+  blank.
+- An empty country override is flagged on its loc line. Delete the line to get the
+  generic text back.
+- Vanilla loc is not read. A tech that would show vanilla text needs its own key.
+- Known gap: a value that only points at another key (`$key$`) counts as text, even
+  when that key is empty.
 
 ## validate_special_projects.py
 
