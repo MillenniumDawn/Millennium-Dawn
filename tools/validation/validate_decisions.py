@@ -1580,6 +1580,9 @@ def extract_value_single_line(obj: str, s: str) -> str:
     return matches[0] if f"\t{s} =" in obj and matches else ""
 
 
+_FIELD_DEPTH_RE = re.compile(r"[{}]|#[^\n]*")
+
+
 def _top_level_field_value(raw: str, field: str):
     """Return the value of ``field = X`` at the top level of a decision body.
 
@@ -1591,34 +1594,25 @@ def _top_level_field_value(raw: str, field: str):
     quoted literal string (which the engine renders verbatim, with no loc
     lookup to verify).
     """
-    pat = re.compile(r"\b" + re.escape(field) + r"\s*=\s*(\S+)")
+    if field not in raw:
+        return None
+    pat = re.compile(r"(?=\b" + re.escape(field) + r"\s*=\s*(\S+))")
+    tokens = _FIELD_DEPTH_RE.finditer(raw)
+    token = next(tokens, None)
     depth = 0
-    i = 0
-    n = len(raw)
-    while i < n:
-        ch = raw[i]
-        if ch == "{":
-            depth += 1
-            i += 1
-            continue
-        if ch == "}":
-            depth -= 1
-            i += 1
-            continue
-        if ch == "#":
-            while i < n and raw[i] != "\n":
-                i += 1
-            continue
-        if depth == 1:
-            prev = raw[i - 1] if i > 0 else "\n"
-            if not (prev.isalnum() or prev == "_"):
-                m = pat.match(raw, i)
-                if m:
-                    value = m.group(1)
-                    if value.startswith('"'):
-                        return None
-                    return value
-        i += 1
+    comment_end = 0
+    for match in pat.finditer(raw):
+        while token is not None and token.start() < match.start():
+            if token[0] == "{":
+                depth += 1
+            elif token[0] == "}":
+                depth -= 1
+            else:
+                comment_end = token.end()
+            token = next(tokens, None)
+        if depth == 1 and match.start() >= comment_end:
+            value = match[1]
+            return None if value.startswith('"') else value
     return None
 
 
@@ -1707,9 +1701,21 @@ class DecisionFactory:
         self.remove_effect = blocks.get("remove_effect", "")
         self.timeout_effect = blocks.get("timeout_effect", "")
         self.cancel_trigger = blocks.get("cancel_trigger", "")
-        self.cancel_if_not_visible = "cancel_if_not_visible" in dec and (
-            _top_level_field_value(blank_quoted_strings(dec), "cancel_if_not_visible")
-            == "yes"
+        masked = (
+            blank_quoted_strings(dec)
+            if any(
+                field in dec
+                for field in (
+                    "cancel_if_not_visible",
+                    "target_array",
+                    "state_target",
+                    "days_mission_timeout",
+                )
+            )
+            else dec
+        )
+        self.cancel_if_not_visible = (
+            _top_level_field_value(masked, "cancel_if_not_visible") == "yes"
         )
         # Moving a visibility check used for cancellation can strand an active decision.
         self.movable_visible = "" if self.cancel_if_not_visible else self.visible
@@ -1717,23 +1723,14 @@ class DecisionFactory:
         self.target_root_trigger = blocks.get("target_root_trigger", "")
         self.target_trigger = blocks.get("target_trigger", "")
         self.targets = blocks.get("targets", "")
-        self.target_array = (
-            _top_level_field_value(blank_quoted_strings(dec), "target_array")
-            if "target_array" in dec
-            else None
-        )
-        self.state_target_value = (
-            _top_level_field_value(blank_quoted_strings(dec), "state_target")
-            if "state_target" in dec
-            else None
-        )
+        self.target_array = _top_level_field_value(masked, "target_array")
+        self.state_target_value = _top_level_field_value(masked, "state_target")
         self.state_target = (
             self.state_target_value is not None and self.state_target_value != "no"
         )
         self.map_only = "on_map_mode = map_only" in dec
-        self.mission_subtype = "days_mission_timeout" in dec and (
-            _top_level_field_value(blank_quoted_strings(dec), "days_mission_timeout")
-            is not None
+        self.mission_subtype = (
+            _top_level_field_value(masked, "days_mission_timeout") is not None
         )
         self.selectable_mission = (
             self.mission_subtype and "selectable_mission = yes" in dec

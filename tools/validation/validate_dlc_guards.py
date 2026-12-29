@@ -30,12 +30,23 @@ A `has_tech` for a project-gated tech in a focus or decision
 `available`/`allowed`/`visible` makes the object
 unreachable without the DLC (issue #5328). It is a WARNING. Techs gated only by a
 folder are out of scope, and `has_tech` under OR or NOT is not a requirement.
+
+A `has_tech` in the same blocks, or in a special project, is an ERROR when an
+equivalent tech exists for the other DLC setup and is not accepted (issue #8008).
+Players see both under one name, so the tooltip asks for a tech they already have.
+Two techs are equivalent when they unlock the same equipment and one requires the
+DLC the other forbids. Here a tech also takes the gate its `leads_to_tech` parents
+all share, and an OR is read: it has to name both techs. Split the requirement
+with `if = { limit = { has_dlc = "X" } }` and `else`. A tech without an equivalent
+is not flagged. Known gap: a has_dlc anywhere in an availability block, outside an
+OR, counts as a guard for that whole object.
 """
 
 import os
 import re
 import sys
 from collections import defaultdict
+from itertools import permutations
 from typing import Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -45,6 +56,7 @@ from shared_utils import (  # noqa: E402
     compute_line_offsets,
     line_for_offset,
     list_files,
+    read_script,
 )
 from validate_history import (  # noqa: E402
     _SP_REQUIRED_RE,
@@ -59,6 +71,8 @@ from validator_common import (  # noqa: E402
 
 Gates = FrozenSet[Tuple[str, str]]
 Conditions = List[Tuple[str, str]]
+# Tech -> each of its DLC gates that an equivalent tech has the opposite of.
+Twins = Dict[str, Dict[Tuple[str, str], FrozenSet[str]]]
 
 _HAS_DLC_RE = re.compile(r'has_dlc\s*=\s*"([^"\n]+)"')
 _TECH_ENTRY_RE = re.compile(r"\btechnology\s*=\s*([A-Za-z_][A-Za-z0-9_]*)")
@@ -68,6 +82,8 @@ _IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _PURE_REQUIRE_RE = re.compile(r'^has_dlc = "[^"\n]+"$')
 _PURE_FORBID_RE = re.compile(r'^NOT = \{ has_dlc = "[^"\n]+" \}$')
 _HAS_TECH_RE = re.compile(r"\bhas_tech\s*=\s*([A-Za-z_][A-Za-z0-9_]*)")
+_LEADS_TO_RE = re.compile(r"\bleads_to_tech\s*=\s*([A-Za-z_][A-Za-z0-9_]*)")
+_OPPOSITE = {"require": "forbid", "forbid": "require"}
 
 # A has_dlc here gates the whole enclosing object, not just one branch body.
 _OBJECT_GATES = frozenset(
@@ -83,8 +99,9 @@ _BRANCHES = frozenset({"if", "else_if", "else"})
 _AVAILABILITY = frozenset({"available", "allowed", "visible"})
 _NOT_REQUIRED = frozenset({"OR", "NOT", "NOR", "NAND", "count_triggers"})
 # Naming a disabled technology or project crashes the game; a fully gated
-# category resolves to nothing and only wastes the bonus.
-_CRASHING = frozenset({"dlc_tech_bonus", "dlc_special_project"})
+# category resolves to nothing and only wastes the bonus. A missing twin locks the
+# object for one DLC setup, and accepting the twin always fixes it.
+_ERRORS = frozenset({"dlc_tech_bonus", "dlc_special_project", "dlc_tech_twin"})
 
 
 def _sanitize(text: str) -> str:
@@ -247,6 +264,55 @@ def parse_tech_gates(
     return tech_gates, category_gates, project_tech_gates
 
 
+def _inherit_gates(
+    tech_gates: Dict[str, Gates], parents: Dict[str, Set[str]]
+) -> Dict[str, Gates]:
+    """Add to each tech the gates that all of its parents share."""
+    gates = dict(tech_gates)
+    changed = True
+    while changed:
+        changed = False
+        for tech, sources in parents.items():
+            shared = frozenset.intersection(
+                *(gates.get(source, frozenset()) for source in sources)
+            )
+            if tech in gates and not shared <= gates[tech]:
+                gates[tech] |= shared
+                changed = True
+    return gates
+
+
+def parse_tech_twins(mod_path: str, tech_gates: Dict[str, Gates]) -> Twins:
+    """Map each tech to the techs that replace it in the other DLC setup."""
+    parents: Dict[str, Set[str]] = defaultdict(set)
+    unlocked_by: Dict[str, Set[str]] = defaultdict(set)
+    tech_dir = os.path.join(mod_path, "common", "technologies")
+    for filepath in list_files(tech_dir, recursive=False):
+        text = read_script(filepath)
+        for _, _, body_start, body_end in _child_blocks(text, 0, len(text)):
+            for tech, _, t_start, t_end in _child_blocks(text, body_start, body_end):
+                for child in _LEADS_TO_RE.findall(text, t_start, t_end):
+                    parents[child].add(tech)
+                for name, _, s_start, s_end in _child_blocks(text, t_start, t_end):
+                    if name == "enable_equipments":
+                        for equipment in _IDENT_RE.findall(text, s_start, s_end):
+                            unlocked_by[equipment].add(tech)
+
+    gates = _inherit_gates(tech_gates, parents)
+    twins: Dict[str, Dict[Tuple[str, str], Set[str]]] = defaultdict(
+        lambda: defaultdict(set)
+    )
+    for techs in unlocked_by.values():
+        for tech, other in permutations(techs, 2):
+            for kind, dlc in gates.get(tech, ()):
+                if (_OPPOSITE[kind], dlc) in gates.get(other, ()):
+                    twins[tech][kind, dlc].add(other)
+    return {
+        tech: {gate: frozenset(others) for gate, others in by_gate.items()}
+        for tech, by_gate in twins.items()
+    }
+
+
 def parse_project_gates(mod_path: str) -> Dict[str, Gates]:
     """Map special project id -> DLC gate from its `allowed` block."""
     gates: Dict[str, Gates] = {}
@@ -278,6 +344,7 @@ class Scanner:
         project_gates: Dict[str, Gates],
         project_tech_gates: Optional[Dict[str, Gates]] = None,
         availability: FrozenSet[str] = frozenset(),
+        twins: Optional[Twins] = None,
     ):
         self.text = text
         self.tech_gates = tech_gates
@@ -285,6 +352,7 @@ class Scanner:
         self.project_gates = project_gates
         self.project_tech_gates = project_tech_gates or {}
         self.availability = availability
+        self.twins = twins or {}
         self.offsets = compute_line_offsets(text)
         self.findings: List[Tuple[str, int, str]] = []
 
@@ -338,13 +406,42 @@ class Scanner:
                     ctx,
                 )
 
-    def _has_tech(self, start: int, end: int, blocks, ctx: Context):
-        """Check the `has_tech` lines sitting directly in a block, not its children."""
+    def _twin(self, offset: int, tech: str, ctx: Context, accepted: FrozenSet[str]):
+        """Flag a tech whose equivalent for the other DLC setup is not accepted."""
+        for (kind, dlc), others in sorted(self.twins.get(tech, {}).items()):
+            settled = ctx.present if kind == "require" else ctx.absent
+            if dlc in settled or others & accepted:
+                continue
+            here, there = (
+                ("with", "without") if kind == "require" else ("without", "with")
+            )
+            message = (
+                f'has_tech {tech} only exists {here} "{dlc}"; '
+                f"also accept {' or '.join(sorted(others))} {there} it"
+            )
+            line = line_for_offset(self.offsets, offset)
+            self.findings.append(("dlc_tech_twin", line, message))
+
+    def _has_tech(
+        self,
+        start: int,
+        end: int,
+        blocks,
+        ctx: Context,
+        accepted: Optional[FrozenSet[str]],
+    ):
+        """Check the `has_tech` lines sitting directly in a block, not its children.
+
+        `accepted` holds the techs of the enclosing OR, or None outside one.
+        """
         for match in _HAS_TECH_RE.finditer(self.text, start, end):
             tech = match.group(1)
             nested = any(s <= match.start() <= e for _, s, _, e in blocks)
+            if nested:
+                continue
+            self._twin(match.start(), tech, ctx, accepted or frozenset())
             gates = self.project_tech_gates.get(tech)
-            if gates and not nested:
+            if gates and accepted is None:
                 self._check("dlc_has_tech", match.start(), "has_tech", tech, gates, ctx)
 
     def _without_or(self, start: int, end: int) -> str:
@@ -362,6 +459,7 @@ class Scanner:
         ctx: Context,
         chain: Sequence[Tuple[str, str]] = (),
         required: bool = False,
+        accepted: Optional[FrozenSet[str]] = None,
     ):
         blocks = _child_blocks(self.text, start, end)
         gate_conditions: Conditions = []
@@ -372,7 +470,7 @@ class Scanner:
                 )
         ctx = ctx.apply(gate_conditions)
         if required:
-            self._has_tech(start, end, blocks, ctx)
+            self._has_tech(start, end, blocks, ctx, accepted)
 
         # HOI4 accepts `else` both as a sibling of its `if` and nested inside it,
         # so the enclosing branch seeds the ruled-out chain on the way in.
@@ -382,6 +480,11 @@ class Scanner:
                 self.walk(body_start, body_end, ctx, required=True)
                 continue
             if name in _SKIP_BLOCKS or name in _OBJECT_GATES:
+                continue
+            if required and name == "OR":
+                named = _HAS_TECH_RE.findall(self.text, body_start, body_end)
+                either = (accepted or frozenset()).union(named)
+                self.walk(body_start, body_end, ctx, required=True, accepted=either)
                 continue
             if required and name in _NOT_REQUIRED:
                 continue
@@ -401,6 +504,7 @@ class Scanner:
                     branch_ctx,
                     conditions if pure else (),
                     required,
+                    accepted,
                 )
                 if name == "else" or not pure:
                     # An impure branch cannot be inverted, and hides earlier ones too.
@@ -419,7 +523,7 @@ class Scanner:
                         gates,
                         ctx,
                     )
-            self.walk(body_start, body_end, ctx, required=required)
+            self.walk(body_start, body_end, ctx, required=required, accepted=accepted)
 
 
 def _fingerprint_gates(
@@ -427,6 +531,7 @@ def _fingerprint_gates(
     category_gates: Dict[str, Gates],
     project_gates: Dict[str, Gates],
     project_tech_gates: Dict[str, Gates],
+    twins: Twins,
 ) -> str:
     """Stable digest of the derived gate maps.
 
@@ -442,15 +547,22 @@ def _fingerprint_gates(
             for name, gate in sorted(gates.items())
         )
 
-    return "|".join(
+    parts = [
         _fmt(g) for g in (tech_gates, category_gates, project_gates, project_tech_gates)
+    ]
+    parts.extend(
+        f"{tech}:{kind}={dlc}:{','.join(sorted(others))}"
+        for tech, by_gate in sorted(twins.items())
+        for (kind, dlc), others in sorted(by_gate.items())
     )
+    return "|".join(parts)
 
 
 _TECH_GATES: Dict[str, Gates] = {}
 _CATEGORY_GATES: Dict[str, Gates] = {}
 _PROJECT_GATES: Dict[str, Gates] = {}
 _PROJECT_TECH_GATES: Dict[str, Gates] = {}
+_TWINS: Twins = {}
 _GATE_FINGERPRINT = ""
 _MOD_PATH = ""
 
@@ -460,15 +572,17 @@ def _init_worker(
     category_gates,
     project_gates,
     project_tech_gates,
+    twins,
     gate_fingerprint,
     mod_path,
 ):
     global _TECH_GATES, _CATEGORY_GATES, _PROJECT_GATES, _PROJECT_TECH_GATES
-    global _GATE_FINGERPRINT, _MOD_PATH
+    global _TWINS, _GATE_FINGERPRINT, _MOD_PATH
     _TECH_GATES = tech_gates
     _CATEGORY_GATES = category_gates
     _PROJECT_GATES = project_gates
     _PROJECT_TECH_GATES = project_tech_gates
+    _TWINS = twins
     _GATE_FINGERPRINT = gate_fingerprint
     _MOD_PATH = mod_path
 
@@ -484,9 +598,9 @@ def scan_file(filepath: str) -> List[Tuple[str, str, int, str]]:
         return []
     relative = os.path.relpath(filepath, _MOD_PATH).replace(os.sep, "/")
     availability: FrozenSet[str] = frozenset()
-    if relative.startswith("common/national_focus/") or (
-        relative.startswith("common/decisions/") and "/categories/" not in relative
-    ):
+    if relative.startswith(
+        ("common/national_focus/", "common/special_projects/projects/")
+    ) or (relative.startswith("common/decisions/") and "/categories/" not in relative):
         availability = _AVAILABILITY
 
     def compute():
@@ -497,6 +611,7 @@ def scan_file(filepath: str) -> List[Tuple[str, str, int, str]]:
             _PROJECT_GATES,
             _PROJECT_TECH_GATES,
             availability,
+            _TWINS,
         )
         scanner.walk(0, len(scanner.text), Context())
         return scanner.findings
@@ -521,13 +636,14 @@ class Validator(BaseValidator):
         tech_gates, category_gates, project_tech_gates = parse_tech_gates(
             self.mod_path, folder_gates, project_gates
         )
+        twins = parse_tech_twins(self.mod_path, tech_gates)
         self.log(
             f"  {len(folder_gates)} DLC-gated folders, {len(tech_gates)} technologies, "
             f"{len(category_gates)} gated categories, {len(project_gates)} gated projects"
         )
 
         gate_fingerprint = _fingerprint_gates(
-            tech_gates, category_gates, project_gates, project_tech_gates
+            tech_gates, category_gates, project_gates, project_tech_gates, twins
         )
         files = self._collect_files(["common/**/*.txt", "events/**/*.txt"])
         results = self._pool_map_init(
@@ -539,6 +655,7 @@ class Validator(BaseValidator):
                 category_gates,
                 project_gates,
                 project_tech_gates,
+                twins,
                 gate_fingerprint,
                 self.mod_path,
             ),
@@ -546,7 +663,7 @@ class Validator(BaseValidator):
 
         issues = sorted(row for rows in results for row in rows)
         for category, relative, line, message in issues:
-            if category in _CRASHING:
+            if category in _ERRORS:
                 self.add_error(category, message, relative, line)
             else:
                 self.add_warning(category, message, relative, line)
