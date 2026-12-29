@@ -25,7 +25,14 @@ from equipment_module_slots import (
     blank_comments,
     parse_duplicate_archetypes,
 )
-from shared_utils import FileOpener, find_matching_brace, line_of, validation_config
+from shared_utils import (
+    FileOpener,
+    blank_quoted_strings,
+    find_matching_brace,
+    iter_statement_ops,
+    line_of,
+    validation_config,
+)
 from validator_common import BaseValidator, Severity, run_validator_main
 
 EQUIPMENT_GLOB = "common/units/equipment/**/*.txt"
@@ -85,6 +92,13 @@ _IS_ARCHETYPE_RE = re.compile(r"\bis_archetype\s*=\s*yes\b")
 _GROUP_RE = re.compile(r"\bgroup\s*=\s*(\w+)")
 _DEPLOYED_RE = re.compile(r"num_equipment_in_armies(?:_k)?@(\w+)")
 _STOCKPILE_RE = re.compile(r"num_equipment@(\w+)")
+_ADDITIVE_OPERATORS = {"value", "add"}
+_CONTRIBUTING_BLOCKS = _ADDITIVE_OPERATORS | {
+    "if",
+    "else_if",
+    "else",
+    "every_collection",
+}
 
 
 def _read(path: str) -> Optional[str]:
@@ -177,22 +191,47 @@ def _counted_units(text: str) -> Iterator[Tuple[str, str, str]]:
 
 
 def _variable_sum(text: str, variable: str) -> Tuple[str, int]:
-    """(expression body, line) of the statement that sets *variable*, found by
-    that assignment rather than by position, or ("", 0)."""
-    m = re.search(
-        r"\bset_(?:temp_)?variable\s*=\s*\{\s*" + variable + r"\s*=\s*\{", text
+    """(Expression body, line) of *variable* in update_military_rate, or ("", 0)."""
+    script = blank_quoted_strings(text)
+    for name, lo, hi, _ in _iter_blocks(script, 0, len(script)):
+        if name == "update_military_rate":
+            break
+    else:
+        return "", 0
+
+    assignment = re.compile(
+        r"\bset_(?:temp_)?variable\s*=\s*\{\s*" + variable + r"\s*=\s*\{"
     )
+    m = assignment.search(script, lo, hi)
     if not m:
         return "", 0
     open_idx = m.end() - 1
     close = find_matching_brace(text, open_idx)
-    return text[open_idx:close] if close != -1 else "", line_of(text, m.start())
+    return text[open_idx + 1 : close] if close != -1 else "", line_of(text, m.start())
+
+
+def _positive_operands(body: str) -> Iterator[str]:
+    """Yield initial values and additions from contributing expression blocks."""
+    for key, operator, scalar, block in iter_statement_ops(body):
+        if operator != "=":
+            continue
+        if block and key in _CONTRIBUTING_BLOCKS:
+            yield from _positive_operands(block)
+        elif scalar and key in _ADDITIVE_OPERATORS:
+            yield scalar
 
 
 def _upkeep_terms(text: str) -> Tuple[Set[str], Set[str], int]:
     """(deployed archetypes, stockpiled archetypes, accumulator line)."""
     body, line = _variable_sum(text, _ACCUMULATOR)
-    return set(_DEPLOYED_RE.findall(body)), set(_STOCKPILE_RE.findall(body)), line
+    deployed: Set[str] = set()
+    stockpiled: Set[str] = set()
+    for operand in _positive_operands(body):
+        if match := _DEPLOYED_RE.fullmatch(operand):
+            deployed.add(match.group(1))
+        elif match := _STOCKPILE_RE.fullmatch(operand):
+            stockpiled.add(match.group(1))
+    return deployed, stockpiled, line
 
 
 class Validator(BaseValidator):
@@ -386,7 +425,7 @@ class Validator(BaseValidator):
                 )
                 continue
 
-            counted = set(re.findall(r"\b(\w+@\w+)", body))
+            counted = set(_positive_operands(body))
             uncounted: List[Tuple[str, str, int]] = []
             for token, (unit, rel) in sorted(needed.items()):
                 absent = [
