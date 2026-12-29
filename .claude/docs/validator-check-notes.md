@@ -660,6 +660,14 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_ideas.py
 
+- `idea-id-case` (WARNING, opt-in `--id-case`, passed in CI): keep ordinary words
+  lowercase after a prefix registered in `common/country_tags/`. Shared IDs without
+  a registered tag prefix and character `idea_token` entries are outside the check.
+  The decision abbreviation rules also apply. Additional idea abbreviations and
+  numbered spellings have reasons in `validate_ideas.id_case_abbreviations` in
+  `validation_config.json`. Standalone single-letter suffixes such as `_I`, `_A`,
+  and `_B` still warn. The CI report compares findings with main so existing
+  warnings can be distinguished from new ones.
 - Missing-icon audit (WARNING, always on): the sprite is undefined, exists only under a
   different case, or is a WIP icon pending art (`sprite_index.is_wip_texture`, which
   the focus and decision icon checks share). A mod WIP sprite that shadows a vanilla

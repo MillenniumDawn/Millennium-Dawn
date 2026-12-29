@@ -69,6 +69,7 @@ def test_specs_carry_their_opt_in_checks():
         "focus-tree": (("--missing-icons",), (), True),
         "ideas": (
             (
+                "--id-case",
                 "--missing-name-loc",
                 "--missing-starting-desc",
                 "--suggest-consolidation",
