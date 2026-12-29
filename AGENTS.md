@@ -12,6 +12,8 @@ client, not a separate copy under `.agents/`.
 - Use a fresh campaign for gameplay checks. Unless requested, no old-save tests,
   migrations, shims or review blockers for old saves.
 - Keep the working directory fixed. Use absolute paths or per-command flags.
+- Never commit playtest checklists, debug notes, port status or design write-ups of a
+  system. Notes go in the PR or issue. The code is the reference.
 - `Changelog.txt` is for players. Skip internal work even in game files. On mixed
   PRs list only [player-facing changes](docs/src/content/resources/changelog-guide.md).
 
