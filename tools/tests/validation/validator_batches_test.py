@@ -20,7 +20,7 @@ def reuse_repository_import_graph(monkeypatch, repository_import_graph):
 
 
 def test_every_batch_spec_script_exists():
-    assert len(vb.ALL_SPECS) == 50
+    assert len(vb.ALL_SPECS) == 51
     assert not {spec.name for spec in vb.ALL_SPECS} & {
         spec.name for spec in vb.IMPACT_ONLY_SPECS
     }
@@ -67,7 +67,16 @@ def test_specs_carry_their_opt_in_checks():
             True,
         ),
         "focus-tree": (("--missing-icons",), (), True),
-        "ideas": (("--missing-name-loc", "--suggest-consolidation"), (), True),
+        "ideas": (
+            (
+                "--id-case",
+                "--missing-name-loc",
+                "--missing-starting-desc",
+                "--suggest-consolidation",
+            ),
+            (),
+            True,
+        ),
         "math-expressions": (("--clamp-bounds",), (), True),
         "party-loc": ((), ("--all",), True),
         "variables": (("--redundant-focus-flags",), (), True),

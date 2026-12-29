@@ -256,10 +256,15 @@ def _check_indent_depth(text: str, path: str):
 
 def line_spacing_warnings(line: str) -> List[str]:
     """Return spacing and quote warnings for one line."""
-    warnings: List[str] = []
     code, _comment = split_code_and_comment(line)
-    code_only = blank_quoted_strings(code)
-    spacing_line = re.sub(r"\{\s*\}", "", code_only)
+    return _code_spacing_warnings(code, blank_quoted_strings(code))
+
+
+def _code_spacing_warnings(code: str, code_only: str) -> List[str]:
+    warnings: List[str] = []
+    spacing_line = code_only
+    if "{" in code_only and "}" in code_only:
+        spacing_line = re.sub(r"\{\s*\}", "", code_only)
 
     if "{" in code_only:
         unstyled = (
@@ -306,9 +311,18 @@ def _check_spacing_and_quotes(text: str, path: str):
         if not code.strip():
             continue
 
-        warnings.extend((message, line_num) for message in line_spacing_warnings(line))
+        if '"' not in code and "{" not in code and "}" not in code:
+            if "=" not in code or (
+                code.count("=") == 1
+                and " = " in code
+                and "  =" not in code
+                and "=  " not in code
+            ):
+                continue
 
         code_only = blank_quoted_strings(code)
+        for message in _code_spacing_warnings(code, code_only):
+            warnings.append((message, line_num))
         brace_depth += code_only.count("{")
         brace_depth -= code_only.count("}")
 
@@ -374,7 +388,7 @@ def _has_focus_format(focus_id: str) -> bool:
 
 def _check_trigger_logs(text: str, path: str):
     """Report each log at its own line and name the nearest enclosing condition."""
-    if "log" not in text:
+    if "log" not in text or '"' not in text:
         return []
     is_trigger_file = "common/scripted_triggers/" in path
     code = blank_quoted_strings(strip_comments(text))
@@ -614,10 +628,10 @@ def _scan_file(text: str, path: str):
     findings.extend(_check_indent_depth(text, rel))
     # WARNING-level: spacing and quotes
     findings.extend(_check_spacing_and_quotes(text, rel))
-    # ERROR-level: orphaned tooltip separators
-    findings.extend(_check_orphan_newline(text, rel))
-    # WARNING-level: doubled blank line after an idea effect
-    findings.extend(_check_newline_after_idea(text, rel))
+    if "newline" in text:
+        findings.extend(_check_orphan_newline(text, rel))
+        if any(effect in text for effect in _IDEA_EFFECTS):
+            findings.extend(_check_newline_after_idea(text, rel))
 
     normalized = path.replace("\\", "/")
     if "common/" in normalized or "events/" in normalized:

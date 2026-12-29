@@ -31,6 +31,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
 from equipment_module_slots import blank_comments
+from id_case import (
+    ID_PREFIX_RE,
+    has_uppercase_after_prefix,
+    id_case_abbreviations,
+    load_country_tags,
+)
 from linting.check_common_mistakes import (
     _build_event_index,
     _event_chain_leads_to_war,
@@ -39,7 +45,6 @@ from linting.check_common_mistakes import (
 )
 from shared_utils import (
     ALWAYS_NO_RE,
-    COUNTRY_TAG_ASSIGNMENT_LINE_RE,
     IS_AI_NO_RE,
     ai_only_decision_categories,
     atomic_write_text,
@@ -80,10 +85,6 @@ from validate_events import (
     load_event_payments,
     unneeded_treasury_reason,
 )
-from validate_localisation import _iter_loc_values
-from validate_party_loc import HOOK_PATH as PARTY_HOOK_PATH
-from validate_party_loc import LOC_PATH as PARTY_LOC_PATH
-from validate_party_loc import load_registered_tags, parse_hooks, parse_party_keys
 from validator_common import (
     DEFAULT_EXTRA_SKIP_PATTERNS,
     GAME_RULE_RE,
@@ -361,8 +362,8 @@ def _desc_image_message(
     )
 
 
-def _is_category_file(filepath: str) -> bool:
-    return "decisions/categories/" in filepath.replace("\\", "/")
+def _is_category_file(relative_path: str) -> bool:
+    return relative_path.replace("\\", "/").startswith("common/decisions/categories/")
 
 
 def _extract_decision_icons(args: Tuple[str, str]) -> List[Tuple[str, str, str, int]]:
@@ -377,7 +378,7 @@ def _extract_decision_icons(args: Tuple[str, str]) -> List[Tuple[str, str, str, 
         text = strip_comments(read_text_strict(filepath))
     except FileNotFoundError:
         return []
-    is_category = _is_category_file(filepath)
+    is_category = _is_category_file(os.path.relpath(filepath, mod_path))
     icon_kind = "category_icon" if is_category else "decision"
 
     def _compute() -> List[Tuple[str, str, str, int]]:
@@ -1579,6 +1580,9 @@ def extract_value_single_line(obj: str, s: str) -> str:
     return matches[0] if f"\t{s} =" in obj and matches else ""
 
 
+_FIELD_DEPTH_RE = re.compile(r"[{}]|#[^\n]*")
+
+
 def _top_level_field_value(raw: str, field: str):
     """Return the value of ``field = X`` at the top level of a decision body.
 
@@ -1590,34 +1594,25 @@ def _top_level_field_value(raw: str, field: str):
     quoted literal string (which the engine renders verbatim, with no loc
     lookup to verify).
     """
-    pat = re.compile(r"\b" + re.escape(field) + r"\s*=\s*(\S+)")
+    if field not in raw:
+        return None
+    pat = re.compile(r"(?=\b" + re.escape(field) + r"\s*=\s*(\S+))")
+    tokens = _FIELD_DEPTH_RE.finditer(raw)
+    token = next(tokens, None)
     depth = 0
-    i = 0
-    n = len(raw)
-    while i < n:
-        ch = raw[i]
-        if ch == "{":
-            depth += 1
-            i += 1
-            continue
-        if ch == "}":
-            depth -= 1
-            i += 1
-            continue
-        if ch == "#":
-            while i < n and raw[i] != "\n":
-                i += 1
-            continue
-        if depth == 1:
-            prev = raw[i - 1] if i > 0 else "\n"
-            if not (prev.isalnum() or prev == "_"):
-                m = pat.match(raw, i)
-                if m:
-                    value = m.group(1)
-                    if value.startswith('"'):
-                        return None
-                    return value
-        i += 1
+    comment_end = 0
+    for match in pat.finditer(raw):
+        while token is not None and token.start() < match.start():
+            if token[0] == "{":
+                depth += 1
+            elif token[0] == "}":
+                depth -= 1
+            else:
+                comment_end = token.end()
+            token = next(tokens, None)
+        if depth == 1 and match.start() >= comment_end:
+            value = match[1]
+            return None if value.startswith('"') else value
     return None
 
 
@@ -1706,9 +1701,21 @@ class DecisionFactory:
         self.remove_effect = blocks.get("remove_effect", "")
         self.timeout_effect = blocks.get("timeout_effect", "")
         self.cancel_trigger = blocks.get("cancel_trigger", "")
-        self.cancel_if_not_visible = "cancel_if_not_visible" in dec and (
-            _top_level_field_value(blank_quoted_strings(dec), "cancel_if_not_visible")
-            == "yes"
+        masked = (
+            blank_quoted_strings(dec)
+            if any(
+                field in dec
+                for field in (
+                    "cancel_if_not_visible",
+                    "target_array",
+                    "state_target",
+                    "days_mission_timeout",
+                )
+            )
+            else dec
+        )
+        self.cancel_if_not_visible = (
+            _top_level_field_value(masked, "cancel_if_not_visible") == "yes"
         )
         # Moving a visibility check used for cancellation can strand an active decision.
         self.movable_visible = "" if self.cancel_if_not_visible else self.visible
@@ -1716,23 +1723,14 @@ class DecisionFactory:
         self.target_root_trigger = blocks.get("target_root_trigger", "")
         self.target_trigger = blocks.get("target_trigger", "")
         self.targets = blocks.get("targets", "")
-        self.target_array = (
-            _top_level_field_value(blank_quoted_strings(dec), "target_array")
-            if "target_array" in dec
-            else None
-        )
-        self.state_target_value = (
-            _top_level_field_value(blank_quoted_strings(dec), "state_target")
-            if "state_target" in dec
-            else None
-        )
+        self.target_array = _top_level_field_value(masked, "target_array")
+        self.state_target_value = _top_level_field_value(masked, "state_target")
         self.state_target = (
             self.state_target_value is not None and self.state_target_value != "no"
         )
         self.map_only = "on_map_mode = map_only" in dec
-        self.mission_subtype = "days_mission_timeout" in dec and (
-            _top_level_field_value(blank_quoted_strings(dec), "days_mission_timeout")
-            is not None
+        self.mission_subtype = (
+            _top_level_field_value(masked, "days_mission_timeout") is not None
         )
         self.selectable_mission = (
             self.mission_subtype and "selectable_mission = yes" in dec
@@ -1815,7 +1813,8 @@ def parse_all_decisions(
         paths = {}
 
         for filename in list_files(filepath):
-            if "categories" in filename:
+            relative_path = os.path.relpath(filename, mod_path)
+            if _is_category_file(relative_path):
                 continue
             text_file = FileOpener.open_text_file(
                 filename, lowercase=lowercase, strip_comments_flag=True
@@ -1829,10 +1828,7 @@ def parse_all_decisions(
             for m in _DECISIONS_BLOCK_RE.finditer(blanked):
                 match = text_file[m.start() : m.end()]
                 decisions.append(match)
-                paths[match] = (
-                    os.path.relpath(filename, mod_path),
-                    line_of(text_file, m.start()),
-                )
+                paths[match] = (relative_path, line_of(text_file, m.start()))
 
         return decisions, paths
 
@@ -1905,13 +1901,11 @@ def parse_decision_categories(
 # The keys that open a block at the start of a line, the only place a category
 # block can start.
 _LINE_OPENER_RE = re.compile(r"^(\S+) = \{", re.MULTILINE)
-_ID_PREFIX_RE = re.compile(r"^[A-Z][A-Z0-9]*_")
-_TAG_PREFIX_RE = re.compile(r"^([A-Z][A-Z0-9]{2})_")
 
 
 def _named_country(name: str, country_tags: AbstractSet[str]) -> Optional[str]:
     """Return the one uppercase country token after an uppercase directive."""
-    prefix = _ID_PREFIX_RE.match(name)
+    prefix = ID_PREFIX_RE.match(name)
     if not prefix:
         return None
     uppercase = [
@@ -1924,43 +1918,6 @@ def _named_country(name: str, country_tags: AbstractSet[str]) -> Optional[str]:
     ):
         return uppercase[0]
     return None
-
-
-_ID_ABBREVIATION_WORD_RE = re.compile(r"[^\W_]+(?:[-./&+][^\W_]+)*")
-_ID_ABBREVIATION_MARKUP_RE = re.compile(r"£[\w.\-]+|§.|\[[^\]]*\]|\$[^$]*\$")
-_ID_ABBREVIATION_PARENTHESES_RE = re.compile(r"\(([^()]*)\)")
-_ORGANIZATION_ACRONYM_RE = re.compile(r"^[A-Z0-9]+(?:_[A-Z0-9]+)*(?=_|$)")
-_FORMABLE_ACRONYM_RE = re.compile(r"form_([A-Z][A-Z0-9]+)_category")
-_FORMABLE_LOC_PATH = "localisation/english/MD_formable_nations_l_english.yml"
-
-
-def _written_id_abbreviations(label: str) -> Set[str]:
-    """Read acronyms from names and parenthetical short forms."""
-    label = _ID_ABBREVIATION_MARKUP_RE.sub("", label).strip()
-    candidates = {
-        word for word in _ID_ABBREVIATION_WORD_RE.findall(label) if word.isupper()
-    }
-    candidates.update(
-        group.rsplit(",", 1)[-1].strip()
-        for group in _ID_ABBREVIATION_PARENTHESES_RE.findall(label)
-    )
-    return {
-        spelling
-        for word in candidates
-        if _ID_ABBREVIATION_WORD_RE.fullmatch(word)
-        and (
-            sum(char.isupper() for char in word) >= 2
-            or (word.isupper() and any(char.isdigit() for char in word))
-        )
-        for spelling in (word, re.sub(r"[-./&+]", "_", word))
-    }
-
-
-def _has_uppercase_after_prefix(name: str, abbreviations: re.Pattern) -> bool:
-    normalized = abbreviations.sub(lambda match: match[0].lower(), name)
-    prefix = _ID_PREFIX_RE.match(name)
-    rest = normalized[prefix.end() :] if prefix else normalized
-    return rest != rest.lower()
 
 
 def parse_categories_with_decisions(
@@ -1977,7 +1934,7 @@ def parse_categories_with_decisions(
         filepath = str(Path(mod_path) / "common" / "decisions")
 
         for filename in list_files(filepath):
-            if "categories" in filename:
+            if _is_category_file(os.path.relpath(filename, mod_path)):
                 continue
             text_file = FileOpener.open_text_file(
                 filename, lowercase=lowercase, strip_comments_flag=True
@@ -2155,7 +2112,6 @@ class Validator(BaseValidator):
         missing_icons: bool = False,
         unannounced_categories: bool = False,
         id_case: bool = False,
-        prefix_owner: bool = False,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
@@ -2163,7 +2119,6 @@ class Validator(BaseValidator):
         self.missing_icons = missing_icons
         self.unannounced_categories = unannounced_categories
         self.id_case = id_case
-        self.prefix_owner = prefix_owner
         self._activation_removal_cache: Optional[_ActivationScan] = None
         self._ai_only_by_category: Optional[Set[str]] = None
         self._ai_only_categories: Optional[Dict[str, str]] = None
@@ -2532,7 +2487,7 @@ class Validator(BaseValidator):
     def validate_cosmetic_targeting(self) -> None:
         """Warn about static country targeting that may only provide a flag overlay."""
         self._log_section("Checking decisions for cosmetic country targeting...")
-        country_tags = self._country_tags()
+        country_tags = load_country_tags(self)
         results = []
 
         for d in parse_all_decision_factories(self.mod_path):
@@ -3048,7 +3003,8 @@ class Validator(BaseValidator):
             text = read_script(path)
             if not GAME_RULE_RE.search(text) and not called_triggers(text, readers):
                 continue
-            depth = 0 if _is_category_file(path) else 1
+            relative_path = os.path.relpath(path, self.mod_path)
+            depth = 0 if _is_category_file(relative_path) else 1
             for start, end, name in _owner_spans(text, depth):
                 allowed = direct_child_block(text[start + 1 : end], "allowed")
                 if guard := first_flat_match(allowed, IS_AI_NO_RE):
@@ -3062,7 +3018,7 @@ class Validator(BaseValidator):
                 results.append(
                     (
                         f"{name} - allowed {reason}; move the rule check to visible",
-                        os.path.relpath(path, self.mod_path),
+                        relative_path,
                         line_of(text, start),
                     )
                 )
@@ -3708,95 +3664,13 @@ class Validator(BaseValidator):
             category="unannounced-decision-category",
         )
 
-    def _country_tags(self) -> Set[str]:
-        tags = set()
-        for path in self._collect_files(
-            ["common/country_tags/*.txt"], ignore_staged=True
-        ):
-            tags.update(
-                COUNTRY_TAG_ASSIGNMENT_LINE_RE.findall(
-                    FileOpener.open_text_file(path, strip_comments_flag=True)
-                )
-            )
-        return tags
-
-    def _id_case_abbreviations(self) -> re.Pattern:
-        abbreviations = set(load_registered_tags(self.mod_path))
-        abbreviations.update(
-            validation_config("validate_decisions", "id_case_abbreviations")
-        )
-
-        party_labels: set[str] = set()
-        for path in self._collect_files([PARTY_LOC_PATH], ignore_staged=True):
-            parties = FileOpener.open_text_file(path, strip_comments_flag=True)
-            party_keys, _ = parse_party_keys(parties)
-            party_labels.update(
-                party.key for party in party_keys if party.kind != "icon"
-            )
-        for path in self._collect_files([PARTY_HOOK_PATH], ignore_staged=True):
-            hooks = parse_hooks(FileOpener.open_text_file(path))
-            party_labels.update(
-                hook.key for hook in hooks if not hook.key.endswith("_icon")
-            )
-        party_labels.update(
-            key + "_desc" for key in tuple(party_labels) if not key.endswith("_desc")
-        )
-
-        organization_labels = set()
-        for path in self._collect_files(
-            [
-                "common/factions/templates/**/*.txt",
-                "common/military_industrial_organization/organizations/**/*.txt",
-            ],
-            ignore_staged=True,
-        ):
-            script = FileOpener.open_text_file(path, strip_comments_flag=True)
-            for identifier, _, body in iter_statements(script):
-                if body is None:
-                    continue
-                name = next(
-                    (
-                        value.strip('"')
-                        for key, value, _ in iter_statements(body)
-                        if key == "name" and value
-                    ),
-                    identifier,
-                )
-                acronym = _ORGANIZATION_ACRONYM_RE.match(name)
-                if acronym and len(acronym[0]) > 1:
-                    abbreviations.add(acronym[0])
-                organization_labels.add(name)
-                abbreviations.update(_written_id_abbreviations(name))
-
-        formable_catalogue = Path(self.mod_path, _FORMABLE_LOC_PATH)
-        labels = party_labels | organization_labels
-        for path in self._collect_files(
-            ["localisation/english/**/*.yml"], ignore_staged=True
-        ):
-            text = FileOpener.open_text_file(path)
-            is_formable_catalogue = Path(path) == formable_catalogue
-            for _, key, value in _iter_loc_values(text):
-                if is_formable_catalogue and (
-                    formable := _FORMABLE_ACRONYM_RE.fullmatch(key)
-                ):
-                    abbreviations.add(formable[1])
-                if key in labels:
-                    title = value.split("\\n", 1)[0] if key.endswith("_desc") else value
-                    abbreviations.update(_written_id_abbreviations(title))
-
-        alternatives = "|".join(
-            re.escape(word)
-            for word in sorted(abbreviations, key=lambda word: (-len(word), word))
-        )
-        return re.compile(r"(?<![^_])(?:" + alternatives + r")(?=_|$)")
-
     def validate_id_case(self):
         """Flag uppercase words other than registered tags and known abbreviations."""
         self._log_section("Checking decision and category id case...")
-        abbreviations = self._id_case_abbreviations()
+        abbreviations = id_case_abbreviations(self)
         results = []
         for d in parse_all_decision_factories(self.mod_path):
-            if not _has_uppercase_after_prefix(d.token, abbreviations):
+            if not has_uppercase_after_prefix(d.token, abbreviations):
                 continue
             results.append(
                 (
@@ -3811,7 +3685,7 @@ class Validator(BaseValidator):
             text = FileOpener.open_text_file(path, strip_comments_flag=True)
             for m in _LINE_OPENER_RE.finditer(text):
                 name = m.group(1)
-                if _has_uppercase_after_prefix(name, abbreviations):
+                if has_uppercase_after_prefix(name, abbreviations):
                     results.append(
                         (
                             f"Category {name} is not lowercase after its prefix",
@@ -3826,46 +3700,6 @@ class Validator(BaseValidator):
             "Decision and category ids with uppercase after the tag prefix:",
             Severity.WARNING,
             category="decision-id-case",
-        )
-
-    def validate_prefix_owner(self):
-        """Flag decisions whose tag prefix names a country their allowed does not admit.
-
-        Opt-in: shared systems prefix with the subject country on purpose.
-        """
-        self._log_section("Checking decision prefixes against their owners...")
-        token_to_cat = {
-            dec: cat
-            for cat, decs in parse_categories_with_decisions(self.mod_path).items()
-            for dec in decs
-        }
-        cat_pins = _category_allowed_pins(parse_decision_categories(self.mod_path))
-        country_tags = self._country_tags()
-
-        results = []
-        for d in parse_all_decision_factories(self.mod_path):
-            prefix = _TAG_PREFIX_RE.match(d.token)
-            if not prefix or prefix.group(1) not in country_tags:
-                continue
-            pins = _flat_tag_pins(d.allowed) or {
-                tag for _, tag in cat_pins.get(token_to_cat.get(d.token, ""), set())
-            }
-            if pins and prefix.group(1) not in pins:
-                results.append(
-                    (
-                        f"Decision {d.token} has the {prefix.group(1)} prefix but"
-                        f" allowed admits {', '.join(sorted(pins))}",
-                        d.source_path,
-                        d.line,
-                    )
-                )
-
-        self._report(
-            results,
-            "✓ Decision prefixes match the countries allowed to take them",
-            "Decisions whose tag prefix names a country their allowed does not admit:",
-            Severity.WARNING,
-            category="decision-prefix-owner",
         )
 
     def _unannounced_categories(self) -> List[str]:
@@ -5111,13 +4945,6 @@ class Validator(BaseValidator):
                 "Skipping decision id case check (pass --id-case to enable)"
             )
 
-        if self.prefix_owner:
-            self.validate_prefix_owner()
-        else:
-            self._log_section(
-                "Skipping decision prefix owner check (pass --prefix-owner to enable)"
-            )
-
 
 def _add_extra_args(parser):
     parser.add_argument(
@@ -5142,12 +4969,6 @@ def _add_extra_args(parser):
         action="store_true",
         dest="id_case",
         help="Flag decision and category ids with uppercase after the tag prefix",
-    )
-    parser.add_argument(
-        "--prefix-owner",
-        action="store_true",
-        dest="prefix_owner",
-        help="Flag decisions whose tag prefix names a country their allowed does not admit",
     )
 
 

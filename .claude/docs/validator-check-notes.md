@@ -266,12 +266,6 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   organization names, and `validate_decisions.id_case_abbreviations`
   from `validation_config.json`. Multiple abbreviations can appear in the same ID.
   The separate cosmetic targeting check still verifies the decision's country target.
-- `decision-prefix-owner` (WARNING, opt-in `--prefix-owner`, not in CI): a decision whose
-  tag prefix names a country its `allowed` does not admit. The owner is the decision's
-  flat `allowed` pin, else its category's. Prefixes that are not country tags are
-  skipped. Shared systems often prefix with the subject country (`CHI_jap_*`,
-  `SIL_bund_*`), so most findings are intended. Run it by hand to spot copy-paste
-  prefixes such as `VOJ_*` on Serbian decisions.
 - A `Decision <id>` or `Mission <id>` log naming another decision is caught by
   `_check_decision_log_id` in `check_common_mistakes.py`, not here.
   `tools/linting/fix_log_ids.py` rewrites it.
@@ -379,6 +373,18 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   does not prove it on the removal's scope with the same `scope =`. Only the current
   scope and literal state IDs match. `ROOT`, `PREV`, country tags, `random_list`
   buckets, and earlier sibling effects are not followed, so a warning is a review lead.
+
+## validate_equipment_upkeep.py
+
+- Every land equipment archetype needs a deployed and a stockpile term in
+  `equipment_operative_cost` (ERROR).
+- Every sub_unit needs a term in its personnel count in `update_military_rate` (ERROR).
+  Ships go in `navy_count` and battalions in `land_count`. Aircraft need a deployed and a
+  stockpile term in `airforce_count`.
+- Not checked: missiles, which are charged per launch site, `group = support` companies,
+  which are charged only through their equipment, and whether a weight is right.
+- Exemptions are `upkeep_exempt` and `unit_count_exempt` in `validation_config.json`. An
+  exempt name that gains a term is a WARNING.
 
 ## validate_equipment_variants.py
 
@@ -644,6 +650,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `gfx/texticons/keys_and_clicks/x.dds`.
 - `duplicate-sprite`, `case-variant-sprite` (ERROR): the message says whether the blocks
   share a texture. Unquoted `texturefile` values are read the same as quoted ones.
+- `missing-designer-icon` (WARNING): an equipment module, or a module category, with
+  neither a `GFX_EMI_<name>` nor a `GFX_SMI_<name>` sprite in the mod or vanilla. A
+  category counts only when a hull slot offers it next to another one, because the
+  designer shows no category in a single-category slot. A category with no modules still
+  reports: draw the icon or drop it from the slots. Known gaps: a module's `gfx =`
+  fallback icon is not read, and neither are categories that only an equipped module
+  unlocks.
+- `untracked-placeholder-art` (WARNING): an uppercase `TODO` or `PLACEHOLDER` comment in
+  `interface/**/*.gfx` with no issue number, such as `(#1234)`, on the same line.
 - `raw-icon-path` (ERROR): `icon =` inside `create_equipment_variant`, or an entry in a
   `graphic_db` `icons = { }` block, that is a texture path instead of a `GFX_` sprite.
   Quoted and unquoted, slash or backslash. Comments and focus-tree `icon =` are ignored.
@@ -666,6 +681,14 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_ideas.py
 
+- `idea-id-case` (WARNING, opt-in `--id-case`, passed in CI): keep ordinary words
+  lowercase after a prefix registered in `common/country_tags/`. Shared IDs without
+  a registered tag prefix and character `idea_token` entries are outside the check.
+  The decision abbreviation rules also apply. Additional idea abbreviations and
+  numbered spellings have reasons in `validate_ideas.id_case_abbreviations` in
+  `validation_config.json`. Standalone single-letter suffixes such as `_I`, `_A`,
+  and `_B` still warn. The CI report compares findings with main so existing
+  warnings can be distinguished from new ones.
 - Missing-icon audit (WARNING, always on): the sprite is undefined, exists only under a
   different case, or is a WIP icon pending art (`sprite_index.is_wip_texture`, which
   the focus and decision icon checks share). A mod WIP sprite that shadows a vanilla
@@ -674,8 +697,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   key has no English loc shows its raw id in every tooltip that grants it. The key is the
   `name = X` override when set, otherwise the idea id. Hidden categories and character
   `idea_token` entries are exempt. The CI core batch and the nightly run pass the flag.
-  The commit hook does not, so there is no local signal. `--missing-loc` adds missing
-  `_desc` keys as WARNING findings and runs nowhere by default.
+  The commit hook does not, so there is no local signal.
+- `missing-starting-desc` (WARNING, opt-in `--missing-starting-desc`, passed in CI): a
+  national spirit granted with `add_ideas` or `add_timed_idea` in `history/countries/`
+  whose `X_desc` is missing or blank. The game shows nothing in its place. Grants from
+  `on_startup` and scripted effects are not followed, and spirits added later in the game
+  are not checked.
 - `loc-key-collision` (WARNING): an idea's `name = X` override resolves its name to `X`
   and its description to `X_desc`. When `X` is also a focus or decision id and resolves
   in English loc, one string silently overrides the other. Intentional sharing is allowed.
@@ -1147,6 +1174,20 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     line gives there. `set_law_vars` sets the law variables to 1 for a country that
     holds none, while the ladder adds nothing.
 
+## validate_tech_localisation.py
+
+- `missing-tech-loc` (ERROR): a visible tech has no English name or description.
+  Visible means it has a `folder`, or a visible tech lists it in `sub_technologies`.
+- A tech without its own key takes the text of the equipment it enables. Which of
+  several equipments the game picks is not known, so all of them need text.
+- An empty key counts as missing, even when the equipment has text. The game shows the
+  blank.
+- An empty country override is flagged on its loc line. Delete the line to get the
+  generic text back.
+- Vanilla loc is not read. A tech that would show vanilla text needs its own key.
+- Known gap: a value that only points at another key (`$key$`) counts as text, even
+  when that key is empty.
+
 ## validate_special_projects.py
 
 - A project's `visible`, `available`, and `special_project_parent` decide what
@@ -1207,8 +1248,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   comments, quoted strings, native effect blocks, and scripted trigger parameters are
   not flagged. Both unsupported-syntax checks stay advisory pending backlog triage.
 - `call-shares-line` (ERROR): a contracted call sharing its line with another statement.
-  Single-call wrappers and trailing comments are accepted. `--audit-shared-lines` adds
-  uncontracted mixed lines as WARNING.
+  Single-call wrappers and trailing comments are accepted.
 - `influence-gain-over-cap` and `influence-gain-under-floor` (WARNING): a literal
   `percent_change` above 20, or above 0 and below 0.25, visible at a
   `change_influence_percentage` call. The base is the last
@@ -1316,6 +1356,22 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `idea-newline-gap` (WARNING): `newline = yes` right after a `swap_ideas`
   block. `add_ideas` and `add_timed_idea` need theirs. Known gap: a law or budget effect that
   swaps ideas (`increase_healthcare_privatization`) is not recognized.
+
+## validate_technologies.py
+
+- `tech-year-header` (ERROR): a tech's `start_year` is 10 years or more off the year
+  header its card sits under in `interface/countrytechtreeview.gui`. The card position
+  comes from the gridbox of its root tech, the slot size, and the `position`. The name
+  of an `@2015` constant proves nothing: it can point at the column headed 2025. Fix
+  whichever of the year, the position, or the header is wrong.
+- `tech-year-position` (ERROR): the year constant in a tech's `position` is not its
+  `start_year`. This also covers tabs whose headers are out of reach.
+- `tech-year-header-conflict` (ERROR): two headers in one row or column of a folder show
+  different years, such as a second year column left behind by an edit.
+- Cards placed between two headers are up to five years off either one and pass.
+- Known gaps: a header more than 30 pixels from the card is not compared. That covers
+  most of the artillery tab and the late rows of the NSB armor tab, where headers and
+  rows drift apart. Equipment `year` is not compared with `start_year`.
 
 ## validate_dynamic_tokens.py
 
