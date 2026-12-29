@@ -12,10 +12,44 @@ scripted_gui = {
 			NATO_category_road_icon_visible = { NATO_category_opens_road = yes }
 			NATO_category_road_label_visible = { NATO_category_opens_road = yes }
 			NATO_category_road_status_visible = { NATO_category_opens_road = yes }
-			NATO_category_membership_button_visible = { NOT = { NATO_category_opens_road = yes } }
-			NATO_category_membership_icon_visible = { NOT = { NATO_category_opens_road = yes } }
-			NATO_category_membership_label_visible = { NOT = { NATO_category_opens_road = yes } }
-			NATO_category_membership_status_visible = { NOT = { NATO_category_opens_road = yes } }
+			NATO_category_membership_button_visible = { NATO_category_ratification_open = yes }
+			NATO_category_membership_label_visible = { NATO_category_ratification_open = yes }
+			NATO_membership_leave_button_visible = { has_idea = NATO_member }
+			NATO_membership_leave_label_visible = { has_idea = NATO_member }
+			NATO_membership_leave_button_click_enabled = { has_political_power > 99.999 }
+			NATO_membership_join_button_visible = { has_country_flag = NATO_Accession_Voting }
+			NATO_membership_join_label_visible = { has_country_flag = NATO_Accession_Voting }
+			NATO_membership_join_button_click_enabled = { NATO_join_accession_available = yes }
+			NATO_membership_poland_button_visible = { NATO_membership_poland_brigade_visible = yes }
+			NATO_membership_poland_label_visible = { NATO_membership_poland_brigade_visible = yes }
+			NATO_membership_poland_button_click_enabled = {
+				has_political_power > 99.999
+				POL = { has_idea = NATO_member }
+				SOV = { controls_state = 669 }
+			}
+			NATO_membership_turkey_button_visible = { NATO_membership_turkish_brigade_visible = yes }
+			NATO_membership_turkey_label_visible = { NATO_membership_turkish_brigade_visible = yes }
+			NATO_membership_turkey_button_click_enabled = {
+				has_political_power > 99.999
+				TUR = { has_idea = NATO_member }
+			}
+			NATO_membership_f35_button_visible = { NATO_membership_f35_visible = yes }
+			NATO_membership_f35_label_visible = { NATO_membership_f35_visible = yes }
+			NATO_membership_f35_button_click_enabled = {
+				custom_trigger_tooltip = {
+					tooltip = NATO_road_ui_cooldown_tt
+					NOT = { has_country_flag = NATO_road_ui_f35_wait }
+				}
+				has_political_power > 49.999
+			}
+			NATO_membership_road_button_visible = {
+				NATO_road_ui_available = yes
+				NOT = { NATO_category_opens_road = yes }
+			}
+			NATO_membership_road_label_visible = {
+				NATO_road_ui_available = yes
+				NOT = { NATO_category_opens_road = yes }
+			}
 		}
 
 		effects = {
@@ -25,6 +59,39 @@ scripted_gui = {
 				clr_country_flag = NATO_road_ui_open
 				update_nato_dirty_variable = yes
 			}
+			NATO_membership_leave_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_category_gui leave NATO"
+				add_political_power = -100
+				NATO_leave = yes
+				update_nato_dirty_variable = yes
+			}
+			NATO_membership_join_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_category_gui join NATO"
+				NATO_join_accession_effect = yes
+				update_nato_dirty_variable = yes
+			}
+			NATO_membership_poland_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_category_gui brigade to Poland"
+				add_political_power = -100
+				set_country_flag = USA_nato_brigade_poland_ordered
+				country_event = { id = USA_FOCUS.2 days = 81 }
+				update_nato_dirty_variable = yes
+			}
+			NATO_membership_turkey_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_category_gui brigade to Turkey"
+				add_political_power = -100
+				set_country_flag = USA_nato_brigade_turkey_ordered
+				country_event = { id = USA_FOCUS.4 days = 81 }
+				update_nato_dirty_variable = yes
+			}
+			NATO_membership_f35_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_category_gui F-35 request"
+				add_political_power = -50
+				set_country_flag = { flag = NATO_road_ui_f35_wait days = 300 value = 1 }
+				country_event = { id = NATO_road_ui.6 days = 30 }
+				update_nato_dirty_variable = yes
+			}
+			NATO_membership_road_button_click = { NATO_road_window_show = yes }
 		}
 
 		ai_enabled = { always = no }
@@ -54,46 +121,6 @@ scripted_gui = {
 		}
 
 		triggers = {
-			NATO_membership_road_button_visible = { NATO_road_ui_available = yes }
-			NATO_membership_road_label_visible = { NATO_road_ui_available = yes }
-			NATO_membership_road_status_visible = {
-				NATO_road_ui_available = yes
-				NOT = { has_idea = NATO_member }
-			}
-			NATO_membership_title_visible = {
-				OR = {
-					has_idea = NATO_member
-					has_country_flag = NATO_Accession_Voting
-				}
-			}
-			NATO_membership_leave_button_visible = { has_idea = NATO_member }
-			NATO_membership_leave_label_visible = { has_idea = NATO_member }
-			NATO_membership_leave_button_click_enabled = { has_political_power > 99.999 }
-			NATO_membership_join_button_visible = { has_country_flag = NATO_Accession_Voting }
-			NATO_membership_join_label_visible = { has_country_flag = NATO_Accession_Voting }
-			NATO_membership_join_button_click_enabled = { NATO_join_accession_available = yes }
-			NATO_membership_poland_button_visible = { NATO_membership_poland_brigade_visible = yes }
-			NATO_membership_poland_label_visible = { NATO_membership_poland_brigade_visible = yes }
-			NATO_membership_poland_button_click_enabled = {
-				has_political_power > 99.999
-				POL = { has_idea = NATO_member }
-				SOV = { controls_state = 669 }
-			}
-			NATO_membership_turkey_button_visible = { NATO_membership_turkish_brigade_visible = yes }
-			NATO_membership_turkey_label_visible = { NATO_membership_turkish_brigade_visible = yes }
-			NATO_membership_turkey_button_click_enabled = {
-				has_political_power > 99.999
-				TUR = { has_idea = NATO_member }
-			}
-			NATO_membership_f35_button_visible = { NATO_membership_f35_visible = yes }
-			NATO_membership_f35_label_visible = { NATO_membership_f35_visible = yes }
-			NATO_membership_f35_button_click_enabled = {
-				custom_trigger_tooltip = {
-					tooltip = NATO_road_ui_cooldown_tt
-					NOT = { has_country_flag = NATO_road_ui_f35_wait }
-				}
-				has_political_power > 49.999
-			}
 			NATO_membership_no_accessions_visible = { NOT = { check_variable = { global.NATO_Accession_Candidates^num > 0 } } }
 			NATO_membership_waiting_title_visible = { check_variable = { cur_nat_disp_rat_list^num > 0 } }
 
@@ -105,39 +132,6 @@ scripted_gui = {
 
 		effects = {
 			NATO_membership_close_button_click = { clr_country_flag = NATO_membership_ui_open }
-			NATO_membership_road_button_click = { NATO_road_window_show = yes }
-			NATO_membership_leave_button_click = {
-				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui leave NATO"
-				add_political_power = -100
-				NATO_leave = yes
-				update_nato_dirty_variable = yes
-			}
-			NATO_membership_join_button_click = {
-				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui join NATO"
-				NATO_join_accession_effect = yes
-				update_nato_dirty_variable = yes
-			}
-			NATO_membership_poland_button_click = {
-				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui brigade to Poland"
-				add_political_power = -100
-				set_country_flag = USA_nato_brigade_poland_ordered
-				country_event = { id = USA_FOCUS.2 days = 81 }
-				update_nato_dirty_variable = yes
-			}
-			NATO_membership_turkey_button_click = {
-				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui brigade to Turkey"
-				add_political_power = -100
-				set_country_flag = USA_nato_brigade_turkey_ordered
-				country_event = { id = USA_FOCUS.4 days = 81 }
-				update_nato_dirty_variable = yes
-			}
-			NATO_membership_f35_button_click = {
-				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui F-35 request"
-				add_political_power = -50
-				set_country_flag = { flag = NATO_road_ui_f35_wait days = 300 value = 1 }
-				country_event = { id = NATO_road_ui.6 days = 30 }
-				update_nato_dirty_variable = yes
-			}
 			NATO_membership_ratify_button_click = {
 				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui ratify [This.GetTag]"
 				ROOT = {
