@@ -191,7 +191,9 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             strict=False,
         ),
         ValidatorSpec("ai", "validate_ai.py", ("common", "events", "history")),
-        ValidatorSpec("technologies", "validate_technologies.py", ("common",)),
+        ValidatorSpec(
+            "technologies", "validate_technologies.py", ("common", "interface")
+        ),
         ValidatorSpec("special-projects", "validate_special_projects.py", ("common",)),
         ValidatorSpec(
             "ai-path-rules",
@@ -205,6 +207,11 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             strict=False,
         ),
         ValidatorSpec("file-naming", "validate_file_naming.py", ("common", "events")),
+        ValidatorSpec(
+            "tech-localisation",
+            "validate_tech_localisation.py",
+            ("common", "localisation"),
+        ),
         ValidatorSpec(
             "script-bundles",
             "validate_script_bundles.py",
