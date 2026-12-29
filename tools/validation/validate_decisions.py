@@ -1813,7 +1813,7 @@ def parse_all_decisions(
         paths = {}
 
         for filename in list_files(filepath):
-            if "categories" in filename:
+            if _is_category_file(filename):
                 continue
             text_file = FileOpener.open_text_file(
                 filename, lowercase=lowercase, strip_comments_flag=True
@@ -1936,7 +1936,7 @@ def parse_categories_with_decisions(
         filepath = str(Path(mod_path) / "common" / "decisions")
 
         for filename in list_files(filepath):
-            if "categories" in filename:
+            if _is_category_file(filename):
                 continue
             text_file = FileOpener.open_text_file(
                 filename, lowercase=lowercase, strip_comments_flag=True

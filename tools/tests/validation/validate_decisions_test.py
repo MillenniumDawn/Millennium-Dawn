@@ -1724,6 +1724,20 @@ def test_one_run_parses_decisions_once(tmp_path, no_cache):
     assert V.parse_all_decision_factories(validator.mod_path) is first
 
 
+def test_checkout_folder_named_categories_keeps_decisions(tmp_path):
+    root = tmp_path / "clear-categories"
+    write_tree(
+        root,
+        {
+            "common/decisions/X.txt": "cat = {\n\tdec_one = {\n\t}\n}\n",
+            "common/decisions/categories/X.txt": "cat = {\n\ticon = {\n\t}\n}\n",
+        },
+    )
+
+    assert V.parse_all_decision_names(str(root))[0] == ["dec_one"]
+    assert V.parse_categories_with_decisions(str(root)) == {"cat": ["dec_one"]}
+
+
 def test_cost_check_reads_the_mods_scripted_effects(tmp_path):
     validator = _mod(
         tmp_path,
