@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -528,6 +529,107 @@ def _optimised_props(repo, monkeypatch, first, second):
     return repo / ".optimise-model/t"
 
 
+@pytest.mark.parametrize("together", [True, False])
+def test_attached_props_only_need_live_review_for_pending_writes(
+    model_repo, monkeypatch, together, capsys
+):
+    _optimised_props(model_repo, monkeypatch, "awning", "display")
+    (model_repo / "gfx/models/buildings/props.asset").write_bytes(
+        b'pdxmesh={ name=frame file="gfx/models/buildings/awning.mesh" }\n'
+        b'pdxmesh={ name=panel file="gfx/models/buildings/display.mesh" }\n'
+        b"entity={ name=sign pdxmesh=panel }\n"
+        b"entity={ name=stall pdxmesh=frame locator={ name=port } attach={ port=sign } }"
+    )
+    assert optimise_models.main(["render", "t"]) == 0
+    args = ["apply", "t", "awning", "display"]
+    assert optimise_models.main(args if together else ["apply", "t", "display"]) == 0
+    before = _tree_bytes(model_repo)
+    for flags in (["--verify-only"], []):
+        assert optimise_models.main([*args, *flags]) == (0 if together else 1)
+        assert _tree_bytes(model_repo) == before
+        if not together:
+            assert "changed since review: bindings/" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("field", ["status", "triangles_after"])
+def test_apply_rejects_incomplete_later_item_before_any_write(
+    model_repo, monkeypatch, field
+):
+    run = _optimised_props(model_repo, monkeypatch, "awning", "display")
+    assert optimise_models.main(["render", "t"]) == 0
+    manifest = optimise_models.load(run)
+    del manifest["items"][1][field]
+    optimise_models.save(run, manifest)
+    before = _tree_bytes(model_repo)
+    for flags in (["--verify-only"], []):
+        assert optimise_models.main(["apply", "t", "awning", "display", *flags]) == 1
+        assert _tree_bytes(model_repo) == before
+
+
+@pytest.mark.parametrize("change", ["binding", "staged", "gate", "metrics"])
+def test_apply_checks_saved_review_of_completed_copy(
+    partially_applied, model_repo, change
+):
+    assert optimise_models.main(["render", "t", "--ids", "display"]) == 0
+    rel = "gfx/models/buildings/awning_twin.mesh"
+    path = partially_applied / "metrics/awning-copy-1.json"
+    if change == "metrics":
+        proof = json.loads(path.read_bytes())
+        proof["inputs"]["settings"]["size"] += 1
+        path.write_bytes(json.dumps(proof).encode())
+    elif change == "staged":
+        (partially_applied / "after" / rel).write_bytes(b"damaged candidate")
+    else:
+        # Earlier runs saved the status without pinning the metrics file.
+        manifest = optimise_models.load(partially_applied)
+        del manifest["items"][0]["applied_reviews"]
+        optimise_models.save(partially_applied, manifest)
+        proof = json.loads(path.read_bytes())
+        if change == "gate":
+            proof["check_failures"] = ["failed gate"]
+        else:
+            proof["inputs"]["bindings"][rel] = None
+        path.write_bytes(json.dumps(proof).encode())
+    before = _tree_bytes(model_repo)
+    assert optimise_models.main(["apply", "t", "awning", "display"]) == 1
+    assert _tree_bytes(model_repo) == before
+
+
+@pytest.mark.parametrize("step", ["detail", "render"])
+def test_damaged_png_chunk_fails_before_reporting(model_repo, monkeypatch, step):
+    from io import BytesIO
+
+    from PIL import Image, PngImagePlugin
+
+    run = _optimised_props(model_repo, monkeypatch, "awning", "display")
+    png, chunk = BytesIO(), BytesIO()
+    Image.new("RGB", (4, 4)).save(png, "PNG")
+    # A bad compression method after IDAT fails during pixel loading, after open.
+    PngImagePlugin.putchunk(chunk, b"zTXt", b"Title\0\1text")
+    data = png.getvalue()
+    damaged = data[:-12] + chunk.getvalue() + data[-12:]
+    if step == "detail":
+        path = model_repo / "damaged.png"
+        path.write_bytes(damaged)
+        mesh = str(model_repo / "gfx/models/buildings/awning.mesh")
+        output = model_repo / "previews"
+        args = [mesh, mesh, "--diffuse", f"source:0={path}", "--output", str(output)]
+    else:
+        path = run / "renders/awning/after_front.png"
+
+        def corrupt_render(command, data):
+            _blender(command, data)
+            path.write_bytes(damaged)
+
+        monkeypatch.setattr(subprocess, "run", _fake_run([], corrupt_render))
+        output = run / "metrics"
+        args = ["t", "--ids", "awning"]
+    with pytest.raises(SystemExit, match="cannot decode.*zTXt") as error:
+        optimise_models.main([step, *args])
+    assert str(path) in str(error.value)
+    assert not output.exists()
+
+
 def _partially_applied(repo, monkeypatch, applied):
     run = _optimised_props(repo, monkeypatch, applied, "display")
     assert optimise_models.main(["render", "t", "--ids", applied]) == 0
@@ -914,3 +1016,118 @@ def test_failed_copy_gate_blocks_whole_group(optimised, repo, monkeypatch, capsy
     assert optimise_models.main(["apply", "t", "rifle"]) == 1
     assert "rifle_snow.dds not found" in capsys.readouterr().out
     assert before == _tree_bytes(repo)
+
+
+def test_apply_resumes_a_partially_applied_selection(partially_applied, model_repo):
+    assert optimise_models.main(["render", "t", "--ids", "display"]) == 0
+    argv = ["apply", "t", "awning", "display"]
+    before = _tree_bytes(model_repo)
+    assert optimise_models.main([*argv, "--verify-only"]) == 0
+    assert _tree_bytes(model_repo) == before
+    assert optimise_models.main(argv) == 0
+    manifest = optimise_models.load(partially_applied)
+    for item in manifest["items"]:
+        assert item["status"] == "applied"
+        for path in mesh_snapshot.targets(item):
+            assert (model_repo / path).read_bytes() == (
+                partially_applied / "after" / path
+            ).read_bytes()
+
+
+@pytest.mark.parametrize("replacement", ["before", "changed"])
+def test_apply_rejects_completed_group_with_changed_copy(
+    partially_applied, model_repo, capsys, replacement
+):
+    assert optimise_models.main(["render", "t", "--ids", "display"]) == 0
+    path = "gfx/models/buildings/awning_twin.mesh"
+    (model_repo / path).write_bytes(
+        (partially_applied / "before" / path).read_bytes()
+        if replacement == "before"
+        else b"independent edit"
+    )
+    before = _tree_bytes(model_repo)
+    assert optimise_models.main(["apply", "t", "awning", "display"]) == 1
+    assert "awning_twin.mesh differs from its applied bytes" in capsys.readouterr().out
+    assert _tree_bytes(model_repo) == before
+
+
+@pytest.mark.parametrize(
+    ("failure", "completed", "placed"),
+    [
+        ("awning_twin.mesh", "rendered", {"awning.mesh"}),
+        ("display.mesh", "applied", {"awning.mesh", "awning_twin.mesh"}),
+        ("manifest.json", "rendered", {"awning.mesh", "awning_twin.mesh"}),
+    ],
+)
+def test_apply_write_failure_is_repeatable(
+    model_repo, monkeypatch, capsys, failure, completed, placed
+):
+    run = _optimised_props(model_repo, monkeypatch, "awning", "display")
+    assert optimise_models.main(["render", "t"]) == 0
+    argv = ["apply", "t", "awning", "display"]
+    original_replace = os.replace
+    replaced = []
+
+    def fail_once(src, dest):
+        name = Path(dest).name
+        if name == failure and name not in replaced:
+            replaced.append(name)
+            raise PermissionError(f"synthetic failure replacing {name}")
+        replaced.append(name)
+        original_replace(src, dest)
+
+    monkeypatch.setattr(os, "replace", fail_once)
+    assert optimise_models.main(argv) == 1
+    assert f"synthetic failure replacing {failure}" in capsys.readouterr().out
+    manifest = optimise_models.load(run)
+    assert [item["status"] for item in manifest["items"]] == [completed, "rendered"]
+    for item in manifest["items"]:
+        for path in mesh_snapshot.targets(item):
+            stage = "after" if Path(path).name in placed else "before"
+            assert (model_repo / path).read_bytes() == (run / stage / path).read_bytes()
+
+    before = _tree_bytes(model_repo)
+    assert optimise_models.main([*argv, "--verify-only"]) == 0
+    assert _tree_bytes(model_repo) == before
+    first_attempt = len(replaced)
+    assert optimise_models.main(argv) == 0
+    assert "4 audited" in capsys.readouterr().out
+    retried = replaced[first_attempt:]
+    assert placed.isdisjoint(retried)
+    assert retried.count("manifest.json") == (1 if completed == "applied" else 2)
+    manifest = optimise_models.load(run)
+    assert all(item["status"] == "applied" for item in manifest["items"])
+    assert optimise_models.main(argv) == 0
+    assert replaced[first_attempt:] == retried
+
+
+def test_apply_recovery_rechecks_live_bindings(model_repo, monkeypatch, capsys):
+    run = _optimised_props(model_repo, monkeypatch, "awning", "display")
+    bindings = model_repo / "gfx/models/buildings/props.gfx"
+    bindings.write_bytes(
+        "\n".join(
+            f'pdxmesh={{ name={stem} file="gfx/models/buildings/{stem}.mesh" }} '
+            f"entity={{ name=prop_{stem} pdxmesh={stem} }}"
+            for stem in ("awning", "awning_twin")
+        ).encode()
+    )
+    assert optimise_models.main(["render", "t"]) == 0
+    proof = json.loads((run / "metrics/awning-copy-1.json").read_bytes())
+    assert "shared_evidence" in proof
+
+    original = bindings.read_bytes()
+    manifest = optimise_models.load(run)
+    awning = manifest["items"][0]["rel"]
+    (model_repo / awning).write_bytes((run / "after" / awning).read_bytes())
+    args = ["apply", "t", "awning", "display"]
+    bindings.write_bytes(
+        original.replace(
+            b"pdxmesh={ name=awning_twin", b"pdxmesh={ scale=2 name=awning_twin"
+        )
+    )
+    before = _tree_bytes(model_repo)
+    assert optimise_models.main(args) == 1
+    assert "missing or stale shared evidence" in capsys.readouterr().out
+    assert _tree_bytes(model_repo) == before
+    bindings.write_bytes(original)
+    assert optimise_models.main(args) == 0

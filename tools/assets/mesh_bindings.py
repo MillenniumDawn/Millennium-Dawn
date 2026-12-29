@@ -195,9 +195,10 @@ def read_manifest(path):
 class AssetTree:
     """Index names once and load only the files needed by the requested model."""
 
-    def __init__(self, root, *, revision=None, origin="mod"):
+    def __init__(self, root, *, revision=None, origin="mod", mesh_sources=None):
         self.root = Path(root).resolve()
         self.origin = origin
+        self.mesh_sources = mesh_sources or {}
         if not (self.root / "gfx").is_dir() and not revision:
             if origin == "game":
                 raise ValueError(f"{self.root} has no unpacked gfx directory")
@@ -235,6 +236,8 @@ class AssetTree:
     def data(self, path):
         if self.revision:
             return _git(self.root, "cat-file", "blob", self.blobs[path])
+        if path in self.mesh_sources:
+            return self.mesh_sources[path]
         return _local_asset(self.root, path).read_bytes()
 
     def record(self, path, data=None):
@@ -487,8 +490,8 @@ def _mesh_metadata(data):
 class BindingResolver:
     """Follow declarations and collect evidence with conservative fallback rules."""
 
-    def __init__(self, root, *, revision=None, game_root=None):
-        self.mod = AssetTree(root, revision=revision)
+    def __init__(self, root, *, revision=None, game_root=None, mesh_sources=None):
+        self.mod = AssetTree(root, revision=revision, mesh_sources=mesh_sources)
         self.game = AssetTree(game_root, origin="game") if game_root else None
         self.index = self.mod.definitions()
         if self.game:
@@ -1252,12 +1255,12 @@ def _static_identity(resolver, report, path):
     return _json_digest(evidence)
 
 
-def dependency_fingerprints(repo_root, mesh_paths):
+def dependency_fingerprints(repo_root, mesh_paths, *, mesh_sources=None):
     """Return per-mesh stamps for current binding declarations, textures and clips."""
     paths = sorted(set(map(str, mesh_paths)))
     if not paths:
         return {}
-    resolver = BindingResolver(repo_root)
+    resolver = BindingResolver(repo_root, mesh_sources=mesh_sources)
     reverse = _binding_edges(resolver.index)
 
     entity_report = lru_cache(maxsize=64)(resolver.entity_report)
@@ -1324,7 +1327,7 @@ def bindings_handler(args):
         report = resolver.entity_report(args.entity)
         try:
             report["head"] = resolver.mod.revision or _exact_revision(args.root, "HEAD")
-        except (ValueError, OSError):
+        except (ValueError, OSError, subprocess.TimeoutExpired):
             report["head"] = None
     except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
         sys.exit(str(exc))

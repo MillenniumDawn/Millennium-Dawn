@@ -18,8 +18,18 @@ from PIL import Image
 from scipy import ndimage
 
 _NAME = re.compile(r"[a-zA-Z0-9_-]+\Z")
+_EDGE_ENDPOINTS = {
+    "horizontal": (np.s_[:, :-1], np.s_[:, 1:]),
+    "vertical": (np.s_[:-1, :], np.s_[1:, :]),
+}
 NORMAL_EDGE = np.cos(np.radians(15))
 COLOR_EDGE = 32
+IMAGE_DECODE_ERRORS = (
+    OSError,
+    SyntaxError,
+    NotImplementedError,
+    Image.DecompressionBombError,
+)
 
 
 def register(commands):
@@ -172,7 +182,7 @@ def _images(spec):
                             f"diffuse preview image exceeds 16 megapixels: {path}"
                         )
                     cache[digest] = np.asarray(image.convert("RGB"))
-            except (OSError, NotImplementedError, Image.DecompressionBombError) as exc:
+            except IMAGE_DECODE_ERRORS as exc:
                 raise ValueError(
                     f"cannot decode diffuse preview {path}: {exc}"
                 ) from exc
@@ -478,10 +488,7 @@ def _changed_regions(mask):
 def _edges(raster, normals, color, textured, tolerance):
     covered = raster.faces >= 0
     results = {}
-    for name, (a, b) in (
-        ("horizontal", (np.s_[:, :-1], np.s_[:, 1:])),
-        ("vertical", (np.s_[:-1, :], np.s_[1:, :])),
-    ):
+    for name, (a, b) in _EDGE_ENDPOINTS.items():
         common = covered[a] & covered[b]
         delta = np.zeros_like(raster.depth[a])
         np.subtract(raster.depth[a], raster.depth[b], out=delta, where=common)
@@ -536,9 +543,11 @@ def _compare(a, b, focus, tolerance, pixel, full):
         & b.textured
         & (np.abs(a.color.astype(int) - b.color).max(2) >= COLOR_EDGE)
     )
+    visible = before | after if focus is not None else None
     edges = {}
-    for axis, (old, new) in enumerate(zip(a.edges.values(), b.edges.values())):
-        selection = (np.s_[:, :-1], np.s_[:-1, :])[axis]
+    for axis, (first, second) in _EDGE_ENDPOINTS.items():
+        old, new = a.edges[axis], b.edges[axis]
+        changed = np.zeros_like(old[0])
         change = []
         for old_edge, new_edge, eligible in zip(
             old[:3], new[:3], [old[3] & new[3]] * 2 + [old[4] & new[4]]
@@ -547,11 +556,15 @@ def _compare(a, b, focus, tolerance, pixel, full):
                 eligible & old_edge & ~new_edge,
                 eligible & new_edge & ~old_edge,
             )
-            combined[selection] |= removed | added
+            changed |= removed | added
             change.append({"lost": int(removed.sum()), "gained": int(added.sum())})
-        edges[("horizontal", "vertical")[axis]] = dict(
-            zip(("depth", "normal", "color"), change)
-        )
+        if visible is not None:
+            # Prefer the focused endpoint while keeping one witness per edge.
+            use_second = changed & ~visible[first] & visible[second]
+            combined[second] |= use_second
+            changed &= ~use_second
+        combined[first] |= changed
+        edges[axis] = dict(zip(("depth", "normal", "color"), change))
     backface_a, backface_b = pre.uncull & ~drawn_a, post.uncull & ~drawn_b
     culling = backface_a ^ backface_b
     combined |= depth | normal | color | culling
@@ -789,6 +802,8 @@ class Crop:
             self.frame[1] / self.frame[2],
             full,
         )
+        visible = baseline.mask | result.mask if self.focus is not None else None
+        has_visible_focus = visible is not None and visible.any()
         layers = []
         for sides, ids in self.pairs.items():
             data, changed = mesh_layers.layer_delta(
@@ -798,6 +813,9 @@ class Crop:
                 self.tolerance,
             )
             combined |= changed
+            if has_visible_focus and self.focus in sides:
+                # Contact can be visible even when the other member draws first.
+                visible |= changed
             if full:
                 source_crossings = self.crossings["source"][ids]
                 candidate_crossings = self.crossings[name][ids]
@@ -828,9 +846,8 @@ class Crop:
                     )
                 layers.append(data)
         comparison["layer_contacts"] = layers
-        if self.focus is None:
+        if visible is None:
             return comparison, combined
-        visible = baseline.mask | result.mask
         if full:
             comparison["outside_visible_focus_affected_samples"] = int(
                 np.count_nonzero(combined & ~visible)
@@ -1056,12 +1073,17 @@ def _worst(frames):
             for view, crops in views.items():
                 for region, row in crops.items():
                     for name, finding in row["comparisons"].items():
-                        sampled = finding["status"] != "not_sampled"
+                        status = finding["status"]
+                        sampled = status != "not_sampled"
                         count = counts.setdefault(
                             name, {"sampled_crops": 0, "unsampled_crops": 0}
                         )
                         count["sampled_crops" if sampled else "unsampled_crops"] += 1
-                        score = sampled, finding["affected_samples"]
+                        score = (
+                            sampled,
+                            finding["affected_samples"],
+                            status.startswith("incomplete_"),
+                        )
                         if name not in scores or score > scores[name]:
                             scores[name] = score
                             result[name] = {
@@ -1070,7 +1092,7 @@ def _worst(frames):
                                 "view": view,
                                 "region": region,
                                 "affected_samples": finding["affected_samples"],
-                                "status": finding["status"],
+                                "status": status,
                                 "coverage": finding["coverage"],
                             }
     for name, summary in result.items():

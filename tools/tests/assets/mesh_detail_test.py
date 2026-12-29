@@ -145,6 +145,82 @@ def test_worst_summary_prefers_sampled_crops(has_visible_crop, tmp_path, capsys)
     )
 
 
+def test_worst_summary_prefers_incomplete_mapping_when_counts_tie(tmp_path, capsys):
+    args = _fixture(
+        tmp_path,
+        [_quad(), _quad(z=-0.05)],
+        [_quad()],
+        layers={"groups": {"target": {"source": {"0": "all", "1": "all"}}}},
+    )
+    _json(
+        tmp_path / "regions.json",
+        {
+            "clean": {"views": ["direct"]},
+            "incomplete": {"views": ["direct"], "group": "target"},
+        },
+    )
+    report = _run(args, capsys)
+    crops = report["frames"][0]["attachment_states"]["off"]["direct"]
+    clean, incomplete = (crop["comparisons"]["candidate"] for crop in crops.values())
+    assert clean["affected_samples"] == incomplete["affected_samples"] == 0
+    assert clean["status"] == "no_sampled_change"
+    assert incomplete["status"] == "incomplete_focus_mapping"
+    summary = report["worst_by_affected_samples"]["candidate"]
+    assert summary["region"] == "incomplete"
+    assert summary["status"] == "incomplete_focus_mapping"
+    assert summary["sampled_crops"] == 2
+
+
+# Axis, focused panel bounds, neighboring panel bounds, outline box on the focus.
+_FOCUSED_EDGE_CASES = {
+    "right": ("horizontal", {"left": 0.5}, {"right": 0.5}, [32, 4, 33, 60]),
+    "left": ("horizontal", {"right": 0.5}, {"left": 0.5}, [31, 4, 32, 60]),
+    "below": ("vertical", {"top": 0.5}, {"bottom": 0.5}, [4, 32, 60, 33]),
+    "above": ("vertical", {"bottom": 0.5}, {"top": 0.5}, [4, 31, 60, 32]),
+}
+
+
+def _panel_comparison(tmp_path, capsys, panels, target, neighbor):
+    args = _fixture(
+        tmp_path,
+        [*panels, _quad(**neighbor, z=0.002)],
+        [*panels, _quad(**neighbor, z=0.0035)],
+        region={"group": "target"},
+        layers={"groups": {"target": {"source": {target: "all"}}}},
+    )
+    return _detail(_run(args, capsys))
+
+
+@pytest.mark.parametrize(
+    "axis, target, neighbor, box", _FOCUSED_EDGE_CASES.values(), ids=_FOCUSED_EDGE_CASES
+)
+def test_edge_changes_mark_the_focused_endpoint(
+    axis, target, neighbor, box, tmp_path, capsys
+):
+    finding = _panel_comparison(tmp_path, capsys, [_quad(**target)], "0", neighbor)
+    assert finding["first_depth_changed"] == 0
+    count = finding["edge_changes"][axis]["depth"]["gained"]
+    assert finding["affected_samples"] == count == 56
+    assert finding["changed_regions"] == [{"samples": count, "box": box}]
+    assert finding["outside_visible_focus_affected_samples"] == 0
+    assert finding["status"] == "repeatable_samples"
+
+
+def test_edge_changes_between_unrelated_panels_are_excluded(tmp_path, capsys):
+    unchanged = [_quad(right=0.25), _quad(left=0.75)]
+    finding = _panel_comparison(
+        tmp_path, capsys, unchanged, "1", {"left": 0.25, "right": 0.65}
+    )
+    assert finding["source_covered"] == finding["compared_covered"] > 0
+    assert (
+        finding["outside_visible_focus_affected_samples"]
+        == finding["edge_changes"]["horizontal"]["depth"]["gained"]
+        > 0
+    )
+    assert finding["affected_samples"] == 0
+    assert finding["status"] == "no_sampled_change"
+
+
 _HIDDEN_FOCUS_CASES = {
     "occluded": (_quad(z=0.1), _quad(z=0.2), _quad()),
     "backface_only": (_quad(), _quad(), {**_quad(z=0.1), "tri": [2, 1, 0, 3, 2, 0]}),
@@ -224,6 +300,54 @@ def test_layer_order_swap_is_observable_at_identical_coverage(tmp_path, capsys):
     assert layer["source"]["hit_examples"][0]["first"]["draw"] == "0"
     assert layer["source"]["hit_examples"][0]["next"]["draw"] == "1"
     assert layer["compared"]["hit_examples"][0]["first"]["draw"] == "1"
+
+
+@pytest.mark.parametrize(
+    "case", ["new_contact", "opening", "unrelated", "hidden_focus", "hidden_contact"]
+)
+def test_focused_layer_pair_changes_include_only_exposed_relevant_contact(
+    case, tmp_path, capsys
+):
+    layers = _layer_spec()
+    # The visible piece of the back group is separated by a gap, so this comparison
+    # has no opaque edge change to substitute for contact under the front panel.
+    panels = [_quad(right=0.5), _quad(left=0.55)]
+    focus = "back"
+    if case == "unrelated":
+        layers["groups"]["other"] = {"source": {"2": "all"}}
+        focus = "other"
+    elif case != "hidden_focus":
+        for assignment in layers["groups"]["back"].values():
+            assignment["2"] = "all"
+    if case == "hidden_contact":
+        panels.append(_quad(right=0.5, z=0.05))
+    near, far = 0.0026, 0.003
+    source, candidate = (near, far) if case == "opening" else (far, near)
+    args = _fixture(
+        tmp_path,
+        [_quad(right=0.5, z=source), *panels],
+        [_quad(right=0.5, z=candidate), *panels],
+        region={"group": focus},
+        layers=layers,
+    )
+    finding = _detail(_run(args, capsys))
+    layer = finding["layer_contacts"][0]
+    event = "opening" if case == "opening" else "new_visible_contact"
+    count = layer[event]
+    assert count == (0 if case == "hidden_contact" else 1568)
+    assert finding["first_depth_changed"] == 0
+    if case in ("new_contact", "opening"):
+        assert finding["status"] == "repeatable_samples"
+        assert finding["affected_samples"] == count
+        assert finding["outside_visible_focus_affected_samples"] == 0
+    else:
+        assert finding["status"] == (
+            "not_sampled" if case == "hidden_focus" else "no_sampled_change"
+        )
+        assert finding["affected_samples"] == 0
+        assert finding["outside_visible_focus_affected_samples"] == count
+    if case == "hidden_contact":
+        assert layer["compared"]["occluded_near"] == 1568
 
 
 @pytest.mark.parametrize("crosses", [True, False])

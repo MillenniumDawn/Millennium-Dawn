@@ -138,6 +138,12 @@ A group can be hidden behind another surface even when the crop contains pixels.
 Coverage on just one side can reveal a loss or gain. At identical depths the
 software preview keeps the first face drawn. Inspect ties separately in game.
 
+For a visible group, the change mask marks its side of a boundary and includes
+exposed contact changes with its paired layers, even where the partner draws
+first. A fully occluded group remains `not_sampled`. The summary prefers sampled
+crops, then the largest affected count. Incomplete results win ties with complete
+results. Check individual crops for other mapping or intersection limits.
+
 Compare the PNGs, masks, thumbnails and `report.json` together. Review lost and
 gained samples, gap widths, signed area, color, depth and normal edges even at
 near-perfect global overlap. A thin bar or a finger gap can disappear against
@@ -165,7 +171,8 @@ preview and the independent binding report serve different purposes. An override
 in the report does not imply Blender rendered that override.
 
 After you apply part of a batch, `optimise` and `render` skip the applied groups.
-Run them again to work on the remaining models. To revisit an applied model,
+You can repeat `apply` with the same IDs. It checks completed destinations against
+the reviewed outputs and skips writing them. To revisit an applied model,
 prepare a new run from its current files. If an older run has conflicting IDs
 or output paths, prepare it again so each destination has separate evidence.
 
@@ -178,11 +185,27 @@ primary sheet. That copy's metrics link to the exact primary metrics hash. Anima
 ambiguous and unresolved destinations get separate reviews. A Blender sheet
 cannot establish that an assigned animation or unresolved binding is correct.
 
-Both apply modes preflight the entire selection. A changed live source, twin,
-prepared snapshot, candidate, tracked texture, binding, renderer, camera, failed
-gate or unexpected output blocks the selection before writes. Prepare a fresh
-run for changed sources or pre-provenance runs. Render again for changed review
-inputs. A valid source image set can be reused across candidate edits.
-`--verify-only` leaves the models and run unchanged. Apply writes meshes only.
-Preflight cannot lock out another process during writes or roll back a disk
-failure. Keep concurrent edits away from the selected paths during apply.
+Both apply modes preflight the entire selection. Completed groups must match
+their saved review and staged files. Pending groups also check live sources,
+twins, tracked textures, bindings, renderer and camera. A mismatch or failed
+gate blocks the selection before writes. For example, if a pending model uses
+an attachment that was just applied, render and review the pending model again.
+Prepare a fresh run for changed sources or pre-provenance runs. A valid source
+image set can be reused across candidate edits.
+
+`--verify-only` leaves the models and run unchanged. Apply records completion
+and each destination's metrics hash in the manifest after the model and all
+its copies are written. If interrupted,
+retry `apply` with `--verify-only` first. Each unfinished destination must still
+match its prepared source or its exact reviewed output. Repeat without the flag
+to finish the group before running `optimise` or `render` again. Each file is
+replaced atomically, but the batch can stop partway through. Keep concurrent
+edits away from the selected paths during apply.
+
+For models that depend on one another, apply the attachment first and review
+the dependent group against it. If an interruption leaves a partially written
+group with a stale dependency, verification stops. Before rendering again,
+restore only that unfinished group's already replaced files from the run's
+`before/` directory. Check that each still matches its reviewed `after/` file
+and that the original matches its recorded source hash. Preserve independent
+edits and prepare a new run if either check fails.

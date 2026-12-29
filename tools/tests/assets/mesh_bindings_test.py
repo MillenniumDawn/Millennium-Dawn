@@ -392,15 +392,37 @@ def test_git_revision_reads_old_bindings_and_assets_without_checking_out(
 ):
     _write(display, "gfx/models/normal.dds", _dds(seed=9))
     report = _command(display, capsys, "display", "--tree", display_revision)
+    assert report["head"] == report["revision"] == display_revision
     texture = report["variants"][0]["materials"][0]["textures"]["texture_normal"]
     assert mesh_bindings.read_asset(report, texture) == _dds()
     assert (display / "gfx/models/normal.dds").read_bytes() == _dds(seed=9)
 
 
+def test_working_tree_bindings_allow_head_lookup_timeout(
+    display, display_revision, capsys, monkeypatch
+):
+    expected = _command(display, capsys, "display", "--require-complete")
+    assert expected["head"] == display_revision
+    run = subprocess.run
+
+    def time_out_head_lookup(cmd, **kwargs):
+        if cmd[3:] == ["rev-parse", "--verify", "--end-of-options", "HEAD^{commit}"]:
+            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+        return run(cmd, **kwargs)
+
+    monkeypatch.setattr(mesh_bindings.subprocess, "run", time_out_head_lookup)
+    assert _command(display, capsys, "display", "--require-complete") == {
+        **expected,
+        "head": None,
+    }
+
+
 @pytest.mark.parametrize(
     "command,git_step",
     [
+        ("bindings", "rev-parse"),
         ("bindings", "ls-tree"),
+        ("bindings", "cat-file"),
         ("coverage", "ls-tree"),
         ("pose", "ls-tree"),
         ("check", "ls-tree"),
@@ -419,7 +441,7 @@ def test_tree_binding_readers_report_git_timeout(
             "--root",
             str(display),
             "--tree",
-            display_revision,
+            "HEAD",
             "--json",
         ],
         "coverage": [path],
@@ -433,6 +455,7 @@ def test_tree_binding_readers_report_git_timeout(
             raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
         return run(cmd, **kwargs)
 
+    monkeypatch.setattr(optimise_models, "REPO_ROOT", display)
     monkeypatch.setattr(mesh_bindings.subprocess, "run", time_out_tree_read)
     with pytest.raises(SystemExit, match=rf"{git_step}.*timed out after"):
         optimise_models.main([command, *commands[command]])

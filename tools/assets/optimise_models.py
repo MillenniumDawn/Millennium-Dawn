@@ -44,6 +44,7 @@ import model_standards
 import numpy as np
 import optimize_mesh
 import pdx_mesh
+from shared_utils import atomic_write_bytes
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RUNS = REPO_ROOT / ".optimise-model"
@@ -155,7 +156,8 @@ def load(run):
 
 
 def save(run, manifest):
-    write(run / "manifest.json", json.dumps(manifest, indent=1))
+    data = json.dumps(manifest, indent=1).encode("utf-8")
+    atomic_write_bytes(str(run / "manifest.json"), data)
 
 
 def write(path, text):
@@ -386,8 +388,12 @@ def _renders(run, item, view):
     folder = run / "renders" / item["id"]
     images = []
     for side in ("before", "after"):
-        with Image.open(folder / f"{side}_{view[0]}.png") as image:
-            images.append(image.convert("RGBA"))
+        path = folder / f"{side}_{view[0]}.png"
+        try:
+            with Image.open(path) as image:
+                images.append(image.convert("RGBA"))
+        except mesh_detail.IMAGE_DECODE_ERRORS as exc:
+            raise ValueError(f"cannot decode render {path}: {exc}") from exc
     return images
 
 
@@ -607,7 +613,9 @@ def _review_rows(run, items, *, stage=False):
     """Optimize geometry once. Render distinct materials and rigs independently."""
     rows = []
     for item in items:
-        mesh_snapshot.sources(REPO_ROOT, run, item)
+        if stage:
+            mesh_snapshot.sources(REPO_ROOT, run, item)
+        prepared = mesh_snapshot.source_hashes(item)
         group = mesh_snapshot.targets(item)
         for number, (rel_path, review_id) in enumerate(
             zip(group, _review_ids(item), strict=True)
@@ -618,7 +626,7 @@ def _review_rows(run, items, *, stage=False):
                 rel=rel_path,
                 copies=[],
                 group=group,
-                source_hashes={rel_path: item["source_hashes"][rel_path]},
+                source_hashes={rel_path: prepared[rel_path]},
                 primary=item["id"],
             )
             if number:
@@ -807,11 +815,13 @@ def transplant(source_root, target_root):
     return target_root
 
 
-def _preflight(run, item, snapshots, outputs):
+def _preflight(run, item, metrics, snapshots, outputs):
     current = snapshots[item["id"]]
     rel = item["rel"]
-    metrics_path = run / "metrics" / f"{item['id']}.json"
-    metrics = _read_json(metrics_path)
+    if item.get("status") not in {"prepared", "optimised", "rendered", "applied"}:
+        raise ValueError(f"{rel}: invalid model status")
+    if not all(isinstance(item.get(k), int) for k in ("triangles_after", "budget")):
+        raise ValueError(f"{rel}: missing triangle count or budget")
     if metrics.get("shared_evidence") != _evidence(run, item, snapshots):
         raise ValueError(f"{rel}: missing or stale shared evidence")
     if metrics.get("after_sha256") != current["after"]["mesh"]:
@@ -825,28 +835,46 @@ def _preflight(run, item, snapshots, outputs):
     stale = mesh_snapshot.changed(metrics["inputs"], current)
     if stale:
         raise ValueError("changed since review: " + ", ".join(stale))
-    before = pdx_mesh.parse((run / "before" / rel).read_bytes())
+    original_data = (run / "before" / rel).read_bytes()
+    if mesh_snapshot.digest(original_data) != current["before"]["mesh"]:
+        raise ValueError(f"source snapshot changed: {rel}")
+    before = pdx_mesh.parse(original_data)
     data = (run / "after" / rel).read_bytes()
     if mesh_snapshot.digest(data) != current["after"]["mesh"]:
         raise ValueError(f"candidate changed during preflight: {rel}")
     after = pdx_mesh.parse(data)
+    problems = mesh_review.integrity(before, after)
+    if problems:
+        raise ValueError(f"{rel}: {'; '.join(problems)}")
     primary = item["group"][0]
     if rel != primary:
         original = pdx_mesh.parse((run / "before" / primary).read_bytes())
         if geometry_key(before) != geometry_key(original):
             raise ValueError(f"{rel} geometry differs from primary")
-        projected = transplant(
-            pdx_mesh.parse(outputs[primary]),
-            pdx_mesh.parse((REPO_ROOT / rel).read_bytes()),
-        )
+        projected = transplant(pdx_mesh.parse(outputs[primary]), before)
         if pdx_mesh.write(projected) != data:
             raise ValueError(f"{rel}: reviewed copy differs from current transplant")
-    problems = mesh_review.integrity(before, after)
-    if problems:
-        raise ValueError(f"{rel}: {'; '.join(problems)}")
-    if mesh_snapshot.digest(data) != metrics.get("expected_outputs", {}).get(rel):
+    if current["after"]["mesh"] != metrics["expected_outputs"].get(rel):
         raise ValueError(f"{rel}: output differs from reviewed bytes")
     outputs[rel] = data
+
+
+def _apply_capture(run, rows, reviewed):
+    observed = {}
+    for row in rows:
+        observed.update(mesh_snapshot.sources(REPO_ROOT, run, row, reviewed))
+    pending = [row for row in rows if row.get("status") != "applied"]
+    snapshots = {}
+    if pending:
+        snapshots = mesh_snapshot.capture(
+            REPO_ROOT,
+            run,
+            pending,
+            blender_path(),
+            mesh_review.texture_index(REPO_ROOT / "gfx"),
+            verified_hashes=observed,
+        )
+    return snapshots, observed
 
 
 def apply(args):
@@ -858,54 +886,98 @@ def apply(args):
         for name in sorted(missing):
             print(f"{name}: not in this run")
         return 1
-    outputs = {}
+    outputs, reviewed = {}, {}
     try:
         _validate_run_layout(manifest)
         rows = _review_rows(run, items)
+        metrics, evidence_hashes, receipts = {}, {}, {}
         for row in rows:
-            if not (run / "metrics" / f"{row['id']}.json").is_file():
+            metrics_path = run / "metrics" / f"{row['id']}.json"
+            if not metrics_path.is_file():
                 raise ValueError(f"{row['rel']} not reviewed yet: run render first")
-        snapshots = mesh_snapshot.capture(
-            REPO_ROOT,
-            run,
-            rows,
-            blender_path(),
-            mesh_review.texture_index(REPO_ROOT / "gfx"),
-        )
+            evidence = metrics_path.read_bytes()
+            review = json.loads(evidence)
+            if not isinstance(review, dict) or not isinstance(
+                review.get("expected_outputs"), dict
+            ):
+                raise ValueError(
+                    f"{row['rel']}: missing reviewed output: run render again"
+                )
+            metrics[row["id"]] = review
+            evidence_hashes[metrics_path] = mesh_snapshot.digest(evidence)
+            receipts.setdefault(row["primary"], {})[row["rel"]] = evidence_hashes[
+                metrics_path
+            ]
+            reviewed[row["rel"]] = review["expected_outputs"].get(row["rel"])
+        for item in items:
+            if "applied_reviews" in item and (
+                item.get("status") != "applied"
+                or item["applied_reviews"] != receipts[item["id"]]
+            ):
+                raise ValueError(f"{item['rel']}: review changed since apply")
+        snapshots, observed = _apply_capture(run, rows, reviewed)
+        review_inputs = snapshots | {
+            row["id"]: mesh_snapshot.applied_inputs(row, metrics[row["id"]])
+            for row in rows
+            if row.get("status") == "applied"
+        }
         for row in rows:
-            _preflight(run, row, snapshots, outputs)
-        latest = mesh_snapshot.capture(
-            REPO_ROOT,
-            run,
-            rows,
-            blender_path(),
-            mesh_review.texture_index(REPO_ROOT / "gfx"),
-        )
+            _preflight(run, row, metrics[row["id"]], review_inputs, outputs)
+        latest, confirmed = _apply_capture(run, rows, reviewed)
         if latest != snapshots:
             raise ValueError(
                 "changed during preflight: "
                 + ", ".join(mesh_snapshot.changed(snapshots, latest))
             )
-    except (OSError, ValueError, KeyError, IndexError) as exc:
+        if confirmed != observed:
+            raise ValueError("targets changed during preflight")
+        if load(run) != manifest or any(
+            mesh_snapshot.file_hash(path) != stamp
+            for path, stamp in evidence_hashes.items()
+        ):
+            raise ValueError("review files changed during preflight")
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
         print(f"NOT applied: {exc}")
         return 1
     if args.verify_only:
         print(f"Verified {len(outputs)} files. No writes.")
         return 0
-    for path, data in outputs.items():
-        (REPO_ROOT / path).write_bytes(data)
-    for item in items:
-        item["status"] = "applied"
-        if item["triangles_after"] > item["budget"]:
-            print(
-                f"{item['id']}: {item['triangles_after']} triangles, within the margin over budget {item['budget']}"
-            )
-    save(run, manifest)
+    written = []
+    try:
+        for item in items:
+            if item["status"] == "applied":
+                print(f"{item['id']}: already applied")
+                continue
+            paths = mesh_snapshot.targets(item)
+            for path in paths:
+                if mesh_snapshot.target_hash(REPO_ROOT, path) != observed[path]:
+                    raise ValueError(f"{path} changed during apply")
+                if observed[path] != reviewed[path]:
+                    atomic_write_bytes(str(REPO_ROOT / path), outputs[path])
+                    written.append(path)
+            for path in paths:
+                if mesh_snapshot.target_hash(REPO_ROOT, path) != reviewed[path]:
+                    raise ValueError(f"{path} differs from its reviewed bytes")
+            if load(run) != manifest:
+                raise ValueError("run manifest changed during apply")
+            item["status"] = "applied"
+            item["applied_reviews"] = receipts[item["id"]]
+            save(run, manifest)
+            if item["triangles_after"] > item["budget"]:
+                print(
+                    f"{item['id']}: {item['triangles_after']} triangles, within the margin over budget {item['budget']}"
+                )
+    except (OSError, ValueError) as exc:
+        print(f"Apply stopped after writing {len(written)} files: {exc}")
+        return 1
+    # A previous interruption may have happened before auditing completed writes.
     _, findings = audit_models.run([REPO_ROOT / p for p in outputs])
     for path in outputs:
         notes = findings.get(path, [])
         print(f"{path}: {'; '.join(notes) if notes else 'audit clean'}")
-    print(f"{len(outputs)} files written, {len(findings)} with audit findings")
+    print(
+        f"{len(written)} files written, {len(outputs)} audited, {len(findings)} with audit findings"
+    )
     return 0
 
 
