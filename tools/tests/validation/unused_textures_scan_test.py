@@ -57,6 +57,18 @@ def test_gfx_file_discovery_skips_the_same_dumps(tmp_path):
     assert [os.path.basename(f) for f in found] == ["real.gfx"]
 
 
+@pytest.mark.parametrize("folder", vut.EXTRA_SKIP_PATTERNS)
+def test_checkout_folder_named_for_a_dump_is_still_scanned(tmp_path, folder):
+    root = tmp_path / folder
+    _write(root / "gfx" / "interface" / "kept.dds")
+    gfx = _write(root / "interface" / "real.gfx", "spriteTypes = {\n}\n")
+
+    validator = Validator(mod_path=str(root), use_colors=False, workers=1)
+
+    assert vut.find_texture_files(str(root)) == {"gfx/interface/kept.dds"}
+    assert validator._find_all_gfx_files() == [gfx]
+
+
 # --- .gfx reference resolution ----------------------------------------------
 
 _LOOKUP = vut.build_texture_lookup(["gfx/a/icon.dds", "gfx/b/Icon.dds"])
