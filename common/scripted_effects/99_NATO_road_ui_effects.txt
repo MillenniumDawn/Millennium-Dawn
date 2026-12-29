@@ -45,7 +45,13 @@ NATO_road_dialogue_take = {
 		hidden_effect = {
 			if = {
 				limit = { country_exists = CAN }
-				CAN = { country_event = { id = ukraine_nato_diaspora.1 days = 30 } }
+				CAN = {
+					if = {
+						limit = { is_ai = no }
+						add_to_array = { NATO_support_offers = PREV.id }
+					}
+					else = { country_event = { id = ukraine_nato_diaspora.1 days = 30 } }
+				}
 			}
 		}
 	}
@@ -573,4 +579,107 @@ NATO_road_ui_select_current = {
 		set_variable = { NATO_road_ui_step = 3 }
 	}
 	else = { set_variable = { NATO_road_ui_step = 2 } }
+}
+
+# Results of the window actions that take time. Scope: the country that paid.
+NATO_window_POL_weaken_finish = {
+	UKR = {
+		set_temp_variable = { percent_change = -1 }
+		set_temp_variable = { tag_index = UKR.id }
+		set_temp_variable = { influence_target = SOV.id }
+		change_influence_percentage = yes
+	}
+	add_to_variable = { THIS.ukr = 10 }
+	clamp_variable = {
+		var = THIS.ukr
+		min = 0
+		max = 100
+	}
+	custom_effect_tooltip = POL_add_10_ukr_TT
+}
+
+NATO_window_POL_antagonize_finish = {
+	LIT = {
+		set_temp_variable = { party_index = 4 }
+		set_temp_variable = { party_popularity_increase = 0.03 }
+		set_temp_variable = { temp_outlook_increase = 0.03 }
+		change_relative_party_popularity = yes
+	}
+	LAT = {
+		set_temp_variable = { party_index = 4 }
+		set_temp_variable = { party_popularity_increase = 0.03 }
+		set_temp_variable = { temp_outlook_increase = 0.03 }
+		change_relative_party_popularity = yes
+	}
+	EST = {
+		set_temp_variable = { party_index = 4 }
+		set_temp_variable = { party_popularity_increase = 0.03 }
+		set_temp_variable = { temp_outlook_increase = 0.03 }
+		change_relative_party_popularity = yes
+	}
+}
+
+NATO_window_POL_new_ally_finish = {
+	UKR = { country_event = poland.55 }
+}
+
+NATO_window_UKR_lease_take = {
+	hidden_effect = {
+		set_temp_variable = { pp_change = { value = UKR_bsf_lease_pp_cost multiply = -1 } }
+		add_political_power = pp_change
+
+		set_temp_variable = { cp_change = { value = UKR_bsf_lease_cp_cost multiply = -1 } }
+		add_command_power = cp_change
+
+		# Cover the 3-day dispatch and the default 13-day event response window.
+		set_country_flag = { flag = UKR_sevastopol_early_demand_pending_flag days = 17 value = 1 }
+		SOV = { country_event = { id = ukraine_sevastopol.1 days = 3 } }
+	}
+
+	custom_effect_tooltip = TT_IF_THEY_ACCEPT
+
+	effect_tooltip = {
+		transfer_state = 1112
+		SOV = {
+			add_opinion_modifier = {
+				target = UKR
+				modifier = recent_actions_negative
+			}
+		}
+	}
+
+	custom_effect_tooltip = TT_IF_THEY_REJECT
+
+	effect_tooltip = {
+		add_opinion_modifier = {
+			target = SOV
+			modifier = recent_actions_negative
+		}
+
+		SOV = {
+			add_opinion_modifier = {
+				target = UKR
+				modifier = recent_actions_negative
+			}
+
+			declare_war_on = {
+				target = UKR
+				type = take_state_focus
+				generator = { 669 }
+			}
+		}
+	}
+}
+
+NATO_window_weaken_finish = {
+	set_temp_variable = { percent_change = -2 }
+	set_temp_variable = { tag_index = SOV.id }
+	set_temp_variable = { influence_target = THIS.id }
+	change_influence_percentage = yes
+}
+
+NATO_window_antagonize_finish = {
+	add_war_support = 0.03
+	add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+	SOV = { add_opinion_modifier = { target = PREV modifier = recent_actions_negative } }
 }

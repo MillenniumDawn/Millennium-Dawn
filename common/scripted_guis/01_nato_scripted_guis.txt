@@ -16,11 +16,24 @@ scripted_gui = {
 			NATO_category_membership_icon_visible = { NOT = { NATO_category_opens_road = yes } }
 			NATO_category_membership_label_visible = { NOT = { NATO_category_opens_road = yes } }
 			NATO_category_membership_status_visible = { NOT = { NATO_category_opens_road = yes } }
+			NATO_category_russia_button_visible = {
+				NATO_category_opens_road = yes
+				NATO_window_russia_any = yes
+			}
+			NATO_category_russia_label_visible = {
+				NATO_category_opens_road = yes
+				NATO_window_russia_any = yes
+			}
 		}
 
 		effects = {
 			NATO_category_road_button_click = { NATO_road_window_show = yes }
 			NATO_category_membership_button_click = {
+				set_country_flag = NATO_membership_ui_open
+				clr_country_flag = NATO_road_ui_open
+				update_nato_dirty_variable = yes
+			}
+			NATO_category_russia_button_click = {
 				set_country_flag = NATO_membership_ui_open
 				clr_country_flag = NATO_road_ui_open
 				update_nato_dirty_variable = yes
@@ -101,6 +114,60 @@ scripted_gui = {
 			NATO_membership_ratify_button_visible = { ROOT = { has_idea = NATO_member } }
 			NATO_membership_ratify_label_visible = { ROOT = { has_idea = NATO_member } }
 			NATO_membership_ratify_button_click_enabled = { NATO_membership_can_ratify = yes }
+			NATO_window_russia_title_visible = { NATO_window_russia_any = yes }
+			NATO_window_support_title_visible = { NATO_window_support_any = yes }
+			NATO_window_weaken_button_visible = { NATO_window_weaken_visible = yes }
+			NATO_window_weaken_label_visible = { NATO_window_weaken_visible = yes }
+			NATO_window_weaken_button_click_enabled = {
+				custom_trigger_tooltip = {
+					tooltip = NATO_road_ui_not_running_tt
+					NOT = { has_country_flag = NATO_window_weaken_running }
+				}
+				has_political_power > 74.999
+			}
+			NATO_window_antagonize_button_visible = { NATO_window_antagonize_visible = yes }
+			NATO_window_antagonize_label_visible = { NATO_window_antagonize_visible = yes }
+			NATO_window_antagonize_button_click_enabled = {
+				custom_trigger_tooltip = {
+					tooltip = NATO_road_ui_not_running_tt
+					NOT = { has_country_flag = NATO_window_antagonize_running }
+				}
+				if = {
+					limit = { original_tag = POL }
+					has_political_power > 109.999
+					has_government = communism
+				}
+				else = { has_political_power > 74.999 }
+			}
+			NATO_window_expose_button_visible = { NATO_road_expose_russia_visible = yes }
+			NATO_window_expose_label_visible = { NATO_road_expose_russia_visible = yes }
+			NATO_window_expose_button_click_enabled = {
+				has_political_power > 49.999
+				NATO_road_expose_russia_available = yes
+				custom_trigger_tooltip = {
+					tooltip = NATO_road_ui_not_running_tt
+					NOT = { has_country_flag = NATO_road_ui_expose_wait }
+				}
+			}
+			NATO_window_lease_button_visible = { NATO_window_lease_visible = yes }
+			NATO_window_lease_label_visible = { NATO_window_lease_visible = yes }
+			NATO_window_lease_button_click_enabled = {
+				NOT = { check_variable = { political_power < UKR_bsf_lease_pp_cost } }
+				NOT = { check_variable = { command_power < UKR_bsf_lease_cp_cost } }
+				NATO_window_lease_available = yes
+			}
+			NATO_window_new_ally_button_visible = { NATO_window_new_ally_visible = yes }
+			NATO_window_new_ally_label_visible = { NATO_window_new_ally_visible = yes }
+			NATO_window_new_ally_button_click_enabled = {
+				custom_trigger_tooltip = {
+					tooltip = NATO_road_ui_not_running_tt
+					NOT = { has_country_flag = NATO_window_new_ally_running }
+				}
+				has_political_power > 149.999
+				NATO_window_new_ally_available = yes
+			}
+			NATO_window_support_button_visible = { NATO_window_support_offer_visible = yes }
+			NATO_window_support_label_visible = { NATO_window_support_offer_visible = yes }
 		}
 
 		effects = {
@@ -163,6 +230,51 @@ scripted_gui = {
 						}
 					}
 				}
+			}
+			NATO_window_weaken_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui NATO_window_weaken"
+				add_political_power = -75
+				set_country_flag = { flag = NATO_window_weaken_running days = 61 value = 1 }
+				country_event = { id = NATO_road_ui.20 days = 60 }
+				update_nato_dirty_variable = yes
+			}
+			NATO_window_antagonize_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui NATO_window_antagonize"
+				if = {
+					limit = { original_tag = POL }
+					add_political_power = -110
+				}
+				else = { add_political_power = -75 }
+				set_country_flag = { flag = NATO_window_antagonize_running days = 31 value = 1 }
+				country_event = { id = NATO_road_ui.21 days = 30 }
+				update_nato_dirty_variable = yes
+			}
+			NATO_window_expose_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui NATO_window_expose"
+				add_political_power = -50
+				NATO_road_expose_russia_take = yes
+				set_country_flag = { flag = NATO_road_ui_expose_wait days = 365 value = 1 }
+				update_nato_dirty_variable = yes
+			}
+			NATO_window_lease_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui NATO_window_lease"
+				set_country_flag = NATO_window_lease_used
+				NATO_window_UKR_lease_take = yes
+				update_nato_dirty_variable = yes
+			}
+			NATO_window_new_ally_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui NATO_window_new_ally"
+				add_political_power = -150
+				set_country_flag = { flag = NATO_window_new_ally_running days = 31 value = 1 }
+				country_event = { id = NATO_road_ui.22 days = 30 }
+				update_nato_dirty_variable = yes
+			}
+			NATO_window_support_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_membership_gui NATO_window_support"
+				set_temp_variable = { backed_candidate = NATO_support_offers^0 }
+				remove_from_array = { array = NATO_support_offers index = 0 }
+				var:backed_candidate = { country_event = NATO_road_ui.23 }
+				update_nato_dirty_variable = yes
 			}
 		}
 

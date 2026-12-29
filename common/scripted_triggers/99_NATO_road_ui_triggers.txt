@@ -216,7 +216,10 @@ NATO_road_expose_russia_visible = {
 		has_country_flag = NATO_road_ipap
 	}
 	set_temp_variable = { gate_voter = THIS.id }
-	SOV = { NATO_gate_is_extra_opponent = yes }
+	OR = {
+		NATO_russia_shared_country = yes
+		SOV = { NATO_gate_is_extra_opponent = yes }
+	}
 }
 
 NATO_road_expose_russia_available = {
@@ -417,6 +420,7 @@ NATO_category_opens_road = {
 
 NATO_category_visible = {
 	OR = {
+		NATO_window_russia_any = yes
 		NATO_road_ui_available = yes
 		has_idea = NATO_member
 		has_country_flag = NATO_Accession_Voting
@@ -454,5 +458,142 @@ NATO_membership_can_ratify = {
 			tooltip = NATO_membership_not_ratified_tt
 			NOT = { has_country_flag = NATO_Ratified_@PREV }
 		}
+	}
+}
+
+# Countries that answer Russian pressure with the shared actions of the window.
+NATO_russia_shared_country = {
+	OR = {
+		original_tag = LIT
+		original_tag = LAT
+		original_tag = EST
+		original_tag = GEO
+		original_tag = MLV
+	}
+	NOT = { NATO_road_pro_russian_government = yes }
+}
+
+NATO_window_POL_antagonize_visible = {
+	has_country_flag = POL_start_baltic_plans_flag
+	NOT = {
+		OR = {
+			has_country_flag = POL_baltic_plans_failed_flag
+			AND = {
+				OR = {
+					LIT = { is_in_faction_with = POL }
+					LIT = { is_subject_of = POL }
+					LIT = { all_core_state = { is_fully_controlled_by = POL } }
+				}
+				OR = {
+					LAT = { is_in_faction_with = POL }
+					LAT = { is_subject_of = POL }
+					LAT = { all_core_state = { is_fully_controlled_by = POL } }
+				}
+				OR = {
+					EST = { is_in_faction_with = POL }
+					EST = { is_subject_of = POL }
+					EST = { all_core_state = { is_fully_controlled_by = POL } }
+				}
+			}
+		}
+	}
+}
+
+NATO_window_weaken_visible = {
+	country_exists = SOV
+	OR = {
+		NATO_russia_shared_country = yes
+		AND = {
+			original_tag = POL
+			UKR = { has_country_flag = POL_ukraine_cooperation }
+		}
+	}
+}
+
+NATO_window_antagonize_visible = {
+	country_exists = SOV
+	OR = {
+		NATO_russia_shared_country = yes
+		AND = {
+			original_tag = POL
+			has_completed_focus = POL_department_of_foreign_influence
+			NATO_window_POL_antagonize_visible = yes
+		}
+	}
+}
+
+NATO_window_lease_visible = {
+	original_tag = UKR
+	date < 2010.1.1
+	SOV = { owns_state = 1112 }
+	UKR_at_war_with_russia_or_proxies = no
+	NOT = { has_idea = NATO_member }
+	NOT = { has_country_flag = NATO_window_lease_used }
+}
+
+NATO_window_lease_available = {
+	NOT = { UKR_is_pro_east = yes }
+	owns_state = 669
+	NOT = { is_subject_of = SOV }
+	NOT = { is_in_faction_with = SOV }
+	NOT = { has_country_flag = UKR_sevastopol_demand_sent }
+}
+
+NATO_window_russia_any = {
+	OR = {
+		NATO_window_weaken_visible = yes
+		NATO_window_antagonize_visible = yes
+		NATO_road_expose_russia_visible = yes
+		NATO_window_lease_visible = yes
+	}
+}
+
+NATO_window_new_ally_visible = {
+	original_tag = POL
+	UKR = {
+		has_country_flag = POL_ukraine_cooperation
+		NOT = { has_idea = NATO_member }
+	}
+}
+
+NATO_window_new_ally_available = {
+	custom_trigger_tooltip = {
+		tooltip = POL_ukraine_94_TT
+		check_variable = { THIS.ukr > 94 }
+	}
+	UKR = {
+		has_war = no
+		NATO_gate_focus_ready = yes
+		custom_trigger_tooltip = {
+			tooltip = TT_OKAY_CORRUPTION
+			NOT = {
+				OR = {
+					has_idea = corruption_level_10
+					has_idea = corruption_level_09
+					has_idea = corruption_level_08
+					has_idea = corruption_level_07
+					has_idea = corruption_level_06
+				}
+			}
+		}
+		NOT = {
+			OR = {
+				has_government = communism
+				has_government = fascism
+			}
+		}
+	}
+}
+
+# A candidate waiting for our backing, filled by the events that reach an AI member on their own.
+NATO_window_support_offer_visible = {
+	check_variable = { NATO_support_offers^num > 0 }
+	var:NATO_support_offers^0 = { NOT = { has_idea = NATO_member } }
+}
+
+NATO_window_support_any = {
+	OR = {
+		NATO_window_new_ally_visible = yes
+		NATO_window_support_offer_visible = yes
 	}
 }
