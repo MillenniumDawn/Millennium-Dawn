@@ -667,6 +667,8 @@ def _iter_named_blocks(
     """Yield ``(body_lo, body_hi)`` for every ``name = { ... }`` block at any
     nesting depth of the ``text[lo:hi]`` span."""
     last = text.rfind(name, lo, hi)
+    if last == -1:
+        return
     for key, blo, bhi, header in _iter_blocks(text, lo, hi):
         if header > last:
             return
