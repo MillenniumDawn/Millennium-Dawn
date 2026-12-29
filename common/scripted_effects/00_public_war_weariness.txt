@@ -1,31 +1,25 @@
-# Public War Weariness: long or costly wars lower war support.
-# Runs on the monthly every_country pulse.
+public_war_weariness_record_population = {
+	# The economy uses 0.0001 million for countries with no controlled states.
+	if = {
+		limit = {
+			NOT = { has_variable = pww_population_base }
+			check_variable = { population_total_m > 0.0001 }
+		}
+		set_variable = { pww_population_base = { value = population_total_m max = 1 } }
+	}
+}
+
 public_war_weariness_monthly = {
-	# Temp variables persist across every_country iterations, so reset both
-	set_temp_variable = { pww_new_level = 0 }
-	set_temp_variable = { pww_casualty_points = 0 }
 	if = {
 		limit = { has_war = yes }
-		# Duration: 2 points per month after the first year of the longest current war
-		set_temp_variable = { pww_new_level = { value = longest_war_length subtract = 12 multiply = 2 } }
+		set_temp_variable = { pww_new_level = { value = longest_war_length subtract = 12 max = 0 multiply = 2 } }
 
-		clamp_temp_variable = { var = pww_new_level min = 0 }
-
-		# Casualties: 10 points per 1,000 casualties per million people, after the first 1,000
-		# Population is fixed when the war starts, so gaining or losing states does not rescale casualties
-		# 0.0001 is the money system's floor for a country with no controlled states, not a real population
-		if = {
-			limit = {
-				NOT = { has_variable = pww_population_base }
-				check_variable = { population_total_m > 0.0001 }
-			}
-			# At least 1 million, so a tiny faction is not worn out by a few hundred casualties
-			set_variable = { pww_population_base = { value = population_total_m max = 1 } }
-		}
+		# Starting wars can predate the first population calculation.
+		public_war_weariness_record_population = yes
+		set_temp_variable = { pww_casualty_points = 0 }
 		if = {
 			limit = { check_variable = { pww_population_base > 0 } }
-			set_temp_variable = { pww_casualty_points = { value = casualties_k subtract = pww_casualties_base divide = pww_population_base subtract = 1 multiply = 10 } }
-			clamp_temp_variable = { var = pww_casualty_points min = 0 }
+			set_temp_variable = { pww_casualty_points = { value = casualties_k subtract = pww_casualties_base divide = pww_population_base subtract = 1 max = 0 multiply = 10 } }
 			add_to_temp_variable = { pww_new_level = pww_casualty_points }
 		}
 
@@ -60,8 +54,8 @@ public_war_weariness_monthly = {
 		clamp_temp_variable = { var = pww_new_level max = 100 }
 	}
 	else = {
-		# Fallback if a peace transition did not run this month's cleanup.
 		public_war_weariness_on_peace = yes
+		set_temp_variable = { pww_new_level = 0 }
 	}
 
 	if = {
@@ -102,6 +96,22 @@ public_war_weariness_monthly = {
 	else_if = {
 		limit = { has_variable = pww_level }
 		public_war_weariness_clear = yes
+	}
+}
+
+public_war_weariness_party_backlash = {
+	if = {
+		limit = {
+			has_variable = ruling_party
+			NOT = { check_variable = { ruling_party < 0 } }
+			check_variable = { ruling_party < party_pop_array^num }
+			check_variable = { party_pop_array^ruling_party > 0 }
+		}
+		set_temp_variable = { party_index = ruling_party }
+		set_temp_variable = { party_popularity_increase = { value = party_pop_array^ruling_party min = 0.01 multiply = -1 } }
+		# Match the outlook change so normalization does not undo a sole party's loss.
+		set_temp_variable = { temp_outlook_increase = party_popularity_increase }
+		change_relative_party_popularity = yes
 	}
 }
 
