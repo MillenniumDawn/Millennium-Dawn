@@ -34,10 +34,8 @@ scripted_diplomatic_actions = {
 				}
 			}
 			if = {
-				limit = { PREV = { is_subject = yes } }
-				PREV = {
-					CPD_is_an_autonomy_allowed_to_receive_deal = yes
-				}
+				limit = { is_subject = yes }
+				CPD_is_an_autonomy_allowed_to_receive_deal = yes
 			}
 		}
 
@@ -48,7 +46,19 @@ scripted_diplomatic_actions = {
 		icon = 1
 
 		# ROOT will consider the current peace deal as soon as you send it
-		on_sent_effect = { ROOT = { set_country_flag = CPD_considering_peace_deal } }
+		on_sent_effect = {
+			ROOT = {
+				set_country_flag = CPD_considering_peace_deal
+				if = {
+					limit = { is_ai = yes }
+					set_country_flag = { flag = CPD_AI_peace_cooldown days = 180 value = 1 }
+				}
+			}
+			if = {
+				limit = { is_debug = yes }
+				log = "[GetDateText]: [ROOT.GetTag] sent a conditional peace offer to [THIS.GetTag]"
+			}
+		}
 
 		complete_effect = {
 			CPD_clear_victory_points = yes
@@ -65,10 +75,10 @@ scripted_diplomatic_actions = {
 			ROOT = {
 				clr_country_flag = CPD_considering_peace_deal
 				clear_variable = CPD_AI_wants_peace_with
-				# Extend the per-target cooldown to 360 days on rejection so the
-				# AI doesn't immediately retry a refused target. (The 180-day
-				# cooldown set on send is overwritten by this longer value.)
-				set_country_flag = { flag = CPD_recently_offered_peace@PREV days = 360 value = 1 }
+				if = {
+					limit = { is_ai = yes }
+					set_country_flag = { flag = CPD_recently_offered_peace@PREV days = 360 value = 1 }
+				}
 			}
 		}
 
@@ -90,12 +100,7 @@ scripted_diplomatic_actions = {
 		receive_scripted_gui = CPD_built_peace_deal
 
 		ai_desire = {
-			base = -25
-			modifier = {
-				add = 100
-				ROOT = { has_country_flag = CPD_AI_wants_peace }
-				check_variable = { ROOT.CPD_AI_wants_peace_with = THIS }
-			}
+			base = 75
 			# Faction leader
 			modifier = {
 				add = 15
@@ -117,15 +122,15 @@ scripted_diplomatic_actions = {
 			# War contribution (cumulative)
 			modifier = {
 				add = 10
-				check_variable = { ROOT.CPD_VP@PREV > 10 }
+				check_variable = { ROOT.CPD_VP@THIS > 10 }
 			}
 			modifier = {
 				add = 10
-				check_variable = { ROOT.CPD_VP@PREV > 25 }
+				check_variable = { ROOT.CPD_VP@THIS > 25 }
 			}
 			modifier = {
 				add = 10
-				check_variable = { ROOT.CPD_VP@PREV > 50 }
+				check_variable = { ROOT.CPD_VP@THIS > 50 }
 			}
 			# Public War Weariness (cumulative)
 			modifier = {
@@ -162,10 +167,15 @@ scripted_diplomatic_actions = {
 				add = 15
 				check_variable = { THIS.surrender_progress > 0.6 }
 			}
-			# Disable AI if the AI is disabled
+			# Deal terms live on the sender, not on each enemy.
 			modifier = {
 				factor = 0
-				has_game_rule = { rule = allowed_CPD_AI option = no }
+				OR = {
+					has_game_rule = { rule = allowed_CPD_AI option = no }
+					ROOT = { has_country_flag = CPD_considering_peace_deal }
+					ROOT = { NOT = { has_variable = CPD_AI_wants_peace_with } }
+					NOT = { check_variable = { ROOT.CPD_AI_wants_peace_with = THIS.id } }
+				}
 			}
 		}
 
@@ -179,31 +189,10 @@ scripted_diplomatic_actions = {
 			}
 			CPD_base_reluctance = { base = -100 }
 			CPD_economic_cost_of_war = {
-				# more likely to surrender if in default or high interest rate
 				base = 0
 				modifier = {
-					add = 2
-					check_variable = { interest_rate > 4.99 }
-				}
-				modifier = {
-					add = 2
-					interest_rate_higher_than_8 = yes
-				}
-				modifier = {
-					add = 2
-					check_variable = { interest_rate > 9.99 }
-				}
-				modifier = {
-					add = 2
-					check_variable = { interest_rate > 12.99 }
-				}
-				modifier = {
-					add = 2
-					check_variable = { interest_rate > 14.99 }
-				}
-				modifier = {
-					add = 15
-					has_active_mission = debt_default_main_mission
+					CPD_calculate_economic_pressure = yes
+					add = var:CPD_IR_temp
 				}
 			}
 			CPD_support_of_war = {
@@ -275,7 +264,7 @@ scripted_diplomatic_actions = {
 					set_temp_variable = {
 						var = CPD_RBW
 						value = {
-							value = ROOT.CPD_VP@PREV
+							value = ROOT.CPD_VP@THIS
 							subtract = THIS.CPD_VP@ROOT
 							round = yes
 							clamp = { min = -150 max = 150 }
@@ -285,27 +274,10 @@ scripted_diplomatic_actions = {
 				}
 			}
 			CPD_sender_war_contribution = {
-				# penalise sender for making demands with low war contribution
 				base = 0
 				modifier = {
-					add = -100
-					NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-					check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 0 }
-					check_variable = { ROOT.CPD_VP@PREV < 1 }
-				}
-				modifier = {
-					add = -50
-					NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-					check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 5 }
-					check_variable = { ROOT.CPD_VP@PREV > 0 }
-					check_variable = { ROOT.CPD_VP@PREV < 10 }
-				}
-				modifier = {
-					add = -25
-					NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-					check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 10 }
-					check_variable = { ROOT.CPD_VP@PREV > 9 }
-					check_variable = { ROOT.CPD_VP@PREV < 25 }
+					CPD_calculate_sender_contribution = yes
+					add = var:CPD_SWC_temp
 				}
 			}
 			CPD_power_ranking = {

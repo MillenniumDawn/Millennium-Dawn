@@ -25,40 +25,28 @@ CPD_AI_is_losing = {
 		}
 	}
 }
-# New one-year route: bilateral, balanced, and not a partition or a losing posture.
-# In ROOT, PREV is the selected enemy, not the AI itself.
-CPD_one_year_stalemate = {
+
+CPD_balanced_war = {
 	has_war_with = ROOT
-	war_length_with = { tag = ROOT months > 11 }
 	surrender_progress < 0.4
 	ROOT = {
 		surrender_progress < 0.4
-		check_variable = { strength_ratio@PREV > 0.7 }
-		check_variable = { strength_ratio@PREV < 1.3 }
+		strength_ratio = { tag = PREV ratio > 0.7 }
+		strength_ratio = { tag = PREV ratio < 1.3 }
 	}
 	NOT = { CPD_AI_is_losing = yes }
-	CPD_AI_valid_peace_target = yes
 }
 
-CPD_AI_is_stalemated = {
-	OR = {
-		CPD_one_year_stalemate = yes
-		CPD_AI_is_long_stalemate = yes
-	}
-}
-CPD_AI_is_long_stalemate = {
-	ROOT = {
-		longest_war_length > 18
-		surrender_progress < 0.4
-		check_variable = { strength_ratio@PREV < 1.3 }
-		check_variable = { strength_ratio@PREV > 0.7 }
-	}
-	surrender_progress < 0.4
+CPD_one_year_stalemate = {
+	war_length_with = { tag = ROOT months > 11 }
+	CPD_balanced_war = yes
 }
 
 # A ceasefire white-peaces the whole war and freezes a civil war as a partition.
 CPD_AI_valid_peace_target = {
 	is_dynamic_country = no
+	NOT = { has_war_with_wargoal_against = { target = ROOT type = civil_war } }
+	ROOT = { NOT = { has_war_with_wargoal_against = { target = PREV type = civil_war } } }
 	NOT = { any_allied_country = { is_dynamic_country = yes } }
 	NOT = { any_enemy_country = { is_dynamic_country = yes } }
 }
@@ -68,42 +56,52 @@ CPD_receiver_favors_stalemate_ceasefire = {
 	ROOT = { has_country_flag = CPD_ceasefire_demand }
 	OR = {
 		AND = {
-			longest_war_length > 18
+			war_length_with = { tag = ROOT months > 18 }
 			surrender_progress < 0.4
 		}
 		AND = {
 			CPD_is_ceasefire_only_deal = yes
 			CPD_one_year_stalemate = yes
+			CPD_AI_valid_peace_target = yes
 		}
 	}
 }
 
+# PREV is the country seeking peace, ROOT is the actual sender (possibly its overlord).
 CPD_AI_will_offer_peace = {
-	NOT = { has_country_flag = CPD_AI_peace_cooldown }
-	is_ai = yes
-	has_war = yes
+	has_war_with = ROOT
+	NOT = { tag = ZOM }
+	NOT = { tag = ALN }
+	ROOT = {
+		NOT = { civilwar_target = PREV }
+		NOT = { has_country_flag = CPD_recently_offered_peace@PREV }
+	}
+	if = {
+		limit = { is_subject = yes }
+		CPD_is_an_autonomy_allowed_to_receive_deal = yes
+	}
 	OR = {
-		# War-weary public with low war support
-		AND = {
-			has_war_support < 0.3
+		PREV = {
+			has_war_support < 0.30
 			check_variable = { pww_level > 0 }
 		}
-		# High surrender progress
+		PREV = { has_active_mission = debt_default_main_mission }
 		AND = {
-			surrender_progress > 0.3
-			longest_war_length > 6
+			war_length_with = { tag = PREV months > 6 }
+			PREV = {
+				OR = {
+					surrender_progress > 0.3
+					enemies_strength_ratio > 2.0
+				}
+			}
 		}
-		# Economic collapse
-		has_active_mission = debt_default_main_mission
-		# Massively outgunned
-		AND = {
-			enemies_strength_ratio > 2.0
-			longest_war_length > 6
-		}
-		# Stalemate — long indecisive war
-		longest_war_length > 18
+		war_length_with = { tag = PREV months > 18 }
+		CPD_one_year_stalemate = yes
 	}
+	CPD_is_a_custom_civil_war = yes
+	CPD_AI_valid_peace_target = yes
 }
+
 # Applies only to the regime-change term. Never interpret a missing party slot as zero support.
 CPD_receiver_has_weak_ruling_party = {
 	has_variable = ruling_party
@@ -111,36 +109,51 @@ CPD_receiver_has_weak_ruling_party = {
 	check_variable = { ruling_party < party_pop_array^num }
 	check_variable = { party_pop_array^ruling_party < 0.4 }
 }
+
+CPD_calculate_economic_pressure = {
+	set_temp_variable = { CPD_IR_temp = 0 }
+	if = { limit = { check_variable = { interest_rate > 4.99 } } add_to_temp_variable = { CPD_IR_temp = 2 } }
+	if = { limit = { interest_rate_higher_than_8 = yes } add_to_temp_variable = { CPD_IR_temp = 2 } }
+	if = { limit = { check_variable = { interest_rate > 9.99 } } add_to_temp_variable = { CPD_IR_temp = 2 } }
+	if = { limit = { check_variable = { interest_rate > 12.99 } } add_to_temp_variable = { CPD_IR_temp = 2 } }
+	if = { limit = { check_variable = { interest_rate > 14.99 } } add_to_temp_variable = { CPD_IR_temp = 2 } }
+	if = { limit = { has_active_mission = debt_default_main_mission } add_to_temp_variable = { CPD_IR_temp = 15 } }
+}
+
+# The open tab changes how the next term is added, not the terms already offered.
+CPD_calculate_sender_contribution = {
+	set_temp_variable = { CPD_SWC_temp = 0 }
+	if = {
+		limit = {
+			check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 0 }
+			check_variable = { ROOT.CPD_VP@THIS < 1 }
+		}
+		set_temp_variable = { CPD_SWC_temp = -100 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 5 }
+			check_variable = { ROOT.CPD_VP@THIS < 10 }
+		}
+		set_temp_variable = { CPD_SWC_temp = -50 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 10 }
+			check_variable = { ROOT.CPD_VP@THIS < 25 }
+		}
+		set_temp_variable = { CPD_SWC_temp = -25 }
+	}
+}
+
 CPD_AI_will_accept_calculation = {
 	set_temp_variable = { var = CPD_acceptance_temp value = -100 }
 	set_temp_variable = { CPD_cost_raw_temp = ROOT.CPD_total_cost_of_built_peace_deal }
-
-	# ECONOMIC FACTORING
-	set_temp_variable = { CPD_IR_temp = var:THIS.interest_rate }
 	if = {
-		limit = { has_active_mission = debt_default_main_mission }
-		add_to_temp_variable = { CPD_IR_temp = 5 }
+		limit = { has_country_flag = recently_refused_diplomatic_action@ROOT }
+		add_to_temp_variable = { CPD_acceptance_temp = -25 }
 	}
-	if = {
-		limit = { check_variable = { CPD_IR_temp > 14.99 } }
-		add_to_temp_variable = { CPD_IR_temp = 10 }
-	}
-	else_if = {
-		limit = { check_variable = { CPD_IR_temp > 12.99 } }
-		add_to_temp_variable = { CPD_IR_temp = 8 }
-	}
-	else_if = {
-		limit = { check_variable = { CPD_IR_temp > 9.99 } }
-		add_to_temp_variable = { CPD_IR_temp = 6 }
-	}
-	else_if = {
-		limit = { check_variable = { CPD_IR_temp > 7.99 } }
-		add_to_temp_variable = { CPD_IR_temp = 4 }
-	}
-	else_if = {
-		limit = { check_variable = { CPD_IR_temp > 4.99 } }
-		add_to_temp_variable = { CPD_IR_temp = 2 }
-	}
+	CPD_calculate_economic_pressure = yes
 	# WAR SUPPORT
 	set_temp_variable = {
 		var = CPD_WS_temp
@@ -184,38 +197,13 @@ CPD_AI_will_accept_calculation = {
 	set_temp_variable = {
 		var = CPD_RBW_temp
 		value = {
-			value = ROOT.CPD_VP@PREV
+			value = ROOT.CPD_VP@THIS
 			subtract = THIS.CPD_VP@ROOT
 			round = yes
 			clamp = { min = -150 max = 150 }
 		}
 	}
-	# SENDER WAR CONTRIBUTION
-	set_temp_variable = { CPD_SWC_temp = 0 }
-	if = {
-		limit = {
-			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-			check_variable = { CPD_cost_raw_temp > 0 }
-			check_variable = { ROOT.CPD_VP@PREV < 1 }
-		}
-		set_temp_variable = { CPD_SWC_temp = -100 }
-	}
-	else_if = {
-		limit = {
-			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-			check_variable = { CPD_cost_raw_temp > 5 }
-			check_variable = { ROOT.CPD_VP@PREV < 10 }
-		}
-		set_temp_variable = { CPD_SWC_temp = -50 }
-	}
-	else_if = {
-		limit = {
-			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-			check_variable = { CPD_cost_raw_temp > 10 }
-			check_variable = { ROOT.CPD_VP@PREV < 25 }
-		}
-		set_temp_variable = { CPD_SWC_temp = -25 }
-	}
+	CPD_calculate_sender_contribution = yes
 	# POWER RANKING
 	set_temp_variable = { CPD_PR_temp = 0 }
 	if = {
@@ -446,7 +434,7 @@ CPD_has_war_contribution = {
 		tooltip = CPD_has_war_contribution_TT
 		OR = {
 			check_variable = { ROOT.CPD_VP@THIS > 0 }
-			ROOT = { longest_war_length > 3 }
+			war_length_with = { tag = ROOT months > 3 }
 		}
 	}
 }

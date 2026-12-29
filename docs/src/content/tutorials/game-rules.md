@@ -23,7 +23,7 @@ Some options turn off achievements. For the rules that help performance, see the
 - **Enable Chaotic Peace Deals**: No (default), Yes. No limits AI claims in peace conferences to majors and faction leaders. Players are not affected.
 - **Enable Player Led Peace Conferences**: No (default), Yes. Yes lets only players make claims.
 - **Allow Conditional Peace Deals**: Yes (default), No. See [Conditional Peace Deals](/player-tutorials/conditional-peace-deals/).
-- **Allow AI Conditional Peace Offers**: No (default), Yes. Yes lets the AI propose conditional peace when it judges a war lost or stalemated.
+- **Allow AI Conditional Peace Offers**: No (default), Yes. Yes lets the AI propose conditional peace when the war stalls, losses mount, or a weary public loses support for the war.
 
 ## Peace Score Distribution
 
