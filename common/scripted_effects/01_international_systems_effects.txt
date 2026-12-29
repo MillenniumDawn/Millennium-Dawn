@@ -521,6 +521,10 @@ manipulate_sc_vote_rear = {
 }
 
 manipulate_ga_vote_rear = {
+	set_temp_variable = { election_hold = global.ga_vote_election_tracker^index_track }
+	remove_from_array = { array = global.ga_vote_election_tracker index = index_track }
+	add_to_array = { global.ga_vote_election_tracker = election_hold }
+
 	remove_from_array = {
 		array = global.ga_vote_nation_tracker
 		index = index_track
@@ -543,6 +547,9 @@ manipulate_ga_vote_rear = {
 }
 
 manipulate_ga_vote_front = {
+	set_temp_variable = { election_hold = global.ga_vote_election_tracker^index_track }
+	remove_from_array = { array = global.ga_vote_election_tracker index = index_track }
+
 	remove_from_array = {
 		array = global.ga_vote_nation_tracker
 		index = index_track
@@ -583,6 +590,7 @@ manipulate_ga_vote_front = {
 		value = type_hold
 		index = move_index
 	}
+	add_to_array = { array = global.ga_vote_election_tracker value = election_hold index = move_index }
 }
 
 update_ga_vote = {
@@ -605,9 +613,11 @@ update_ga_vote = {
 			}
 			add_to_array = { array = global.ga_vote_type_tracker value = ga_new_vote_type index = 0 }
 			add_to_array = { array = global.ga_vote_nation_tracker value = ga_new_vote_nation index = 0 }
+			add_to_array = { array = global.ga_vote_election_tracker value = ga_new_vote_is_election index = 0 }
 		} else = {
 			add_to_array = { global.ga_vote_type_tracker = ga_new_vote_type }
 			add_to_array = { global.ga_vote_nation_tracker = ga_new_vote_nation }
+			add_to_array = { global.ga_vote_election_tracker = ga_new_vote_is_election }
 		}
 		custom_effect_tooltip = add_vote_to_queue_tt
 	} else = {
@@ -761,10 +771,16 @@ start_unsc_next_term_voting = {
 		}
 	}
 
-	#Fires in june, should be faster voting efforts (cycle them faster, bypass the queueing system)
+	un_submit_next_election_vote = yes
+}
+
+# Queue provenance keeps a standalone type-6 vote even if it names the same candidate.
+un_submit_next_election_vote = {
 	set_temp_variable = { ga_new_vote_type = 6 }
 	set_temp_variable = { ga_new_vote_nation = global.new_council_members^0 }
+	set_temp_variable = { ga_new_vote_is_election = 1 }
 	update_ga_vote = yes
+	set_temp_variable = { ga_new_vote_is_election = 0 }
 }
 
 update_security_council_peeps = {
@@ -879,9 +895,7 @@ un_sc_new_members_step_next = {
 			limit = {
 				check_variable = { global.new_council_members^num > 0 }
 			}
-			set_temp_variable = { ga_new_vote_type = 6 }
-			set_temp_variable = { ga_new_vote_nation = global.new_council_members^0 }
-			update_ga_vote = yes
+			un_submit_next_election_vote = yes
 		} else = {
 			clr_global_flag = electing_new_unsc_members
 			clear_variable = global.unsc_reroll_count
@@ -988,9 +1002,7 @@ un_sc_new_members_re_roll = {
 		limit = {
 			check_variable = { global.new_council_members^num > 0 }
 		}
-		set_temp_variable = { ga_new_vote_type = 6 }
-		set_temp_variable = { ga_new_vote_nation = global.new_council_members^0 }
-		update_ga_vote = yes
+		un_submit_next_election_vote = yes
 	} else = {
 		clr_global_flag = electing_new_unsc_members
 		clear_variable = global.unsc_reroll_count
@@ -1427,6 +1439,29 @@ un_check_for_next_queued_vote = {
 		international_systems_update = yes
 	}
 
+	# The election window limits queue starts. A vote already open still closes on its own date.
+	if = {
+		limit = {
+			NOT = { has_global_flag = electing_new_unsc_members }
+		}
+		if = {
+			limit = { is_in_array = { global.ga_vote_election_tracker = 1 } }
+			set_temp_variable = { md_purge_election_votes = 1 }
+			un_filter_queued_ga_votes = yes
+			set_temp_variable = { md_purge_election_votes = 0 }
+			international_systems_update = yes
+		}
+		# Keep live nominees out of the replacement picker until the vote closes.
+		if = {
+			limit = {
+				check_variable = { global.new_council_members^num > 0 }
+				NOT = { check_variable = { global.current_ga_vote_type = 6 } }
+			}
+			clear_array = global.new_council_members
+			clear_variable = global.unsc_reroll_count
+		}
+	}
+
 	# Resume a stalled election: its live seat vote was aborted or its queue entry purged.
 	if = {
 		limit = {
@@ -1436,9 +1471,7 @@ un_check_for_next_queued_vote = {
 		}
 		if = {
 			limit = { check_variable = { global.new_council_members^num > 0 } }
-			set_temp_variable = { ga_new_vote_type = 6 }
-			set_temp_variable = { ga_new_vote_nation = global.new_council_members^0 }
-			update_ga_vote = yes
+			un_submit_next_election_vote = yes
 		} else = {
 			clr_global_flag = electing_new_unsc_members
 			clear_variable = global.unsc_reroll_count
@@ -1478,6 +1511,7 @@ un_check_for_next_queued_vote = {
 			array = global.ga_vote_nation_tracker
 			index = 0
 		}
+		remove_from_array = { array = global.ga_vote_election_tracker index = 0 }
 
 		if = {
 			limit = {
@@ -2567,31 +2601,67 @@ apply_united_nations_sanctions = {
 	add_dynamic_modifier = { modifier = united_nations_security_council_sanctions }
 }
 
-un_sway_direction_effect = {
-	# A pending sway accepted after the vote ended would write into the cleared tallies.
+# Effect: un_ga_begin_sway
+# Purpose: Opens a sway offer from ROOT for the voter in THIS scope
+# Parameters:
+# - percent_change: influence spent to open the offer
+# - un_ga_sway_new_direction: requested ballot choice, 1=yes, 2=no, 3=abstain
+un_ga_begin_sway = {
 	if = {
-		limit = { has_global_flag = current_ongoing_ga_vote }
-		set_country_flag = has_had_current_un_ga_vote_swayed
-
-		if = {
-			limit = { is_in_array = { global.general_assembly_vote_yes = THIS } }
-			remove_from_array = { global.general_assembly_vote_yes = THIS }
-		} else_if = {
-			limit = { is_in_array = { global.general_assembly_vote_no = THIS } }
-			remove_from_array = { global.general_assembly_vote_no = THIS }
-		} else = {
-			remove_from_array = { global.general_assembly_vote_abstain = THIS }
+		limit = { un_ga_can_start_sway = yes }
+		ROOT = {
+			set_variable = { un_ga_sway_draft_target = PREV }
+			set_variable = { un_ga_sway_draft_direction = un_ga_sway_new_direction }
+			set_variable = { un_ga_sway_draft_end_day = global.un_ga_vote_end_day }
+			country_event = UN.200
 		}
+		change_influence_percentage = yes
+		international_systems_update = yes
+	}
+}
 
-		if = {
-			limit = { check_variable = { current_sway_direction = 1 } }
-			add_to_array = { global.general_assembly_vote_yes = THIS }
-		} else_if = {
-			limit = { check_variable = { current_sway_direction = 2 } }
-			add_to_array = { global.general_assembly_vote_no = THIS }
-		} else = {
-			add_to_array = { global.general_assembly_vote_abstain = THIS }
-		}
+# Copy the draft before firing a recipient event, where the initiator is FROM.
+un_ga_store_sway_offer = {
+	set_variable = { un_ga_sway_offer_end_day@PREV = ROOT.un_ga_sway_draft_end_day }
+	set_variable = { un_ga_sway_offer_direction@PREV = ROOT.un_ga_sway_draft_direction }
+}
+
+un_ga_clear_sway_draft = {
+	clear_variable = un_ga_sway_draft_target
+	clear_variable = un_ga_sway_draft_direction
+	clear_variable = un_ga_sway_draft_end_day
+	international_systems_update = yes
+}
+
+# FROM is the offer sender.
+un_ga_clear_sway_offer = {
+	clear_variable = un_ga_sway_offer_end_day@FROM
+	clear_variable = un_ga_sway_offer_direction@FROM
+	international_systems_update = yes
+}
+
+# FROM is the offer sender. Called only for offers that still belong to the open vote.
+un_sway_direction_effect = {
+	set_country_flag = has_had_current_un_ga_vote_swayed
+
+	if = {
+		limit = { is_in_array = { global.general_assembly_vote_yes = THIS } }
+		remove_from_array = { global.general_assembly_vote_yes = THIS }
+	} else_if = {
+		limit = { is_in_array = { global.general_assembly_vote_no = THIS } }
+		remove_from_array = { global.general_assembly_vote_no = THIS }
+	} else = {
+		remove_from_array = { global.general_assembly_vote_abstain = THIS }
+	}
+
+	if = {
+		limit = { check_variable = { un_ga_sway_offer_direction@FROM = 1 } }
+		add_to_array = { global.general_assembly_vote_yes = THIS }
+	} else_if = {
+		limit = { check_variable = { un_ga_sway_offer_direction@FROM = 2 } }
+		add_to_array = { global.general_assembly_vote_no = THIS }
+	} else = {
+		add_to_array = { global.general_assembly_vote_abstain = THIS }
 	}
 }
 
@@ -2748,37 +2818,52 @@ un_abort_sc_vote = {
 	unsc_process_pending_permanent_member_grants = yes
 }
 
-# In-place removal would desync the parallel type/nation queue arrays, so rebuild via scratch arrays.
 # md_purge_vote_type = 0 drops every queued vote about THIS, otherwise only that one type.
 un_purge_queued_ga_votes_for_this = {
+	set_temp_variable = { md_purge_election_votes = 0 }
+	un_filter_queued_ga_votes = yes
+}
+
+# Rebuild all three queue arrays together, keeping the order of surviving votes.
+un_filter_queued_ga_votes = {
 	clear_temp_array = md_rebuild_vote_type
 	clear_temp_array = md_rebuild_vote_nation
+	clear_temp_array = md_rebuild_vote_election
 	for_each_loop = {
 		array = global.ga_vote_nation_tracker
 		value = v
 		index = i
 		if = {
 			limit = {
-				OR = {
-					NOT = { check_variable = { v = THIS } }
-					AND = {
-						check_variable = { md_purge_vote_type > 0 }
-						NOT = { check_variable = { global.ga_vote_type_tracker^i = md_purge_vote_type } }
+				if = {
+					limit = { check_variable = { md_purge_election_votes = 1 } }
+					NOT = { check_variable = { global.ga_vote_election_tracker^i = 1 } }
+				}
+				else = {
+					OR = {
+						NOT = { check_variable = { v = THIS } }
+						AND = {
+							check_variable = { md_purge_vote_type > 0 }
+							NOT = { check_variable = { global.ga_vote_type_tracker^i = md_purge_vote_type } }
+						}
 					}
 				}
 			}
 			add_to_temp_array = { md_rebuild_vote_type = global.ga_vote_type_tracker^i }
 			add_to_temp_array = { md_rebuild_vote_nation = v }
+			add_to_temp_array = { md_rebuild_vote_election = global.ga_vote_election_tracker^i }
 		}
 	}
 	clear_array = global.ga_vote_type_tracker
 	clear_array = global.ga_vote_nation_tracker
+	clear_array = global.ga_vote_election_tracker
 	for_each_loop = {
 		array = md_rebuild_vote_nation
 		value = v
 		index = i
 		add_to_array = { global.ga_vote_type_tracker = md_rebuild_vote_type^i }
 		add_to_array = { global.ga_vote_nation_tracker = v }
+		add_to_array = { global.ga_vote_election_tracker = md_rebuild_vote_election^i }
 	}
 }
 

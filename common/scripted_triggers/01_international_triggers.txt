@@ -20,6 +20,37 @@ has_auto_ga_vote = {
 	}
 }
 
+un_ga_sway_vote_is_open = {
+	has_global_flag = current_ongoing_ga_vote
+	check_variable = { global.num_days < global.un_ga_vote_end_day }
+}
+
+# THIS is the voter and ROOT is the country offering to sway it.
+un_ga_can_start_sway = {
+	un_ga_sway_vote_is_open = yes
+	NOT = {
+		has_country_flag = has_had_current_un_ga_vote_swayed
+		ROOT = { has_variable = un_ga_sway_draft_end_day }
+		has_variable = un_ga_sway_offer_end_day@ROOT
+	}
+}
+
+un_ga_sway_draft_is_current = {
+	un_ga_sway_vote_is_open = yes
+	check_variable = { un_ga_sway_draft_end_day = global.un_ga_vote_end_day }
+	var:un_ga_sway_draft_target = {
+		exists = yes
+		NOT = { has_country_flag = has_had_current_un_ga_vote_swayed }
+	}
+}
+
+# FROM is the offer sender. One pending offer per sender keeps this snapshot stable.
+un_ga_sway_offer_is_current = {
+	un_ga_sway_vote_is_open = yes
+	check_variable = { un_ga_sway_offer_end_day@FROM = global.un_ga_vote_end_day }
+	NOT = { has_country_flag = has_had_current_un_ga_vote_swayed }
+}
+
 # selected_pmc: 1 Blackwater, 2 Wagner, 3 Aegis, 4 Constellis, 5 MD
 is_major_company = {
 	custom_trigger_tooltip = {
