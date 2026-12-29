@@ -197,11 +197,14 @@ def texture_names(root):
     return names
 
 
-def texture_index(gfx):
+def texture_index(gfx, *, duplicates=None):
     """Case-insensitive filename lookup for textures shared across gfx/."""
     index = {}
     for path in gfx.rglob("*.dds", case_sensitive=False):
-        index.setdefault(path.name.lower(), path)
+        key = path.name.lower()
+        if duplicates is not None and key in index:
+            duplicates.setdefault(key, [index[key]]).append(path)
+        index.setdefault(key, path)
     return index
 
 
