@@ -8,16 +8,20 @@
 # relay (issue #3578). Nothing in game surfaces the omission — the cost lands in
 # one aggregated Army Operational Cost figure — so only a cross-reference finds
 # it.
+#
+# The ship, aircraft and battalion counts in the same effect are hand-written
+# lists too, so every sub_unit is checked against the count for its branch.
 import os
 import re
 import sys
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, Iterator, List, NamedTuple, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from equipment_module_slots import (
     _depth0_text,
     _iter_blocks,
+    _named_type_tokens,
     blank_comments,
     parse_duplicate_archetypes,
 )
@@ -32,15 +36,55 @@ _TRIGGER_PATTERNS = [EQUIPMENT_GLOB, UNIT_GLOB, MONEY_FILE]
 
 _ACCUMULATOR = "equipment_operative_cost"
 
-# Ships and planes are costed by a different model entirely
-# (num_ships_with_type@ and weighted plane buckets), so only land battalions are
-# in scope. A sub_unit that draws a map counter is a land battalion; air wings
-# and missile batteries carry land_air_wing_size instead and no map icon.
+# Ships and planes are not in this accumulator, only in the counts below. A
+# sub_unit that draws a map counter is a land battalion; air wings and missile
+# batteries carry land_air_wing_size instead and no map icon.
 _LAND_MARKER = "map_icon_category"
+_AIR_MARKER = "land_air_wing_size"
+_SHIP_TYPES = {"carrier", "capital_ship", "screen_ship", "submarine", "support_ship"}
 
 # Anything not listed here that a land battalion needs is a finding.
 UPKEEP_EXEMPT: Dict[str, str] = validation_config(
     "validate_equipment_upkeep", "upkeep_exempt"
+)
+COUNT_EXEMPT: Dict[str, str] = validation_config(
+    "validate_equipment_upkeep", "unit_count_exempt"
+)
+
+
+class _Count(NamedTuple):
+    """One personnel count and the terms each of its units needs."""
+
+    variable: str
+    noun: str
+    terms: Tuple[str, ...]
+    category: str
+    severity: str
+
+
+_COUNTS = (
+    _Count(
+        "navy_count",
+        "Ship",
+        ("num_ships_with_type",),
+        "uncounted-ship",
+        Severity.ERROR,
+    ),
+    _Count(
+        "airforce_count",
+        "Aircraft",
+        ("num_equipment", "num_deployed_planes_with_type"),
+        "uncounted-aircraft",
+        Severity.ERROR,
+    ),
+    # A warning until the standing backlog of battalions has weights.
+    _Count(
+        "land_count",
+        "Battalion",
+        ("num_battalions_with_type",),
+        "uncounted-battalion",
+        Severity.WARNING,
+    ),
 )
 
 _NEED_KEYS = ("need", "essential")
@@ -48,9 +92,7 @@ _TOKEN_RE = re.compile(r"[A-Za-z_]\w*")
 _TRANSPORT_RE = re.compile(r"\btransport\s*=\s*(\w+)")
 _ARCHETYPE_RE = re.compile(r"\barchetype\s*=\s*(\w+)")
 _IS_ARCHETYPE_RE = re.compile(r"\bis_archetype\s*=\s*yes\b")
-_ACCUMULATOR_RE = re.compile(
-    r"\bset_variable\s*=\s*\{\s*" + _ACCUMULATOR + r"\s*=\s*\{"
-)
+_GROUP_RE = re.compile(r"\bgroup\s*=\s*(\w+)")
 _DEPLOYED_RE = re.compile(r"num_equipment_in_armies(?:_k)?@(\w+)")
 _STOCKPILE_RE = re.compile(r"num_equipment@(\w+)")
 
@@ -94,45 +136,73 @@ def _parse_equipment(text: str) -> Tuple[Set[str], Dict[str, str]]:
     return archetypes, parents
 
 
+def _iter_sub_units(text: str) -> Iterator[Tuple[str, int, int, int]]:
+    """Yield (sub_unit, body start, body end, line) for one file."""
+    for name, lo, hi, _ in _iter_blocks(text, 0, len(text)):
+        if name == "sub_units":
+            for unit, ulo, uhi, header in _iter_blocks(text, lo, hi):
+                yield unit, ulo, uhi, line_of(text, header)
+
+
+def _needed_equipment(text: str, lo: int, hi: int) -> Set[str]:
+    tokens: Set[str] = set()
+    for key, klo, khi, _ in _iter_blocks(text, lo, hi):
+        if key in _NEED_KEYS:
+            tokens.update(_TOKEN_RE.findall(_depth0_text(text, klo, khi)))
+    return tokens
+
+
 def _land_equipment_refs(text: str) -> Dict[str, Tuple[str, int]]:
     """equipment token -> (battalion, line) for every land sub_unit in one file."""
     refs: Dict[str, Tuple[str, int]] = {}
-    for name, lo, hi, _ in _iter_blocks(text, 0, len(text)):
-        if name != "sub_units":
+    for unit, lo, hi, line in _iter_sub_units(text):
+        body = _depth0_text(text, lo, hi)
+        if _LAND_MARKER not in body:
             continue
-        for unit, ulo, uhi, header in _iter_blocks(text, lo, hi):
-            body = _depth0_text(text, ulo, uhi)
-            if _LAND_MARKER not in body:
-                continue
-            line = line_of(text, header)
-            tokens: Set[str] = set()
-            for key, klo, khi, _ in _iter_blocks(text, ulo, uhi):
-                if key in _NEED_KEYS:
-                    tokens.update(_TOKEN_RE.findall(_depth0_text(text, klo, khi)))
-            tokens.update(_TRANSPORT_RE.findall(body))
-            for token in tokens:
-                refs.setdefault(token, (unit, line))
+        tokens = _needed_equipment(text, lo, hi)
+        tokens.update(_TRANSPORT_RE.findall(body))
+        for token in tokens:
+            refs.setdefault(token, (unit, line))
     return refs
 
 
-def _upkeep_terms(text: str) -> Tuple[Set[str], Set[str], int]:
-    """(deployed archetypes, stockpiled archetypes, accumulator line).
+def _counted_units(text: str) -> Iterator[Tuple[str, str, str]]:
+    """Yield (count variable, token the count must name, sub_unit) for one file.
 
-    The accumulator is one `set_variable = { equipment_operative_cost = { ... } }`
-    expression, found by that assignment rather than by position, so moving it
-    does not blind the check.
+    Aircraft are counted by airframe, ships and battalions by sub_unit. Missiles
+    are charged per launch site and support companies through their equipment.
     """
-    m = _ACCUMULATOR_RE.search(text)
+    for unit, lo, hi, _ in _iter_sub_units(text):
+        body = _depth0_text(text, lo, hi)
+        group = _GROUP_RE.search(body)
+        if _named_type_tokens(text, lo, hi, "type") & _SHIP_TYPES:
+            yield "navy_count", unit, unit
+        elif _AIR_MARKER in body:
+            if "category_missile" in _named_type_tokens(text, lo, hi, "categories"):
+                continue
+            for token in sorted(_needed_equipment(text, lo, hi)):
+                yield "airforce_count", token, unit
+        elif _LAND_MARKER in body and group and group.group(1) != "support":
+            yield "land_count", unit, unit
+
+
+def _variable_sum(text: str, variable: str) -> Tuple[str, int]:
+    """(expression body, line) of the statement that sets *variable*, found by
+    that assignment rather than by position, or ("", 0)."""
+    m = re.search(
+        r"\bset_(?:temp_)?variable\s*=\s*\{\s*" + variable + r"\s*=\s*\{", text
+    )
     if not m:
-        return set(), set(), 0
+        return "", 0
     open_idx = m.end() - 1
     close = find_matching_brace(text, open_idx)
-    body = text[open_idx:close] if close != -1 else ""
-    return (
-        set(_DEPLOYED_RE.findall(body)),
-        set(_STOCKPILE_RE.findall(body)),
-        line_of(text, m.start()),
-    )
+    return text[open_idx:close] if close != -1 else "", line_of(text, m.start())
+
+
+def _upkeep_terms(text: str) -> Tuple[Set[str], Set[str], int]:
+    """(deployed archetypes, stockpiled archetypes, accumulator line)."""
+    body, line = _variable_sum(text, _ACCUMULATOR)
+    return set(_DEPLOYED_RE.findall(body)), set(_STOCKPILE_RE.findall(body)), line
 
 
 class Validator(BaseValidator):
@@ -289,15 +359,106 @@ class Validator(BaseValidator):
             category="stale-upkeep-exemption",
         )
 
+    def _load_counted_units(self) -> Dict[str, Dict[str, Tuple[str, str]]]:
+        """count variable -> {token: (sub_unit, mod-relative file)}."""
+        archetypes, parents = self.cached("equipment_archetypes", self._load_archetypes)
+        units: Dict[str, Dict[str, Tuple[str, str]]] = {}
+        for path in self._collect_files([UNIT_GLOB], ignore_staged=True):
+            text = _read(path)
+            if text is None:
+                continue
+            rel = os.path.relpath(path, self.mod_path).replace(os.sep, "/")
+            for variable, token, unit in _counted_units(text):
+                if variable == "airforce_count":
+                    token = self._resolve(token, archetypes, parents)
+                units.setdefault(variable, {}).setdefault(token, (unit, rel))
+        return units
+
+    def validate_unit_counts(self):
+        self._log_section("Checking that every unit is in a personnel count...")
+        money = _read(os.path.join(self.mod_path, MONEY_FILE))
+        if money is None:
+            return  # validate_land_equipment_upkeep reports it
+
+        units = self._load_counted_units()
+        missing_counts: List[Tuple[str, str, int]] = []
+        stale: List[Tuple[str, str, int]] = []
+        for count in _COUNTS:
+            needed = units.get(count.variable, {})
+            body, line = _variable_sum(money, count.variable)
+            if needed and not line:
+                missing_counts.append(
+                    (
+                        f"No '{count.variable}' expression found, so its units "
+                        "cannot be checked",
+                        MONEY_FILE,
+                        0,
+                    )
+                )
+                continue
+
+            counted = set(re.findall(r"\b(\w+@\w+)", body))
+            uncounted: List[Tuple[str, str, int]] = []
+            for token, (unit, rel) in sorted(needed.items()):
+                absent = [
+                    f"{term}@{token}"
+                    for term in count.terms
+                    if f"{term}@{token}" not in counted
+                ]
+                if token in COUNT_EXEMPT:
+                    if len(absent) < len(count.terms):
+                        stale.append(
+                            (
+                                f"'{token}' is on unit_count_exempt in "
+                                "validation_config.json but is now in "
+                                f"{count.variable} — drop the exemption",
+                                MONEY_FILE,
+                                line,
+                            )
+                        )
+                elif absent:
+                    uncounted.append(
+                        (
+                            f"{count.noun} '{token}' is not fully charged: "
+                            f"{count.variable} has no {' or '.join(absent)} "
+                            f"(fielded by '{unit}' in {rel})",
+                            MONEY_FILE,
+                            line,
+                        )
+                    )
+            self._report(
+                uncounted,
+                f"Every {count.noun.lower()} is in {count.variable}",
+                f"{count.noun} types missing from {count.variable}:",
+                severity=count.severity,
+                category=count.category,
+            )
+
+        self._report(
+            missing_counts,
+            "Every personnel count was found",
+            "Personnel counts missing:",
+            severity=Severity.ERROR,
+            category="upkeep-accumulator-missing",
+        )
+        self._report(
+            stale,
+            "Unit count exemption list is current",
+            "Stale unit count exemptions:",
+            severity=Severity.WARNING,
+            category="stale-upkeep-exemption",
+        )
+
     def run_validations(self):
         if self.staged_only and not self._collect_files(_TRIGGER_PATTERNS):
             self.log("  No staged equipment, unit or money-system files")
             return
         self.validate_land_equipment_upkeep()
+        self.validate_unit_counts()
 
 
 if __name__ == "__main__":
     run_validator_main(
         Validator,
-        "Validate land equipment maintenance coverage in Millennium Dawn mod",
+        "Validate military maintenance and personnel cost coverage",
     )
