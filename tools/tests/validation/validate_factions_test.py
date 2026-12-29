@@ -397,7 +397,7 @@ def test_rule_group_check_is_skipped_without_a_rule_groups_file(tmp_path):
 
 
 def test_duplicate_rule_scan_skips_rules_files_named_for_a_collection(tmp_path):
-    # Any rules path containing "groups" is excluded, so a collection file that
+    # A rules file with "groups" in its name is excluded, so a collection file that
     # re-lists an existing rule ID never reads as a duplicate definition.
     root = _faction_dirs(tmp_path)
     _write_text(root / "rules" / "a.txt", "rule_one = { type = joining_rules }\n")
@@ -409,6 +409,20 @@ def test_duplicate_rule_scan_skips_rules_files_named_for_a_collection(tmp_path):
     validator._validate_duplicate_rules()
 
     assert validator._issues == []
+
+
+def test_checkout_folder_named_groups_keeps_the_duplicate_rule_scan(tmp_path):
+    mod = tmp_path / "rule-groups"
+    root = _faction_dirs(mod)
+    for name in ("a.txt", "b.txt"):
+        _write_text(root / "rules" / name, "rule_one = { type = joining_rules }\n")
+    validator = Validator(str(mod), use_colors=False, workers=1)
+
+    validator._validate_duplicate_rules()
+
+    assert [issue.message for issue in validator._issues] == [
+        "Duplicate rule 'rule_one' in b.txt (first in a.txt)"
+    ]
 
 
 def test_script_entry_point_exits_nonzero_under_strict(tmp_path, monkeypatch):
