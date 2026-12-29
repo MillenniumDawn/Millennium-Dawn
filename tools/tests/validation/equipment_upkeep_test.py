@@ -256,7 +256,7 @@ _COUNT_CASES = {
     "battalion missing": (
         _BATTALION,
         _count("land_count", "manpower"),
-        [("warning", "uncounted-battalion", _INFANTRY)],
+        [("error", "uncounted-battalion", _INFANTRY)],
     ),
     "support company": (_SUPPORT, "", []),
     "count renamed": (

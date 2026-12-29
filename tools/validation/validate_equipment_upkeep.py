@@ -59,31 +59,21 @@ class _Count(NamedTuple):
     noun: str
     terms: Tuple[str, ...]
     category: str
-    severity: str
 
 
 _COUNTS = (
-    _Count(
-        "navy_count",
-        "Ship",
-        ("num_ships_with_type",),
-        "uncounted-ship",
-        Severity.ERROR,
-    ),
+    _Count("navy_count", "Ship", ("num_ships_with_type",), "uncounted-ship"),
     _Count(
         "airforce_count",
         "Aircraft",
         ("num_equipment", "num_deployed_planes_with_type"),
         "uncounted-aircraft",
-        Severity.ERROR,
     ),
-    # A warning until the standing backlog of battalions has weights.
     _Count(
         "land_count",
         "Battalion",
         ("num_battalions_with_type",),
         "uncounted-battalion",
-        Severity.WARNING,
     ),
 )
 
@@ -429,7 +419,7 @@ class Validator(BaseValidator):
                 uncounted,
                 f"Every {count.noun.lower()} is in {count.variable}",
                 f"{count.noun} types missing from {count.variable}:",
-                severity=count.severity,
+                severity=Severity.ERROR,
                 category=count.category,
             )
 
