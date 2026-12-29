@@ -61,7 +61,11 @@ _NOT_RUN_BY_DEFAULT = {
     },
     "validate_events": {"validate_event_picture_omissions"},
     "validate_focus_tree": {"validate_focus_icons"},
-    "validate_ideas": {"validate_loc_consolidation", "validate_missing_localisation"},
+    "validate_ideas": {
+        "validate_id_case",
+        "validate_loc_consolidation",
+        "validate_missing_localisation",
+    },
     "validate_variables": {"validate_redundant_focus_flags"},
 }
 
