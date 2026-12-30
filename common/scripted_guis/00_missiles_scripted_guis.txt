@@ -3751,6 +3751,7 @@ scripted_gui = {
 					has_country_flag = unsc_permanent_seat_ga_pending
 					has_country_flag = unsc_permanent_seat_approved_pending_promotion
 					has_country_flag = unsc_permanent_seat_retry_cooldown
+					can_campaign_for_permanent_unsc_seat = yes
 				}
 			}
 			unsc_actions_text_visible = {
@@ -3981,6 +3982,9 @@ scripted_gui = {
 
 		triggers = {
 			unga_yes_text_visible = {
+				has_global_flag = current_ongoing_ga_vote
+			}
+			unga_vote_closes_text_visible = {
 				has_global_flag = current_ongoing_ga_vote
 			}
 			unga_no_text_visible = {
@@ -8073,6 +8077,18 @@ scripted_gui = {
 			name_of_nation_button_visible = {
 				NOT = { is_in_array = { global.p5_sc_members = v } }
 			}
+			unsc_submit_seat_button_visible = {
+				can_campaign_for_permanent_unsc_seat = yes
+			}
+			unsc_submit_seat_button_click_enabled = {
+				unsc_can_submit_permanent_seat_application = yes
+			}
+			name_of_p5_nation_button_click_enabled = {
+				if = {
+					limit = { can_campaign_for_permanent_unsc_seat = yes }
+					unsc_can_lobby_permanent_member = yes
+				}
+			}
 			is_un_sc_vote_yes_button_click_enabled = {
 				NOT = { tag = ROOT }
 				custom_trigger_tooltip = {
@@ -8132,6 +8148,27 @@ scripted_gui = {
 		}
 
 		effects = {
+			# Both clicks recheck their requirements, since the buttons refresh only on the dirty variable.
+			unsc_submit_seat_button_click = {
+				if = {
+					limit = { unsc_can_submit_permanent_seat_application = yes }
+					unsc_submit_permanent_seat_application = yes
+					international_systems_update = yes
+				}
+				else = { effect_tooltip = { unsc_submit_permanent_seat_application = yes } }
+			}
+			name_of_p5_nation_button_click = {
+				if = {
+					limit = { can_campaign_for_permanent_unsc_seat = yes }
+					set_temp_variable = { unsc_lobby_target = v }
+					if = {
+						limit = { unsc_can_lobby_permanent_member = yes }
+						unsc_lobby_permanent_member = yes
+						international_systems_update = yes
+					}
+					else = { effect_tooltip = { unsc_lobby_permanent_member = yes } }
+				}
+			}
 			un_sc_show_pending_votes_button_click = {
 				if = {
 					limit = {
@@ -8472,37 +8509,25 @@ scripted_gui = {
 					tooltip = un_voting_has_not_been_swayed
 					NOT = { has_country_flag = has_had_current_un_ga_vote_swayed }
 				}
+				un_ga_can_start_sway = yes
 				influence_higher_15 = yes
 			}
 		}
 
 		effects = {
 			is_un_ga_vote_yes_button_click = {
-				set_temp_variable = { percent_change = -10 }
-				ROOT = {
-					set_variable = { sway_target = PREV }
-					set_variable = { current_vote_sway = 2 }
-					country_event = UN.200
-				}
-				change_influence_percentage = yes
+				set_temp_variable = { un_ga_sway_influence_change = -10 }
+				set_temp_variable = { un_ga_sway_new_direction = 2 }
+				un_ga_begin_sway = yes
 
 				custom_effect_tooltip = un_sc_sway_vote_no_tt
-
-				international_systems_update = yes
 			}
 			is_un_ga_vote_yes_button_right_click = {
-				set_temp_variable = { percent_change = -5 }
-				ROOT = {
-					set_variable = { sway_target = PREV }
-					set_variable = { current_vote_sway = 3 }
-					country_event = UN.200
-				}
-
-				change_influence_percentage = yes
+				set_temp_variable = { un_ga_sway_influence_change = -5 }
+				set_temp_variable = { un_ga_sway_new_direction = 3 }
+				un_ga_begin_sway = yes
 
 				custom_effect_tooltip = un_sc_sway_vote_abstain_tt
-
-				international_systems_update = yes
 			}
 		}
 
@@ -8542,37 +8567,25 @@ scripted_gui = {
 					tooltip = un_voting_has_not_been_swayed
 					NOT = { has_country_flag = has_had_current_un_ga_vote_swayed }
 				}
+				un_ga_can_start_sway = yes
 				influence_higher_15 = yes
 			}
 		}
 
 		effects = {
 			is_un_ga_vote_no_button_click = {
-				set_temp_variable = { percent_change = -10 }
-				ROOT = {
-					set_variable = { sway_target = PREV }
-					set_variable = { current_vote_sway = 1 }
-					country_event = UN.200
-				}
-				change_influence_percentage = yes
+				set_temp_variable = { un_ga_sway_influence_change = -10 }
+				set_temp_variable = { un_ga_sway_new_direction = 1 }
+				un_ga_begin_sway = yes
 
 				custom_effect_tooltip = un_sc_sway_vote_yes_tt
-
-				international_systems_update = yes
 			}
 			is_un_ga_vote_no_button_right_click = {
-				set_temp_variable = { percent_change = -5 }
-				ROOT = {
-					set_variable = { sway_target = PREV }
-					set_variable = { current_vote_sway = 3 }
-					country_event = UN.200
-				}
-
-				change_influence_percentage = yes
+				set_temp_variable = { un_ga_sway_influence_change = -5 }
+				set_temp_variable = { un_ga_sway_new_direction = 3 }
+				un_ga_begin_sway = yes
 
 				custom_effect_tooltip = un_sc_sway_vote_abstain_tt
-
-				international_systems_update = yes
 			}
 		}
 
@@ -8616,37 +8629,25 @@ scripted_gui = {
 					tooltip = un_voting_has_not_been_swayed
 					NOT = { has_country_flag = has_had_current_un_ga_vote_swayed }
 				}
+				un_ga_can_start_sway = yes
 				influence_higher_15 = yes
 			}
 		}
 
 		effects = {
 			is_un_ga_vote_abstain_button_click = {
-				set_temp_variable = { percent_change = -10 }
-				ROOT = {
-					set_variable = { sway_target = PREV }
-					set_variable = { current_vote_sway = 1 }
-					country_event = UN.200
-				}
-				change_influence_percentage = yes
+				set_temp_variable = { un_ga_sway_influence_change = -10 }
+				set_temp_variable = { un_ga_sway_new_direction = 1 }
+				un_ga_begin_sway = yes
 
 				custom_effect_tooltip = un_sc_sway_vote_yes_tt
-
-				international_systems_update = yes
 			}
 			is_un_ga_vote_abstain_button_right_click = {
-				set_temp_variable = { percent_change = -10 }
-				ROOT = {
-					set_variable = { sway_target = PREV }
-					set_variable = { current_vote_sway = 2 }
-					country_event = UN.200
-				}
-
-				change_influence_percentage = yes
+				set_temp_variable = { un_ga_sway_influence_change = -10 }
+				set_temp_variable = { un_ga_sway_new_direction = 2 }
+				un_ga_begin_sway = yes
 
 				custom_effect_tooltip = un_sc_sway_vote_no_tt
-
-				international_systems_update = yes
 			}
 		}
 
