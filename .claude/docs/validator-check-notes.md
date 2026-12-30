@@ -1438,11 +1438,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 - `validate_standardization.py` is manual. It runs the standardizers in memory and
   reports rewrite drift as warnings at the first changed line, with file totals.
-  Pass `--all --kind focus --no-color` for all focus files. Failed standardizers,
-  unstable rewrites, and unexpected focus-content changes are errors. The content
-  check allows documented formatter normalizations and does not inspect properties
-  outside focus blocks or prove gameplay correctness. `--strict` fails on errors,
-  not the existing drift backlog.
+  Pass `--all --kind focus --no-color` for all focus files or `--kind decision` for
+  decisions and categories. Failed standardizers, unstable rewrites, and unsafe
+  focus or decision content changes are errors. The focus check allows documented
+  normalizations inside focus blocks. The decision check compares script tokens
+  and comments in order across the whole file. `--strict` fails on errors.
 - `validate_unused_textures.py` is a manual-stage hook. CI cannot run it.
   A reference with a directory must match a file by full path. A bare filename, as
   entity `.gfx` files and meshes write, matches any file of that name under `gfx/`.
