@@ -381,9 +381,7 @@ civilian_microchip_consumption = {
 		}
 	}
 
-	#Check if at war. If at war, the military gets priority for the microchip demand
-	#If not at war, civs get priority
-	set_temp_variable = { base_stab_adjust = 0 }
+	# Military demand takes priority at war. Civilians take priority in peacetime.
 	if = {
 		limit = { has_war = yes }
 		set_temp_variable = {
@@ -395,51 +393,19 @@ civilian_microchip_consumption = {
 
 		if = {
 			limit = { check_variable = { total_microchips < 1 } }
-			#Nothing left for civilians, since there is military deficit and we at war, yo
-			set_temp_variable = {
-				base_chip_consumption = {
-					value = base_chip_consumption
-					multiply = -1
-				}
-			}
-			set_temp_variable = { base_stab_adjust = base_chip_consumption }
+			set_temp_variable = { base_stab_adjust = { value = base_chip_consumption multiply = -1 } }
 			set_temp_variable = { base_chip_consumption = 0 }
-		} else = {
-			set_temp_variable = {
-				total_chip_buffer = {
-					value = total_microchips
-					subtract = base_chip_consumption
-				}
-			}
-
+		}
+		else = {
+			set_temp_variable = { base_stab_adjust = { value = total_microchips subtract = base_chip_consumption } }
 			if = {
-				#total chip buffer here is how many in the hole we are
-				#this number now becomes the instability modifier, and add tos base_chip_consumption to remove the deficits
-				limit = { check_variable = { total_chip_buffer < 0 } }
-				#we have a deficit of chips after civ consumption, run the math
-				set_temp_variable = { base_stab_adjust = total_chip_buffer }
-				set_temp_variable = {
-					base_chip_consumption = {
-						value = base_chip_consumption
-						add = total_chip_buffer
-					}
-				}
-
-			} else = {
-				#we have enough chips!
-				set_temp_variable = { base_stab_adjust = total_chip_buffer }
+				limit = { check_variable = { base_stab_adjust < 0 } }
+				add_to_temp_variable = { base_chip_consumption = base_stab_adjust }
 			}
 		}
-	} else = {
-		#Civis get their chips first here, so we will allow a deficit during peacetime for mil production
-		#This can still lead to instability, if civ demand is not met, but if it is met, hey, we're happy!
-		set_temp_variable = {
-			total_microchips = {
-				value = total_microchips
-				subtract = base_chip_consumption
-			}
-		}
-		set_temp_variable = { base_stab_adjust = total_microchips }
+	}
+	else = {
+		set_temp_variable = { base_stab_adjust = { value = total_microchips subtract = base_chip_consumption } }
 	}
 
 	set_temp_variable = {
