@@ -14,14 +14,7 @@ country_event = {
 	hidden = yes
 
 	immediate = {
-		random_scope_in_array = {
-			array = global.security_council_members
-			# Dead members cannot finish the mission, and the vote subject is recused.
-			limit = { is_eligible_current_sc_voter = yes }
-			set_global_flag = current_ongoing_sc_vote
-			set_country_flag = has_sc_mission
-			activate_mission = UN_SC_voting_mission
-		}
+		un_open_sc_vote = yes
 		for_each_loop = {
 			array = global.security_council_members
 			value = v
@@ -34,17 +27,22 @@ country_event = {
 					} else = {
 						process_auto_sc_vote = yes
 					}
-					if = {
-						limit = {
-							NOT = { has_country_flag = has_sc_mission }
-						}
-						activate_mission = UN_SC_voting_mission_result_timer
-					}
 				}
 			}
 		}
 	}
 }
+
+# Fired on the vote subject by un_close_expired_votes
+country_event = {
+	id = UNSC.101
+	is_triggered_only = yes
+	hidden = yes
+	trigger = { has_global_flag = current_ongoing_sc_vote }
+
+	immediate = { security_council_vote_finished = yes }
+}
+
 #event for SC votes
 country_event = {
 	id = UNSC.1
@@ -107,11 +105,11 @@ country_event = {
 	picture = GFX_UN_gen_assembly
 	is_triggered_only = yes
 
-	timeout_days = 4
+	timeout_days = 13
 	#Abstain
 	option = {
 		name = UNSC.1.c
-		# Answered after an early mission completion: the tally is already resolved and cleared
+		# Answered after the vote ended: the tally is already resolved and cleared
 		if = {
 			limit = { has_global_flag = current_ongoing_sc_vote }
 			add_to_array = { global.security_council_vote_abstain = THIS }
@@ -449,14 +447,7 @@ country_event = {
 	hidden = yes
 
 	immediate = {
-		random_scope_in_array = {
-			array = global.UN_general_assembly
-			# A dead holder never completes the mission, so the ongoing flag leaks and voting stalls forever.
-			limit = { exists = yes }
-			set_global_flag = current_ongoing_ga_vote
-			set_country_flag = has_ga_mission
-			activate_mission = UN_GA_voting_mission
-		}
+		un_open_ga_vote = yes
 		for_each_loop = {
 			array = global.UN_general_assembly
 			value = v
@@ -467,16 +458,21 @@ country_event = {
 				} else = {
 					process_auto_ga_vote = yes
 				}
-				if = {
-					limit = {
-						NOT = { has_country_flag = has_ga_mission }
-					}
-					activate_mission = UN_GA_voting_mission_result_timer
-				}
 			}
 		}
 	}
 }
+
+# Fired on the vote subject by un_close_expired_votes
+country_event = {
+	id = UN.101
+	is_triggered_only = yes
+	hidden = yes
+	trigger = { has_global_flag = current_ongoing_ga_vote }
+
+	immediate = { general_assembly_vote_finished = yes }
+}
+
 #events for GA votes
 country_event = {
 	id = UN.6
@@ -619,7 +615,7 @@ country_event = {
 	picture = GFX_UN_gen_assembly
 	is_triggered_only = yes
 
-	timeout_days = 4
+	timeout_days = 13
 	#Abstain
 	option = {
 		name = UN.6.c
@@ -2031,39 +2027,45 @@ country_event = {
 	option = {
 		name = UN.200.a
 		log = "[GetDateText]: [This.GetTag]: UN.200.a"
-		var:sway_target = {
-			country_event = UN.201
-			set_variable = { current_sway_direction = ROOT.current_vote_sway }
+		if = {
+			limit = { un_ga_sway_draft_is_current = yes }
+			var:un_ga_sway_draft_target = {
+				un_ga_store_sway_offer = yes
+				country_event = UN.201
+			}
 		}
 		custom_effect_tooltip = un_change_vote_too_offer_1
-		clear_variable = sway_target
-		clear_variable = current_vote_sway
+		un_ga_clear_sway_draft = yes
 		ai_chance = { base = 0 }
 	}
 
 	option = {
 		name = UN.200.b
 		log = "[GetDateText]: [This.GetTag]: UN.200.b"
-		var:sway_target = {
-			country_event = UN.202
-			set_variable = { current_sway_direction = ROOT.current_vote_sway }
+		if = {
+			limit = { un_ga_sway_draft_is_current = yes }
+			var:un_ga_sway_draft_target = {
+				un_ga_store_sway_offer = yes
+				country_event = UN.202
+			}
 		}
-		custom_effect_tooltip = un_change_vote_too_offer_2
-		clear_variable = sway_target
-		clear_variable = current_vote_sway
+		custom_effect_tooltip = un_ga_sway_financial_offer_tt
+		un_ga_clear_sway_draft = yes
 		ai_chance = { base = 0 }
 	}
 
 	option = {
 		name = UN.200.c
 		log = "[GetDateText]: [This.GetTag]: UN.200.c"
-		var:sway_target = {
-			country_event = UN.203
-			set_variable = { current_sway_direction = ROOT.current_vote_sway }
+		if = {
+			limit = { un_ga_sway_draft_is_current = yes }
+			var:un_ga_sway_draft_target = {
+				un_ga_store_sway_offer = yes
+				country_event = UN.203
+			}
 		}
-		custom_effect_tooltip = un_change_vote_too_offer_3
-		clear_variable = sway_target
-		clear_variable = current_vote_sway
+		custom_effect_tooltip = un_ga_sway_access_offer_tt
+		un_ga_clear_sway_draft = yes
 		ai_chance = { base = 0 }
 	}
 
@@ -2072,16 +2074,18 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: UN.200.e"
 		trigger = { NOT = { has_idea = un_vote_sway_cost } }
 		custom_effect_tooltip = un_change_vote_too_offer_4
-		var:sway_target = {
-			country_event = UN.204
-			set_variable = { current_sway_direction = ROOT.current_vote_sway }
-			custom_effect_tooltip = nation_will_receive_tt
-			effect_tooltip = { add_ideas = un_vote_sway_assistance }
+		if = {
+			limit = { un_ga_sway_draft_is_current = yes }
+			var:un_ga_sway_draft_target = {
+				un_ga_store_sway_offer = yes
+				country_event = UN.204
+				custom_effect_tooltip = un_ga_sway_offer_recipient_tt
+				effect_tooltip = { add_ideas = un_vote_sway_assistance }
+			}
 		}
-		custom_effect_tooltip = nation_will_receive_tt
+		custom_effect_tooltip = un_ga_sway_offer_recipient_tt
 		effect_tooltip = { add_ideas = un_vote_sway_cost }
-		clear_variable = sway_target
-		clear_variable = current_vote_sway
+		un_ga_clear_sway_draft = yes
 		ai_chance = { base = 1000 }
 	}
 }
@@ -2097,24 +2101,27 @@ country_event = {
 	option = {
 		name = UN.201.b
 		log = "[GetDateText]: [This.GetTag]: UN.201.b"
-		clear_variable = current_sway_direction
-		FROM = {
-			add_opinion_modifier = {
-				target = PREV
-				modifier = rejected_our_vote_request
+		if = {
+			limit = { un_ga_sway_offer_is_current = yes }
+			FROM = {
+				add_opinion_modifier = {
+					target = PREV
+					modifier = rejected_our_vote_request
+				}
+			}
+			if = {
+				limit = { sender_influence_higher_50 = yes }
+				add_political_power = -250
 			}
 		}
-		if = {
-			limit = { sender_influence_higher_50 = yes }
-			add_political_power = -250
-		}
+		un_ga_clear_sway_offer = yes
 		ai_chance = {
 			base = 0
 			modifier = {
 				add = 5
 				OR = {
-					check_variable = { current_sway_direction = 1 }
-					check_variable = { current_sway_direction = 2 }
+					check_variable = { un_ga_sway_offer_direction@FROM = 1 }
+					check_variable = { un_ga_sway_offer_direction@FROM = 2 }
 				}
 			}
 			modifier = {
@@ -2147,48 +2154,49 @@ country_event = {
 	option = {
 		name = UN.201.a
 		log = "[GetDateText]: [This.GetTag]: UN.201.a"
-		un_sway_direction_effect = yes
 		if = {
-			limit = {
-				has_dlc = "By Blood Alone"
-				is_embargoed_by = FROM
-			}
-			FROM = {
-				diplomatic_relation = {
-					country = PREV
-					relation = embargo
-					active = no
+			limit = { un_ga_sway_offer_is_current = yes }
+			un_sway_direction_effect = yes
+			if = {
+				limit = {
+					has_dlc = "By Blood Alone"
+					is_embargoed_by = FROM
+				}
+				FROM = {
+					diplomatic_relation = {
+						country = PREV
+						relation = embargo
+						active = no
+					}
 				}
 			}
-		}
-		if = {
-			limit = {
-				NOT = { is_in_array = { trade_agreement_partners = FROM } }
-			}
-			FROM = {
+			if = {
+				limit = {
+					NOT = { is_in_array = { trade_agreement_partners = FROM } }
+				}
+				FROM = {
+					set_temp_variable = { percent_change = 1 }
+					set_temp_variable = { tag_index = PREV.id }
+					change_influence_percentage = yes
+				}
 				set_temp_variable = { percent_change = 1 }
-				set_temp_variable = { tag_index = PREV.id }
+				set_temp_variable = { tag_index = FROM.id }
+				set_temp_variable = { influence_target = THIS.id }
 				change_influence_percentage = yes
+				set_temp_variable = { receiver_nation = FROM.id }
+				set_temp_variable = { sender_nation = THIS.id }
+				set_improved_trade_agreement = yes
 			}
-			set_temp_variable = { percent_change = 1 }
-			set_temp_variable = { tag_index = FROM.id }
-			set_temp_variable = { influence_target = THIS.id }
-			change_influence_percentage = yes
-			set_temp_variable = { receiver_nation = FROM.id }
 			set_temp_variable = { sender_nation = THIS.id }
-			set_improved_trade_agreement = yes
+			set_temp_variable = { receiver_nation = FROM.id }
+			set_mutual_investment_treaty = yes
 		}
-		set_temp_variable = { sender_nation = THIS.id }
-		set_temp_variable = { receiver_nation = FROM.id }
-		set_mutual_investment_treaty = yes
-		clear_variable = current_sway_direction
-		international_systems_update = yes
-		#Apply the agreed upon deal here
+		un_ga_clear_sway_offer = yes
 		ai_chance = {
 			base = 0
 			modifier = {
 				add = 5
-				check_variable = { current_sway_direction = 3 }
+				check_variable = { un_ga_sway_offer_direction@FROM = 3 }
 			}
 			modifier = {
 				add = 15
@@ -2227,24 +2235,27 @@ country_event = {
 	option = {
 		name = UN.202.b
 		log = "[GetDateText]: [This.GetTag]: UN.202.b"
-		clear_variable = current_sway_direction
-		FROM = {
-			add_opinion_modifier = {
-				target = PREV
-				modifier = rejected_our_vote_request
+		if = {
+			limit = { un_ga_sway_offer_is_current = yes }
+			FROM = {
+				add_opinion_modifier = {
+					target = PREV
+					modifier = rejected_our_vote_request
+				}
+			}
+			if = {
+				limit = { sender_influence_higher_50 = yes }
+				add_political_power = -250
 			}
 		}
-		if = {
-			limit = { sender_influence_higher_50 = yes }
-			add_political_power = -250
-		}
+		un_ga_clear_sway_offer = yes
 		ai_chance = {
 			base = 0
 			modifier = {
 				add = 5
 				OR = {
-					check_variable = { current_sway_direction = 1 }
-					check_variable = { current_sway_direction = 2 }
+					check_variable = { un_ga_sway_offer_direction@FROM = 1 }
+					check_variable = { un_ga_sway_offer_direction@FROM = 2 }
 				}
 			}
 			modifier = {
@@ -2269,21 +2280,22 @@ country_event = {
 	option = {
 		name = UN.202.a
 		log = "[GetDateText]: [This.GetTag]: UN.202.a"
-		un_sway_direction_effect = yes
-		set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.0025 } }
-		modify_treasury_effect = yes
-		multiply_temp_variable = { treasury_change = -1 }
-		FROM = {
+		if = {
+			limit = { un_ga_sway_offer_is_current = yes }
+			un_sway_direction_effect = yes
+			set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.0025 } }
 			modify_treasury_effect = yes
+			multiply_temp_variable = { treasury_change = -1 }
+			FROM = {
+				modify_treasury_effect = yes
+			}
 		}
-		clear_variable = current_sway_direction
-		international_systems_update = yes
-		#Apply the agreed upon deal here
+		un_ga_clear_sway_offer = yes
 		ai_chance = {
 			base = 0
 			modifier = {
 				add = 5
-				check_variable = { current_sway_direction = 3 }
+				check_variable = { un_ga_sway_offer_direction@FROM = 3 }
 			}
 			modifier = {
 				add = 15
@@ -2314,24 +2326,27 @@ country_event = {
 	option = {
 		name = UN.203.b
 		log = "[GetDateText]: [This.GetTag]: UN.203.b"
-		clear_variable = current_sway_direction
-		FROM = {
-			add_opinion_modifier = {
-				target = PREV
-				modifier = rejected_our_vote_request
+		if = {
+			limit = { un_ga_sway_offer_is_current = yes }
+			FROM = {
+				add_opinion_modifier = {
+					target = PREV
+					modifier = rejected_our_vote_request
+				}
+			}
+			if = {
+				limit = { sender_influence_higher_50 = yes }
+				add_political_power = -250
 			}
 		}
-		if = {
-			limit = { sender_influence_higher_50 = yes }
-			add_political_power = -250
-		}
+		un_ga_clear_sway_offer = yes
 		ai_chance = {
 			base = 0
 			modifier = {
 				add = 5
 				OR = {
-					check_variable = { current_sway_direction = 1 }
-					check_variable = { current_sway_direction = 2 }
+					check_variable = { un_ga_sway_offer_direction@FROM = 1 }
+					check_variable = { un_ga_sway_offer_direction@FROM = 2 }
 				}
 			}
 			modifier = {
@@ -2375,36 +2390,37 @@ country_event = {
 	option = {
 		name = UN.203.a
 		log = "[GetDateText]: [This.GetTag]: UN.203.a"
-		un_sway_direction_effect = yes
-		clear_variable = current_sway_direction
-		international_systems_update = yes
 		if = {
-			limit = {
-				NOT = {
-					OR = {
-						has_military_access_to = FROM
-						is_in_faction_with = FROM
+			limit = { un_ga_sway_offer_is_current = yes }
+			un_sway_direction_effect = yes
+			if = {
+				limit = {
+					NOT = {
+						OR = {
+							has_military_access_to = FROM
+							is_in_faction_with = FROM
+						}
 					}
+				}
+				FROM = {
+					give_military_access = PREV
 				}
 			}
 			FROM = {
-				give_military_access = PREV
+				diplomatic_relation = {
+					country = PREV
+					relation = OFFER_AIR_BASE_ACCESS
+					active = yes
+				}
 			}
+			full_satellite_system_access = yes
 		}
-		FROM = {
-			diplomatic_relation = {
-				country = PREV
-				relation = OFFER_AIR_BASE_ACCESS
-				active = yes
-			}
-		}
-		full_satellite_system_access = yes
-		#Apply the agreed upon deal here
+		un_ga_clear_sway_offer = yes
 		ai_chance = {
 			base = 0
 			modifier = {
 				add = 5
-				check_variable = { current_sway_direction = 3 }
+				check_variable = { un_ga_sway_offer_direction@FROM = 3 }
 			}
 			modifier = {
 				add = 5
@@ -2456,24 +2472,27 @@ country_event = {
 	option = {
 		name = UN.204.b
 		log = "[GetDateText]: [This.GetTag]: UN.204.b"
-		clear_variable = current_sway_direction
-		FROM = {
-			add_opinion_modifier = {
-				target = PREV
-				modifier = rejected_our_vote_request
+		if = {
+			limit = { un_ga_sway_offer_is_current = yes }
+			FROM = {
+				add_opinion_modifier = {
+					target = PREV
+					modifier = rejected_our_vote_request
+				}
+			}
+			if = {
+				limit = { sender_influence_higher_50 = yes }
+				add_political_power = -250
 			}
 		}
-		if = {
-			limit = { sender_influence_higher_50 = yes }
-			add_political_power = -250
-		}
+		un_ga_clear_sway_offer = yes
 		ai_chance = {
 			base = 0
 			modifier = {
 				add = 5
 				OR = {
-					check_variable = { current_sway_direction = 1 }
-					check_variable = { current_sway_direction = 2 }
+					check_variable = { un_ga_sway_offer_direction@FROM = 1 }
+					check_variable = { un_ga_sway_offer_direction@FROM = 2 }
 				}
 			}
 			modifier = {
@@ -2498,35 +2517,36 @@ country_event = {
 	option = {
 		name = UN.204.a
 		log = "[GetDateText]: [This.GetTag]: UN.204.a"
-		un_sway_direction_effect = yes
-		clear_variable = current_sway_direction
-		add_timed_idea = {
-			idea = un_vote_sway_assistance
-			days = 365
-		}
-		FROM = {
-			if = {
-				limit = {
-					has_idea = un_vote_sway_cost
-				}
-				modify_timed_idea = {
-					idea = un_vote_sway_cost
-					days = 365
-				}
-			} else = {
-				add_timed_idea = {
-					idea = un_vote_sway_cost
-					days = 365
+		if = {
+			limit = { un_ga_sway_offer_is_current = yes }
+			un_sway_direction_effect = yes
+			add_timed_idea = {
+				idea = un_vote_sway_assistance
+				days = 365
+			}
+			FROM = {
+				if = {
+					limit = {
+						has_idea = un_vote_sway_cost
+					}
+					modify_timed_idea = {
+						idea = un_vote_sway_cost
+						days = 365
+					}
+				} else = {
+					add_timed_idea = {
+						idea = un_vote_sway_cost
+						days = 365
+					}
 				}
 			}
 		}
-		international_systems_update = yes
-		#Apply the agreed upon deal here
+		un_ga_clear_sway_offer = yes
 		ai_chance = {
 			base = 0
 			modifier = {
 				add = 5
-				check_variable = { current_sway_direction = 3 }
+				check_variable = { un_ga_sway_offer_direction@FROM = 3 }
 			}
 			modifier = {
 				add = 10
