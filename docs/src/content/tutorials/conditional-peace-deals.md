@@ -110,19 +110,19 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 
 ### Factors that increase acceptance (AI more likely to accept)
 
-| Factor                            | Max Effect  | Notes                                             |
-| --------------------------------- | ----------- | ------------------------------------------------- |
-| High interest rate / debt default | Up to +25   | Economic pressure makes peace attractive          |
-| Low war support                   | Up to +100  | At 0% war support, +100; at 50%, 0; at 100%, -100 |
-| Weaker than sender                | Up to +1000 | Based on enemies_strength_ratio                   |
-| Close to surrender                | Up to +100  | At 50% surrender, +50; at 100%, +100              |
-| Desperation to end war            | Up to +50   | +25 above 50% surrender, +50 above 75%            |
-| Sender has more victory points    | Up to +150  | Clamped to ±150                                   |
-| Long war duration                 | Up to +120  | 2 points per month, capped at 120                 |
-| Concessions offered               | Up to +50   | 5 points per VP of concessions                    |
-| Non-power ranking                 | +15         | Minor nations more willing to accept              |
-| Ceasefire (stalemate)             | +40         | When war > 18 months and surrender < 40%          |
-| Low difficulty setting            | +15         | Civilian/Recruit difficulty                       |
+| Factor                            | Max Effect | Notes                                             |
+| --------------------------------- | ---------- | ------------------------------------------------- |
+| High interest rate / debt default | Up to +25  | Economic pressure makes peace attractive          |
+| Low war support                   | Up to +100 | At 0% war support, +100; at 50%, 0; at 100%, -100 |
+| Weaker than sender                | Up to +200 | Based on enemies_strength_ratio                   |
+| Close to surrender                | Up to +100 | At 50% surrender, +50; at 100%, +100              |
+| Desperation to end war            | Up to +50  | +25 above 50% surrender, +50 above 75%            |
+| Sender has more victory points    | Up to +150 | Clamped to ±150                                   |
+| Long war duration                 | Up to +120 | 2 points per month, capped at 120                 |
+| Concessions offered               | Up to +50  | 5 points per VP of concessions                    |
+| Non-power ranking                 | +15        | Minor nations more willing to accept              |
+| Ceasefire (stalemate)             | +40        | When war > 18 months and surrender < 40%          |
+| Low difficulty setting            | +15        | Civilian/Recruit difficulty                       |
 
 ### Factors that decrease acceptance (AI less likely to accept)
 
@@ -134,7 +134,9 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 | Great power ranking                  | -45        |                                                                              |
 | Large power ranking                  | -30        |                                                                              |
 | NATO/CSTO membership                 | -25        | Faction backing provides confidence                                          |
+| Refused you in the last 30 days      | -25        | Any diplomatic offer counts, not only peace deals                            |
 | Full puppet demanded                 | -200       | +100 if already a subject                                                    |
+| Full annexation demanded             | -200       | Applies when you demand every state the enemy controls                       |
 | Regime change demanded               | -80        | +30 if ruling party is weak (<40%)                                           |
 | Forced neutrality demanded           | -60        | -20 base, -40 more if in a faction                                           |
 | Military basing demanded             | -25        |                                                                              |
