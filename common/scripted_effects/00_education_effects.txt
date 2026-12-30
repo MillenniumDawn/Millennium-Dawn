@@ -115,15 +115,10 @@ EDU_update_education_idea_DYNMOD = {
 	# scaled into each education modifier.
 	set_temp_variable = { base_modifier = { value = literacy_rate  multiply = 100  add = -95 } }
 	set_variable = { literacy_research = { value = base_modifier  multiply = 0.005 } }
-	set_variable = { literacy_education_cost = { value = base_modifier  multiply = -0.01 } }
-	set_variable = { literacy_productivity_gain = { value = base_modifier  multiply = 0.02 } }
-	set_variable = { literacy_educated_workers = { value = base_modifier  multiply = 0.005 } }
-	set_variable = { literacy_uneducated_workers = { value = base_modifier  multiply = -0.005 } }
-	# Cap the positive-direction modifiers so high literacy can't break the system.
-	clamp_variable = { var = literacy_education_cost max = 1 }
-	clamp_variable = { var = literacy_productivity_gain max = 1 }
-	clamp_variable = { var = literacy_educated_workers max = 1 }
-	clamp_variable = { var = literacy_uneducated_workers max = 1 }
+	set_variable = { literacy_education_cost = { value = base_modifier multiply = -0.01 min = 1 } }
+	set_variable = { literacy_productivity_gain = { value = base_modifier multiply = 0.02 min = 1 } }
+	set_variable = { literacy_educated_workers = { value = base_modifier multiply = 0.005 min = 1 } }
+	set_variable = { literacy_uneducated_workers = { value = base_modifier multiply = -0.005 min = 1 } }
 }
 
 EDU_check_education_spending = {
@@ -142,12 +137,7 @@ EDU_check_education_spending = {
 
 update_literacy_rate_event = {
 	custom_effect_tooltip = literacy_rate_change_event_TT
-	add_to_variable = { literacy_rate = literacy_change_stored }
-	clamp_variable = {
-		var = literacy_rate
-		min = 0.01
-		max = 1
-	}
+	set_variable = { literacy_rate = { value = literacy_rate add = literacy_change_stored clamp = { min = 0.01 max = 1 } } }
 	set_variable = { literacy_change_stored = 0 }
 	EDU_update_education_idea_DYNMOD = yes
 	if = {
