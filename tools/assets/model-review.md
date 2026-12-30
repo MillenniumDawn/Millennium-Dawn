@@ -78,11 +78,14 @@ normal, tangent and handedness. Metadata and collision data must remain byte
 identical. Incomplete or unknown vertex layouts, unused vertices and rigs stop
 this check. Existing integrity and weight checks still apply.
 
-A weld that adjusts shading vectors also needs separate review. Expand
-indices within each draw and verify ordered positions, tiled UVs, handedness,
-bounds and component faces. Measure worst-case normal, tangent and mapped
-normal changes against agreed limits. Reject further cuts that lose face
-correspondence for negligible savings.
+Review a static weld with angular tolerances separately. Compare each merged
+corner directly to the retained vertex within its draw. Chaining nearby
+matches can exceed the tolerance. Require exact positions, all UV sets and
+tangent handedness. Bound normal and tangent angles independently. Expand
+the final indices and repeat these checks in triangle order. Verify bounds,
+component faces and all non-vertex metadata separately. Measure worst-case
+mapped normal drift against agreed limits. Reject further cuts that lose
+face correspondence for negligible savings.
 
 A planar cut needs separate evidence. Compare oriented boundaries per plane and
 draw, then review coverage, depth, material ownership and mapped normals at low
@@ -177,11 +180,22 @@ return nonzero. A failed diagnostic or malformed input does not constitute a pas
   order. Check transparency ordering separately. Only matched native profiling
   can establish frame time.
 
-When dropping a top mip, verify the retained blocks against the corresponding
-source levels. Perfect matches still allow detail loss at maximum zoom.
-Compare close crops and edge contrast across filtering and mip bias settings.
-Hold visible softening for native review. In [#8080](https://github.com/MillenniumDawn/Millennium-Dawn/pull/8080)
-a second level drop failed the close-view comparison.
+### Review a top mip removal
+
+Record each revision's DDS dimensions, top-level linear size and mip count.
+For BC textures, halve each dimension with integer division down to one,
+then round up to whole 4 × 4 blocks for storage. For example, 2,048 × 1,747
+becomes 1,024 × 873. Compare every retained compressed block byte for byte
+with its corresponding source level, including the partial edge blocks.
+
+Use matched cameras and compute texture footprints from UV derivatives at
+each revision's own resolution. Sample both chains with trilinear filtering.
+Check coverage, visible surface ownership, depth, close crops and edge
+contrast at map scale and maximum zoom. Stress a negative mip bias too.
+In [#8080](https://github.com/MillenniumDawn/Millennium-Dawn/pull/8080)
+it exposed stronger softening even with identical retained blocks. A second
+level drop failed the close-view comparison. Require in-game acceptance at
+maximum zoom before merging.
 
 ## Inspect fine detail and layer order
 
