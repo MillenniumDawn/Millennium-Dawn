@@ -458,6 +458,7 @@ _VARIANT_SOURCES = (
     "history/countries/TST - Test.txt",
     "common/scripted_effects/05_test.txt",
     "common/special_projects/05_test.txt",
+    "common/military_industrial_organization/organizations/05_test.txt",
 )
 _NOT_ALLOWED = "EQUIPMENT VARIANT: module category not allowed in slot"
 
