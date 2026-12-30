@@ -5,6 +5,71 @@ Install the optional `mesh` group for the ray-based pose and optimization paths.
 batch renderer needs Blender on PATH or an executable in `MD_BLENDER`. The examples
 use Bash. Keep reports and intermediate assets outside the game tree.
 
+## Find sharing candidates and measure savings
+
+Run `sharing` on selected files or folders under `gfx/`. Use forward slashes
+relative to the checkout root. These commands print JSON to stdout and never
+write, rank, redirect or delete game files.
+
+```bash
+tool=tools/assets/optimise_models.py
+python "$tool" sharing gfx/models/buildings/landmarks/Fuji.mesh gfx/models/buildings/landmarks/milad.mesh
+python "$tool" sharing --root before --pair gfx/outfits/silk.dds gfx/fabric/blue.dds
+python "$tool" sharing --root before --after after \
+  --pair gfx/outfits/silk.dds gfx/fabric/blue.dds \
+  --pair gfx/outfits/trim.dds gfx/fabric/blue.dds
+```
+
+1. Inventory first. Compare whole DDS files including headers and stored mips.
+   Meshes must round-trip byte for byte. The match digest ignores only the
+   diffuse DDS name on rendered materials. Compare the original hashes and
+   per-draw names. Any other difference, including a joint transform, skin
+   weight, shape name, shader, collision material or UV, rules out a twin.
+   Similar sizes and matching triangle counts prove nothing.
+2. Choose each proposed removal and retained target explicitly. A source can
+   occur once and cannot be a target. Inspect both sides of every pair.
+   The manifest lists assignment owners and lines in UTF-8 `.gfx`, `.asset`,
+   `.gui` and `.txt` files under `gfx/` and `interface/`, plus embedded
+   diffuse, normal and specular slots in meshes for DDS pairs. These are direct
+   references. Search for indirect, bare-list, generated, vanilla and external
+   consumers separately. Check overrides, clones and attachments with
+   `bindings` for each affected entity in each tree.
+3. Compare two complete, otherwise identical checkouts. Without `--after`,
+   gross is only the source bytes potentially removable. With it, net is
+   the total size decrease across **all files** under `gfx/` and `interface/`,
+   counting retained targets once and charging configuration and rewritten
+   consumer growth. Positive deltas in `size_changes` cost bytes. Inspect
+   unrelated edits and same-size changes in the diff. Record the revisions,
+   gross, configuration delta and net. Keep reports outside both trees.
+   Checkout savings do not predict download size, VRAM or frame time.
+
+Stop on nonzero exit. Missing or ambiguous inputs, lost or lingering references,
+changed targets, unexplained size changes and nonpositive net savings require
+investigation. A diffuse-only match always holds for independent proof that each
+shape and index still draws its intended shader and maps. Compare the effective
+bindings and rendered outfits even if the byte savings are large. A clean
+report grants no approval to apply changes.
+
+## Verify an exact static vertex weld
+
+```bash
+python tools/assets/optimise_models.py check split.mesh welded.mesh --exact-dedup --json
+```
+
+Use this gate on a reviewed static object with duplicate vertices. It requires
+a smaller binary and fewer GPU vertices, with no draw growing or source vertex
+splitting. Every ordered triangle corner must retain its exact position, UV sets,
+normal, tangent and handedness. Metadata and collision data must remain byte
+identical. Incomplete or unknown vertex layouts, unused vertices and rigs stop
+this check. Existing integrity and weight checks still apply.
+
+A planar cut needs separate evidence. Compare oriented boundaries per plane and
+draw, then review coverage, depth, material ownership and mapped normals at low
+and steep angles, with culling on and off. Use the checks and detail crops below.
+Reject local shading drift even if the silhouette matches. Record rejected trials
+and their worst local errors. In a fresh game verify close and map-scale views,
+lighting, mip transitions and motion before accepting either route.
+
 ## Resolve each version independently
 
 ```bash
