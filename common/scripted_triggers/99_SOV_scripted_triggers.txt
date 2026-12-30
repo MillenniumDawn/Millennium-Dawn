@@ -1,5 +1,15 @@
 # Author(s): LordBogdanoff
 
+SOV_is_novorossiya_republic = {
+	OR = {
+		tag = NOV
+		tag = DPR
+		tag = LPR
+		tag = HPR
+		tag = OPR
+	}
+}
+
 SOV_can_suspend_elections_as_supreme_leader = {
 	original_tag = SOV
 	has_government = nationalist
@@ -7,12 +17,20 @@ SOV_can_suspend_elections_as_supreme_leader = {
 	has_completed_focus = SOV_supreme_leader
 }
 
-# Subject is neither in rebellion nor scheduled for destruction.
-# Replaces the 4-line NOT = { flag_A flag_B } pattern which evaluates as
-# NOT(A AND B) — i.e. "not both set" — when the intent is "neither set".
 SOV_subject_not_rebelling_or_destroyed = {
-	NOT = { has_country_flag = SUB_subject_rebellion_flag }
 	NOT = { has_country_flag = SUB_subject_destroy_flag }
+	OR = {
+		exists = no
+		AND = {
+			is_subject_of = SOV
+			NOT = { has_country_flag = SUB_subject_rebellion_flag }
+		}
+	}
+}
+
+SOV_republic_will_resist_dissolution = {
+	check_variable = { subjectinped > 55 }
+	NOT = { has_country_flag = SUB_subject_rebellion_flag }
 }
 
 # Common eligibility check for a subject becoming an RF governorate.
@@ -57,7 +75,7 @@ SOV_targeted_country_has_more_than_30_percent_influence = {
 
 SOV_cis_countries_available = {
 	any_country_of = {
-		target = { BLR AZE ARM UKR MLV TRK TAJ KYR GEO KAZ LAT LIT EST PMR SOO ABK }
+		target = { BLR AZE ARM UKR MLV TRK TAJ KYR GEO KAZ UZB LAT LIT EST PMR SOO ABK }
 		has_idea = CIS_member_state_idea
 		OR = {
 			is_subject = no
@@ -66,6 +84,27 @@ SOV_cis_countries_available = {
 		OR = { is_in_faction = no is_in_faction_with = SOV }
 	}
 }
+
+SOV_can_admit_cis_subject = {
+	tag = SOV
+	has_government = democratic
+	has_idea = CIS_member_state_idea
+	FROM = {
+		is_subject_of = ROOT
+		OR = { is_in_faction = no is_in_faction_with = ROOT }
+		OR = {
+			has_autonomy_state = autonomy_associated_state
+			has_autonomy_state = autonomy_satellite_state
+			has_autonomy_state = autonomy_puppet_state
+			has_autonomy_state = autonomy_autonomous_state
+		}
+		NOT = { has_idea = CIS_confederation_member_idea }
+		NOT = { has_government = nationalist }
+		NOT = { has_government = fascism }
+		NOT = { has_war_with = ROOT }
+	}
+}
+
 SOV_russian_empire_create_governorates_availables = {
 	# Each branch: SOV has completed the enabling focus AND at least one
 	# of the targeted subjects meets the common governorate eligibility.
@@ -143,6 +182,23 @@ SOV_russian_empire_annex_governorates_availables = {
 		}
 	}
 }
+SOV_ai_can_start_republic_dissolution = {
+	OR = {
+		nationalist_monarchists_are_in_power = yes
+		nationalist_right_wing_populists_are_in_power = yes
+	}
+	has_war = no
+	NOT = { check_variable = { SOV_republickill > 18 } }
+	NOT = {
+		OR = {
+			has_decision = SUB_rusempire_governorates_caucas_destroy
+			has_decision = SUB_rusempire_governorates_other_destroy
+			has_decision = SUB_rusempire_governorates_siberia_destroy
+			has_decision = SUB_rusempire_governorates_povoljie_destroy
+		}
+	}
+}
+
 SOV_russian_empire_destroy_republic_povoljie_availables = {
 	OR = {
 		any_subject_country = {
@@ -681,7 +737,6 @@ SOV_ai_favors_private_business = {
 	OR = {
 		has_global_flag = SOV_LIBERAL_REFORM_FOCUS_PATH
 		has_global_flag = SOV_OLIGARCHS_FOCUS_PATH
-		has_global_flag = SOV_MEDVEDEV_LIBERAL_FOCUS_PATH
 		AND = {
 			SOV_ai_any_path = no
 			is_historical_focus_on = no

@@ -10,24 +10,48 @@ variants for refs inherited from the specific vanilla file they copy.
 Also checks .gui `font = "x"` against the bitmapfonts declared in interface/*.gfx
 (mod plus vanilla) — an unresolved font silently falls back to the default face.
 
+Checks literal portrait filenames and gfx paths on create_country_leader.
+
+Checks that every generic general and admiral in portraits/*.txt is a GFX_
+sprite with a `_small` partner, both textures exist, and each texture that is
+on disk has its own portrait size.
+
 Also reports vanilla sprites, windows and elements that an MD file at a vanilla
 interface path drops, from vanilla_ui_paths.txt.
+
+Warns on equipment modules and module categories the designer has no icon for, and
+on TODO or PLACEHOLDER comments in interface/*.gfx that name no issue.
 """
 
 import glob
 import os
 import re
+import struct
+import subprocess
 import sys
-from typing import Callable, Dict, FrozenSet, List, Optional, Set, Tuple
+from functools import lru_cache
+from pathlib import Path
+from typing import Callable, Dict, FrozenSet, Iterator, List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "assets"))
 
 import disk_cache
+from equipment_module_slots import (
+    _CATEGORY_TOKEN_RE,
+    _iter_blocks,
+    _iter_named_blocks,
+    _top_level_category,
+    blank_comments,
+)
+from model_standards import PORTRAIT_SIZES
 from shared_utils import COUNTRY_TAG_ASSIGNMENT_LINE_RE as _COUNTRY_TAG_RE
 from shared_utils import (
+    blank_quoted_strings,
     compute_line_offsets,
     extract_block_from_text,
     find_hoi4_install,
+    first_flat_match,
     line_for_offset,
     list_files,
     strip_comments,
@@ -151,6 +175,10 @@ _GFX_TEXTUREFILE = re.compile(
     re.IGNORECASE,
 )
 _CREATE_EQUIPMENT_VARIANT = re.compile(r"\bcreate_equipment_variant\s*=\s*\{")
+_CREATE_COUNTRY_LEADER = re.compile(r"\bcreate_country_leader\s*=\s*\{")
+_LEADER_PICTURE_KEY = re.compile(r"picture\s*=\s*")
+_LEADER_PICTURE_FILE = re.compile(r"\.(?:dds|tga|png)\Z", re.IGNORECASE)
+_LEADER_PICTURE_VALUE = re.compile(r'"([^"]+)"|([^\s#{}"]+)')
 _VARIANT_ICON = re.compile(r'\bicon\s*=\s*(?:"([^"]*)"|([^\s#{}]+))')
 _ICONS_BLOCK = re.compile(r"\bicons\s*=\s*\{")
 _BLOCK_TOKEN = re.compile(r'"([^"]+)"|([^\s#{}]+)')
@@ -256,26 +284,33 @@ _VANILLA_SPRITES_MANIFEST = os.path.join(
 _MANIFEST_SIZE_RE = re.compile(r"^(\d+)x(\d+)$")
 
 
-def _manifest_entries() -> List[List[str]]:
-    # UnicodeDecodeError too: decoding happens lazily during iteration, and a
-    # corrupt manifest should degrade to the heuristic, not crash the run.
+def _sprite_manifest_text() -> str:
     try:
         with open(_VANILLA_SPRITES_MANIFEST, encoding="utf-8") as fh:
-            return [
-                line.split() for line in fh if line.strip() and not line.startswith("#")
-            ]
+            return fh.read()
     except (OSError, UnicodeDecodeError):
-        return []
+        return ""
+
+
+def _manifest_entries(text: str) -> Iterator[List[str]]:
+    for line in text.split("\n"):
+        if not line.startswith("#") and (fields := line.split()):
+            yield fields
+
+
+@lru_cache(maxsize=1)
+def _sprite_names(text: str) -> FrozenSet[str]:
+    return frozenset(fields[0] for fields in _manifest_entries(text))
 
 
 def _load_vanilla_sprite_manifest() -> FrozenSet[str]:
-    return frozenset(fields[0] for fields in _manifest_entries())
+    return _sprite_names(_sprite_manifest_text())
 
 
 def _load_vanilla_sprite_sizes() -> Dict[str, Tuple[int, int]]:
     """Return sprite name -> texture pixel size for manifest lines carrying one."""
     sizes: Dict[str, Tuple[int, int]] = {}
-    for fields in _manifest_entries():
+    for fields in _manifest_entries(_sprite_manifest_text()):
         if len(fields) < 2:
             continue
         m = _MANIFEST_SIZE_RE.match(fields[1])
@@ -628,6 +663,50 @@ def _load_module_icon_names(mod_path: str) -> FrozenSet[str]:
     return _load_equipment_tree(mod_path)[1]
 
 
+def designer_module_sites(raw: str) -> List[Tuple[str, int]]:
+    """Return (name, line) for every module an equipment_modules file defines."""
+    text = blank_comments(raw)
+    offsets = compute_line_offsets(text)
+    return [
+        (name, line_for_offset(offsets, start))
+        for lo, hi in _iter_named_blocks(text, 0, len(text), "equipment_modules")
+        for name, body_lo, body_hi, start in _iter_blocks(text, lo, hi)
+        if _top_level_category(text, body_lo, body_hi)
+    ]
+
+
+def designer_category_sites(raw: str) -> List[Tuple[str, int]]:
+    """Return (name, line) for every category offered next to another in a hull slot.
+
+    The designer shows no category icon in a slot with a single category.
+    """
+    text = blank_comments(raw)
+    offsets = compute_line_offsets(text)
+    sites: List[Tuple[str, int]] = []
+    for lo, hi in _iter_named_blocks(text, 0, len(text), "allowed_module_categories"):
+        tokens = list(_CATEGORY_TOKEN_RE.finditer(text, lo, hi))
+        if len({token.group() for token in tokens}) > 1:
+            sites.extend(
+                (token.group(), line_for_offset(offsets, token.start()))
+                for token in tokens
+            )
+    return sites
+
+
+_ART_TODO_RE = re.compile(r"\b(?:TODO|PLACEHOLDERS?)\b")
+_ISSUE_REF_RE = re.compile(r"#\d+")
+
+
+def untracked_placeholder_comments(raw: str) -> List[Tuple[str, int]]:
+    """Return (comment, line) for every TODO or PLACEHOLDER comment naming no issue."""
+    hits: List[Tuple[str, int]] = []
+    for number, line in enumerate(raw.splitlines(), 1):
+        comment = line[len(strip_inline_comment(line)) :].lstrip("#").strip()
+        if _ART_TODO_RE.search(comment) and not _ISSUE_REF_RE.search(comment):
+            hits.append((comment, number))
+    return hits
+
+
 def _unit_category_names_from_text(raw: str) -> List[str]:
     """Return every token listed inside a `sub_unit_categories = { }` block."""
     text = _HASH_COMMENT.sub("", raw)
@@ -828,6 +907,110 @@ def _values_in_blocks(
     return hits
 
 
+def raw_leader_portrait_paths(text: str) -> List[Tuple[str, int]]:
+    """Literal picture files in legacy country leader creation effects."""
+    raw = strip_comments(text)
+    script = blank_quoted_strings(raw)
+    offsets = compute_line_offsets(raw)
+    hits = []
+    for opener in _CREATE_COUNTRY_LEADER.finditer(script):
+        body, end = extract_block_from_text(script, opener.end() - 1)
+        if end == -1:
+            continue
+        # Keep the offsets into the original body while skipping nested fields.
+        body_offset = opener.end() + len(body) - len(body.lstrip())
+        picture = first_flat_match(body, _LEADER_PICTURE_KEY)
+        if not picture:
+            continue
+        match = _LEADER_PICTURE_VALUE.match(raw, body_offset + picture.end())
+        if not match:
+            continue
+        value = _quoted_or_bare(match).replace("\\", "/")
+        if (
+            _LEADER_PICTURE_FILE.search(value)
+            and not any(c in value for c in "$[]@")
+            and ("/" not in value or value.casefold().startswith("gfx/"))
+            and ".." not in value.split("/")
+        ):
+            hits.append(
+                (value, line_for_offset(offsets, body_offset + picture.start()))
+            )
+    return hits
+
+
+_COMMANDER_POOL = re.compile(r"\b(?:army|navy)\s*=\s*\{")
+_GENDER_POOL = re.compile(r"\b(?:male|female)\s*=\s*\{")
+_PORTRAIT_ENTRY = re.compile(r'"([^"\n]*)"|([^\s{}"=]+)')
+LARGE_PORTRAIT_SIZE, SMALL_PORTRAIT_SIZE = PORTRAIT_SIZES
+
+
+def commander_portrait_entries(text: str) -> List[Tuple[str, int]]:
+    """Entries of the army and navy pools in a portraits/*.txt file."""
+    raw = strip_comments(text)
+    script = blank_quoted_strings(raw)
+    offsets = compute_line_offsets(raw)
+    hits = []
+    for pool in _COMMANDER_POOL.finditer(script):
+        body, end = extract_block_from_text(script, pool.end() - 1)
+        if end == -1:
+            continue
+        for gender in _GENDER_POOL.finditer(body):
+            start = pool.end() + gender.end()
+            entries, close = extract_block_from_text(script, start - 1)
+            if close == -1:
+                continue
+            for entry in _PORTRAIT_ENTRY.finditer(raw, start, close - 1):
+                hits.append(
+                    (_quoted_or_bare(entry), line_for_offset(offsets, entry.start()))
+                )
+    return hits
+
+
+def dds_size(path: str) -> Optional[Tuple[int, int]]:
+    """(width, height) from a DDS header, or None when the file is not readable."""
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(20)
+    except OSError:
+        return None
+    if len(head) < 20 or not head.startswith(b"DDS "):
+        return None
+    height, width = struct.unpack_from("<II", head, 12)
+    return width, height
+
+
+def _split_gfx_paths(data: bytes) -> List[str]:
+    return data.decode("utf-8", errors="surrogateescape").split("\0")
+
+
+def _portrait_texture_paths(root: str, *, use_git: bool = False) -> Set[str]:
+    if use_git:
+        # Prepared CI workspaces contain neither the full art nor a Git index.
+        manifest = Path(root) / ".gfx-paths"
+        if manifest.is_file():
+            names = _split_gfx_paths(manifest.read_bytes())
+            return {name for name in names if _LEADER_PICTURE_FILE.search(name)}
+
+        # Git-backed sparse checkouts still have a complete index.
+        try:
+            result = subprocess.run(
+                ["git", "-C", root, "ls-files", "-z", "--cached", "--", "gfx/"],
+                capture_output=True,
+                check=True,
+            )
+        except (OSError, subprocess.CalledProcessError):
+            pass
+        else:
+            names = _split_gfx_paths(result.stdout)
+            return {name for name in names if _LEADER_PICTURE_FILE.search(name)}
+    return {
+        os.path.relpath(os.path.join(directory, name), root).replace(os.sep, "/")
+        for directory, _, names in os.walk(os.path.join(root, "gfx"))
+        for name in names
+        if _LEADER_PICTURE_FILE.search(name)
+    }
+
+
 def raw_variant_icon_paths(text: str) -> List[Tuple[str, int]]:
     """Return (value, line) for raw `icon =` paths in create_equipment_variant."""
     return _values_in_blocks(text, _CREATE_EQUIPMENT_VARIANT, _VARIANT_ICON)
@@ -1009,6 +1192,15 @@ def _parse_raw_icon_hits(
         filepath,
         raw,
         lambda: [(value, filepath, line) for value, line in extract(raw)],
+    )
+
+
+def _parse_raw_leader_portraits(args: Tuple[str, str]) -> List[Tuple[str, str, int]]:
+    return _parse_raw_icon_hits(
+        args,
+        "gfx_ref.raw_leader_portrait",
+        "create_country_leader",
+        raw_leader_portrait_paths,
     )
 
 
@@ -1713,6 +1905,69 @@ class Validator(BaseValidator):
             category="sprite-texture-folder",
         )
 
+    def _check_designer_icons(self, defined: Set[str]) -> None:
+        """Report modules and module categories the equipment designer has no icon for.
+
+        Each name reports once, at its first site. Under --staged, only sites in
+        staged files report.
+        """
+        self._log_section("Checking equipment designer module and category icons")
+        staged_rel = self._staged_rel()
+        root = os.path.join(self.mod_path, "common", "units", "equipment")
+        findings = []
+        for label, folder, parse in (
+            ("Module", os.path.join(root, "modules"), designer_module_sites),
+            ("Module category", root, designer_category_sites),
+        ):
+            seen: Set[str] = set()
+            for filepath in _iter_txt_files(folder, recursive=False):
+                rel = os.path.relpath(filepath, self.mod_path)
+                for name, line in parse(_read_raw(filepath) or ""):
+                    if name in seen:
+                        continue
+                    seen.add(name)
+                    icons = (f"GFX_EMI_{name}", f"GFX_SMI_{name}")
+                    if defined.isdisjoint(icons) and (
+                        staged_rel is None or rel in staged_rel
+                    ):
+                        findings.append(
+                            (
+                                f"{label} '{name}' has no {' or '.join(icons)} sprite",
+                                rel,
+                                line,
+                            )
+                        )
+        self._report(
+            findings,
+            ok_msg="Every designer module and category has an icon.",
+            fail_msg=f"Designer icons missing ({len(findings)} total):",
+            severity=Severity.WARNING,
+            category="missing-designer-icon",
+        )
+
+    def _check_placeholder_comments(self) -> None:
+        """Report TODO and PLACEHOLDER comments in .gfx files that name no issue."""
+        self._log_section("Checking placeholder art comments in interface/*.gfx")
+        findings = [
+            (
+                f"Placeholder comment '{comment}' names no issue; file one and add"
+                " its number on this line, such as (#1234)",
+                os.path.relpath(filepath, self.mod_path),
+                line,
+            )
+            for filepath in self._collect_files(["interface/**/*.gfx"])
+            for comment, line in untracked_placeholder_comments(
+                _read_raw(filepath) or ""
+            )
+        ]
+        self._report(
+            findings,
+            ok_msg="Every placeholder art comment names an issue.",
+            fail_msg=f"Placeholder art with no issue ({len(findings)} total):",
+            severity=Severity.WARNING,
+            category="untracked-placeholder-art",
+        )
+
     def _check_undefined_fonts(self) -> None:
         """Report .gui `font = "x"` naming a bitmapfont nothing declares.
 
@@ -2107,6 +2362,103 @@ class Validator(BaseValidator):
                 category="raw-icon-path",
             )
 
+    def _check_raw_leader_portraits(self, files: List[str]) -> None:
+        hits = self._pool_flat_map(
+            _parse_raw_leader_portraits, [(f, self.mod_path) for f in files]
+        )
+        if not hits:
+            return
+
+        self._log_section("Checking literal country leader portrait files")
+        paths = _portrait_texture_paths(self.mod_path, use_git=True)
+        vanilla = find_hoi4_install()
+        if vanilla:
+            paths.update(_portrait_texture_paths(vanilla))
+        # A bare filename is resolved relative to the leader's country, which
+        # may change with effect scope. Don't infer that country from the file.
+        basenames = {
+            p.rsplit("/", 1)[-1] for p in paths if p.startswith("gfx/leaders/")
+        }
+        paths_ci = casefold_index(sorted(paths))
+        basenames_ci = casefold_index(sorted(basenames))
+        findings = []
+        for value, filepath, line in hits:
+            full_path = "/" in value
+            exact, folded = (
+                (paths, paths_ci) if full_path else (basenames, basenames_ci)
+            )
+            if value in exact:
+                continue
+            canonical = case_mismatch(value, folded)
+            if canonical:
+                message = (
+                    f"Leader portrait '{value}' differs in case from '{canonical}'"
+                )
+            else:
+                message = (
+                    f"Leader portrait path '{value}' was not found"
+                    if full_path
+                    else f"Leader portrait '{value}' was not found under gfx/leaders/"
+                )
+            findings.append((message, os.path.relpath(filepath, self.mod_path), line))
+        # A local vanilla install may be absent or omit packaged DLC assets.
+        self._report(
+            findings,
+            ok_msg="No unresolved literal country leader portrait files",
+            fail_msg="Unresolved literal country leader portrait files:",
+            severity=Severity.WARNING,
+            category="unresolved-leader-portrait-file",
+        )
+
+    def _check_commander_portraits(self) -> None:
+        self._log_section("Checking generic general and admiral portraits")
+        textures = {name: texture for name, _f, texture, _l in self._mod_defs}
+        paths = _portrait_texture_paths(self.mod_path, use_git=True)
+        findings = []
+        for filepath in self._collect_files(["portraits/*.txt"], ignore_staged=True):
+            text = _read_raw(filepath)
+            if text is None:
+                continue
+            rel = os.path.relpath(filepath, self.mod_path)
+            for name, line in commander_portrait_entries(text):
+                problems = []
+                if not name.startswith("GFX_"):
+                    problems.append("is a raw path; use a GFX_ sprite")
+                elif name not in textures:
+                    problems.append("is not defined in interface/*.gfx")
+                else:
+                    small = name + "_small"
+                    if small not in textures:
+                        problems.append(f"has no {small} sprite")
+                    for sprite, size in (
+                        (name, LARGE_PORTRAIT_SIZE),
+                        (small, SMALL_PORTRAIT_SIZE),
+                    ):
+                        texture = textures.get(sprite, "").replace("\\", "/")
+                        if not texture:
+                            continue
+                        if texture not in paths:
+                            problems.append(
+                                f"{sprite} texture '{texture}' was not found"
+                            )
+                            continue
+                        actual = dds_size(os.path.join(self.mod_path, texture))
+                        if actual and actual != size:
+                            problems.append(
+                                f"{sprite} texture is {actual[0]}x{actual[1]}, "
+                                f"not {size[0]}x{size[1]}"
+                            )
+                findings.extend(
+                    (f"Portrait '{name}' {problem}", rel, line) for problem in problems
+                )
+        self._report(
+            findings,
+            ok_msg="Every generic general and admiral has a large and small portrait",
+            fail_msg="Generic general and admiral portraits:",
+            severity=Severity.ERROR,
+            category="commander-portrait",
+        )
+
     def run_validations(self) -> None:
         defined, mod_defined = self._build_gfx_definitions()
         # Case-insensitive index of mod-only sprites — never suggest a
@@ -2115,7 +2467,10 @@ class Validator(BaseValidator):
 
         self._check_duplicate_definitions()
         self._check_sprite_texture_folders()
+        self._check_designer_icons(defined)
+        self._check_placeholder_comments()
         self._check_undefined_fonts()
+        self._check_commander_portraits()
 
         gui_refs = self._collect_gui_refs(defined)
         sgui_refs = self._collect_sgui_refs(defined)
@@ -2162,6 +2517,7 @@ class Validator(BaseValidator):
         variant_files = self._collect_files(
             ["events/**/*.txt", "common/**/*.txt", "history/**/*.txt"]
         )
+        self._check_raw_leader_portraits(variant_files)
         variant_refs = self._pool_flat_map(
             _parse_variant_icon_sprites, [(f, self.mod_path) for f in variant_files]
         )

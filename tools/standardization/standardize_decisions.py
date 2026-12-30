@@ -171,7 +171,7 @@ def ensure_effect_log(block_lines: List[str], decision_id: str) -> List[str]:
     ):
         return block
     indent = "\t" * (tabs + 1)
-    log_line = f'{indent}log = "[GetDateText]: [Root.GetName]: Decision {decision_id}"'
+    log_line = f'{indent}log = "[GetDateText]: [Root.GetTag]: Decision {decision_id}"'
     if open_line.endswith("\n"):
         log_line += "\n"
     return inject_log_after_brace(block, log_line)

@@ -5,8 +5,8 @@ summarize_game_log.py  -  Hearts of Iron IV (Millennium Dawn) game.log summarize
 HOI4's game.log is NOT a save file. What makes it summarizable is that mods like
 Millennium Dawn dump scripted `log = "..."` effects into it. Every such line looks like:
 
-    [17:40:45][2007.05.21.01][effectbase.cpp:1783]:  1:00, 21 May, 2007: Brazil: Focus BRA_protect_brazilian_democracy
-    \_wall clock_/\_game date_/                       \_____ scripted payload "<Country>: <message>" _____/
+    [17:40:45][2007.05.21.01][effectbase.cpp:1783]:  1:00, 21 May, 2007: BRA: Focus BRA_protect_brazilian_democracy
+    \_wall clock_/\_game date_/                       \_____ scripted payload "<TAG>: <message>" _____/
 
 This script streams the log once, parses (game-date, country, message) out of every
 scripted line, classifies each message, and prints a readable "what happened" report:
@@ -19,7 +19,7 @@ and hidden from the event feed unless you pass --full.
 
 Usage:
     python summarize_game_log.py "path/to/game.log"
-    python summarize_game_log.py game.log --country Korea
+    python summarize_game_log.py game.log --country KOR
     python summarize_game_log.py game.log --top 20 --since 2003.1.1
     python summarize_game_log.py game.log --json > summary.json
 
@@ -359,7 +359,7 @@ def money(n):
 
 
 def resolve_name(data, requested):
-    """Match a user-supplied name to an exact in-log country name."""
+    """Match a user-supplied tag (or a name in older logs) to an in-log subject."""
     for c in data["activity"]:
         if c.lower() == requested.lower():
             return c
@@ -544,7 +544,7 @@ def deep_dive(out, data, country, detail=False):
     p("=" * 70)
     if country not in data["activity"]:
         p("  No scripted log entries found for this country.")
-        p("  (Pass --country with an exact in-log name, e.g. 'North Korea'.)")
+        p("  (Pass --country with the in-log tag, e.g. 'NKO'.)")
         return
 
     foc_total = sum(data["focuses"].get(country, {}).values())
@@ -709,9 +709,9 @@ def main(argv=None):
     ap.add_argument(
         "--country",
         action="append",
-        metavar="NAME",
-        help="country to deep-dive; repeatable or comma-separated "
-        "(e.g. --country Korea,Germany,Iran)",
+        metavar="TAG",
+        help="country tag to deep-dive; repeatable or comma-separated "
+        "(e.g. --country KOR,GER,PER)",
     )
     ap.add_argument(
         "--top-countries",

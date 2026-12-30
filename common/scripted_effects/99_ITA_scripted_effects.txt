@@ -500,8 +500,7 @@ mafia_monthly_drift = {
 mafia_event_counters = {
 	if = {
 		limit = { check_variable = { ITA_mafia_event_cd_days > 0 } }
-		subtract_from_variable = { ITA_mafia_event_cd_days = 7 }
-		clamp_variable = { var = ITA_mafia_event_cd_days min = 0 }
+		set_variable = { ITA_mafia_event_cd_days = { value = ITA_mafia_event_cd_days subtract = 7 max = 0 } }
 	}
 
 	#general
@@ -1137,16 +1136,12 @@ ruling_subparty_drift_effect = {
 		}
 		if = {
 			limit = { has_variable = ruling_party }
-			set_temp_variable = { coalition_subparty_drift_modified_multiplied_var = coalition_subparty_drift_modified_var }
-			multiply_temp_variable = { coalition_subparty_drift_modified_multiplied_var = party_pop_array^ruling_party }
-			add_to_variable = { party_pop_array^ruling_party = coalition_subparty_drift_modified_multiplied_var }
+			set_variable = { party_pop_array^ruling_party = { value = party_pop_array^ruling_party add = { value = coalition_subparty_drift_modified_var multiply = party_pop_array^ruling_party } } }
 		}
 	}
 	for_each_loop = {
 		array = gov_coalition_array
-		set_temp_variable = { coalition_subparty_drift_modified_multiplied_var = coalition_subparty_drift_modified_var }
-		multiply_temp_variable = { coalition_subparty_drift_modified_multiplied_var = party_pop_array^v }
-		add_to_variable = { party_pop_array^v = coalition_subparty_drift_modified_multiplied_var }
+		set_variable = { party_pop_array^v = { value = party_pop_array^v add = { value = coalition_subparty_drift_modified_var multiply = party_pop_array^v } } }
 	}
 }
 
@@ -1483,15 +1478,18 @@ weekly_stability_dynamic_modifier_update = {
 				check_variable = { base_stability < 0.001 }
 			}
 		}
-		add_to_variable = { var = ITA_stability_factor_var value = modifier@stability_weekly }
-		clamp_variable = { var = ITA_stability_factor_var min = -0.1 max = 0.1 }
+		set_variable = {
+			ITA_stability_factor_var = {
+				value = ITA_stability_factor_var
+				add = modifier@stability_weekly
+				clamp = { min = -0.1 max = 0.1 }
+			}
+		}
 	}
 }
 
 low_stability_protests_effect = {
-	set_temp_variable = { stability_protests_gain = stability }
-	add_to_temp_variable = { stability_protests_gain = -0.25 }
-	add_to_variable = { stability_protests_counter = stability_protests_gain }
+	add_to_variable = { stability_protests_counter = { value = stability add = -0.25 } }
 	if = {
 		limit = {
 			check_variable = { stability_protests_counter < -15 }
@@ -1980,8 +1978,7 @@ modify_additional_expenses_effect = {
 #nimby
 modify_nimby_modifier_effect = {
 	custom_effect_tooltip = ITA_modify_nimby_modifier_effect_TT
-	add_to_variable = { nimby_culture_var = nimby_culture_change }
-	clamp_variable = { var = nimby_culture_var max = 0 }
+	set_variable = { nimby_culture_var = { value = nimby_culture_var add = nimby_culture_change min = 0 } }
 }
 
 ITA_upgrade_astra_mining_division = {

@@ -7,6 +7,7 @@ import difflib
 import glob
 import os
 import re
+from pathlib import Path
 from typing import List, Set, Tuple
 
 from validator_common import (
@@ -130,6 +131,7 @@ def validate_strategy_file(
 class Validator(BaseValidator):
     TITLE = "AI ROLE REFERENCES"
     STAGED_EXTENSIONS = [".txt"]
+    STAGED_INCLUDE_MISSING = True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -169,8 +171,15 @@ class Validator(BaseValidator):
         """Validate that all role references in strategy files point to valid roles."""
         self._log_section("Checking role references in AI strategy files...")
 
+        root = Path(self.mod_path).resolve()
+        producer_dirs = {root / "common/ai_templates", root / "common/ai_equipment"}
+        roles_changed = self.staged_only and any(
+            Path(path).resolve().parent in producer_dirs
+            for path in self.staged_files or []
+        )
         strategy_files = self._collect_files(
-            ["common/ai_strategy/*.txt", "common/ai_strategy_plans/*.txt"]
+            ["common/ai_strategy/*.txt", "common/ai_strategy_plans/*.txt"],
+            ignore_staged=roles_changed,
         )
         self.log(f"  Found {len(strategy_files)} strategy files to check")
 

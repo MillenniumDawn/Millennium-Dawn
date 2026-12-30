@@ -1,126 +1,119 @@
 ---
 title: New General Guidelines
-description: Guidelines for creating new generals in Millennium Dawn
+description: Size an officer corps, assign commander skills and advisors, and recruit them in country history.
 ---
+
+Count the starting forces before adding commanders. Follow the order of battle
+(OOB) selected by the country's history for **one start date and DLC setup**.
+Do not add alternate OOBs or later reinforcements to that count.
 
 ## New General Creation
 
-**General Amount**
+Use these targets for each start date. For each condition that applies, add one.
 
-The amount of generals a country starts with should mainly be relative to the size of its starting military. This would mean a handful of leaders, that are easy to pick from and compare with each other.
+- Generals: `ROUND(divisions / 15) + 1 + IsMajor + IsInFaction + IsNATO`.
+- Field marshals: `ROUND(generals / 3)`.
+- Admirals: `ROUND(ships / 15)`. A country without ships needs no admirals.
 
-I would recommend the following; No. of Generals = \[ROUND(No_of_units/15) + 1\] + \[IsMajor\] + \[IsInFaction\] + \[IsNATO\]
+For example, a minor outside any faction with 30 divisions and no ships gets
+three generals, one field marshal and no admirals. Pick historical commanders.
+Do not make someone a general just because they were head of state or defense minister.
 
-No. of Field Marshals = ROUND(No_of_generals/3)
+### Skill and Traits
 
-Examples of amounts;
+Use these ranges as a starting point. A notable commander can justify an exception.
 
-- USA: 9 Generals, 3 Field Marshals
-- Germany: 4 Generals, 1 Field Marshal
-- Russia: 8 Generals, 3 Field Marshals
-- Iran: 9 Generals, 3 Field Marshals
-- China: 11 Generals, 4 Field Marshals
-- India: 7 Generals, 2 Field Marshals
+- 1 to 2: civil war factions
+- 2 to 3: Africa
+- 3 to 4: Middle East and Asia
+- 4 to 5: Eastern Europe and South America
+- 5 to 6: Western countries
 
-**General Skill**
+Distribute `(level - 1) * 3 + 4` points across four skills, with at least one in
+each. At level 1 that means four ones. At level 4 the total is 13. Check traits
+against `common/unit_leader/` and ability requirements and effects in
+`common/abilities/generic_leader_abilities.txt`.
 
-General starting skill should follow similar lines as issue #69
+### Character and Advisor
 
-- 1-2: Generals of civil war factions
-- 2-3: Africa
-- 3-4: Middle East and Asia
-- 4-5: Eastern Europe, South America
-- 5-6: Western countries
+Add the character inside `characters` in `common/characters/TAG.txt`. Check for
+an existing character before creating one. This general from `common/characters/ABK.txt`
+also serves in high command:
 
-Exceptions can and should be made in case of more famous generals (eg. Qassem Soleimani).
+```hoiscript
+ABK_anatoly_zaitsev = {
+	name = "Anatoly Zaitsev"
+	portraits = {
+		army = {
+			small = "gfx/leaders/ABK/small/Anatoly_Zaitsev_small.dds"
+			large = "gfx/leaders/ABK/Anatoly_Zaitsev.dds"
+		}
+	}
+	corps_commander = {
+		traits = { trait_mountaineer }
+		skill = 4
+		attack_skill = 4
+		defense_skill = 5
+		planning_skill = 2
+		logistics_skill = 2
+	}
+	advisor = {
+		slot = high_command
+		idea_token = anatoly_zaitsev
+		ledger = army
+		traits = { army_entrenchment_1 }
+		cost = 100
+		ai_will_do = { factor = 1 }
+	}
+}
+```
 
-Each new level of a general adds 3 skill points. So a level X general should have a total of (X-1)\*3 + 4 skill points.
+Use `field_marshal` for a field marshal with the same four land skills. An
+admiral uses a different role, skills and trait pool. For example, from
+`common/characters/UKR.txt`:
 
-**Abilities**
+```hoiscript
+navy_leader = {
+	traits = { old_guard_navy superior_tactician }
+	skill = 4
+	attack_skill = 3
+	defense_skill = 4
+	maneuvering_skill = 2
+	coordination_skill = 4
+}
+```
 
-Possible changes needed to current abilities. Current abilities and effects;
+- Supply large (156x210) and small (38x51) portraits. Check the paths and case.
+- Advisors may be commanders or separate characters. Include an `army_chief`
+  and an `air_chief` even without aircraft. Players cannot generate air chiefs.
+  A `navy_chief` is optional if there is no navy.
+- Use a unique `idea_token` based on `firstname_lastname`, without titles or
+  initials. For `high_command`, match `ledger` to the trait: `army`, `navy` or
+  `air`. Check the advisor trait and tier (1 specialist, 2 expert, 3 genius).
+- For a country restriction in `allowed`, use `original_tag = TAG`. Use `visible`
+  to hide an advisor or `available` to show one who cannot yet be selected.
 
-- Force Attack: 20% Attack, 25% Breakthrough, -100% Org Damage Taken, 60% Strength Damage Taken, 20% War Support Reduction, Can't Retreat
-- Last Stand: 20% Defence, 25% Entrenchment, -100% Org Damage Taken, 60% Strength Damage Taken, 20% War Support Reduction, Can't Retreat
-- Staff Office Plan: 400% Planning Speed
-- Siege Artillery (needs Fortress Buster trait): 20% Fort Attack, 200% Fort Damage
-- Glider Planes (needs Paratroopers trait): 100% Paratroopers per plane, 200% More Organisation on Drop, 50% AA Defence on Drop
-- Naval Invasion Planning (need Amphibious trait): 50% Faster Naval Invasion Planning Speed
-- Probing Attack (needs Skirmisher trait): Won't Lose Dig-in Bonus on Attack, -20% Attack
-- Makeshift Bridges (needs Improvisation Expert trait): -50% River Crossing Penalty, 40% River Attack
-- Extra Supplies (needs Logistics Wizard trait): +168 Days of Supply Grace
+### Recruitment
+
+Recruit the character once, even if they have several roles. For example,
+`history/countries/ABK - Abkhazia.txt` includes this line in `2000.1.1`:
+
+```hoiscript
+recruit_character = ABK_anatoly_zaitsev
+```
+
+Recruit separate advisors too. If a later bookmark has a different roster, recruit
+new people there and use `retire_character` for those who leave. Check each roster,
+portrait and advisor restriction in a fresh campaign.
 
 ## Conversion Guide
 
-A tutorial to convert old generals/admirals into the new style:
+To convert an existing roster rather than write it from scratch:
 
-1. Start the 2000 bookmark as the country you're working on (I'm using Abkhazia as example)
-
-2. Open the console and type "imgui on" and "imgui show characters". You should get a bar with the text "Characters" on it on your screen. By clicking the arrow you get a window like below. If nothing happens, type "imgui off" and then "imgui on"
-   [Image unavailable: character window screenshot]
-
-3. Click the "Write Current Nation Characters" button
-
-4. This will create two files in your HoI4 documents folder (the same folder that has your HoI4 mod folder). Copy the file from character_export/characters/ folder into Millennium_Dawn/common/characters folder. Copy the "recruit_character" lines from character_export/history/country file into the country's history file in Millennium_Dawn/history/countries folder. Place the lines below the create_country_leader entry of the 2000 bookmark
-
-[Image unavailable: export files screenshot]
-
-1. The exported files will have entries for the starting political leaders and the generic leaders for other Outlooks. Remove these entries from the character file and the recruit_character lines for them from the country history file. Leave only the entries for generals/admirals into the files.
-
-2. Most countries will have too many generals when you do the export. Open the Excel file Generals_worksheet.xlsx from Millennium_Dawn/Modding resources/Generals Rework/ folder and find your country in the list. This file has calculations on how many generals the country should start with. The "No of Gens 1" and "No of FMs 1" tell you how many generals and field marshals the country should have in the 2000 bookmark. "No of Gens 2" and "No of FMs 2" tells you how many they should have in the 2017 bookmark.
-
-From the exported generals, choose the amount of generals and field marshals needed (whichever bookmark has more) and remove the rest. DO NOT MAKE HEADS OF STATE, DEFENCE MINISTERS ETC. GENERALS!
-
-7. Assign each general a skill level according to
-
-- 1-2: Generals of civil war factions
-- 2-3: Africa
-- 3-4: Middle East and Asia
-- 4-5: Eastern Europe, South America
-- 5-6: Western countries
-
-The total amount of skill points (attack_skill etc.) the general should have in total is (level - 1) \* 3 + 4, with every skill being at least 1. Also assign traits to the generals if you want (these are all listed in the Trait List tab of the Generals_worksheet file).
-[Image unavailable: skill point distribution screenshot]
-
-Here, Abkhazia's general is level 4, so the total amount of skill points is (4 - 1) \* 3 + 4 = 13. I've also given him the mountaineer trait.
-
-1. For admirals, take the number of ships the country has, divided that by 15 and round to the nearest whole number and choose that many admirals. Skill level and individual skills are chosen like you'd do for generals.
-
-2. If the country has no generals or admirals from the old system, then they need to be created from scratch following the same principles as above. If the country has no ships, no admirals need to be made.
-
-3. Organize the recruit_character commands in the history file. If the amount of leaders increases between bookmarks, recruit some of the characters in the 2017 bookmark entry and not the 2000 entry. If the amount of leaders decreases, use retire_character to remove some of the leaders between bookmarks. You can also have a completely different set of leaders of each bookmark, but this is not necessary, except in cases of radical regime change or civil war (such as Iraq).
-
-4. Create High Command and branch chief characters. These can be some of the generals you made earlier or completely separate characters. For Army Chief, Navy Chief and Air Chief it is recommended to use one or more historical army chiefs of staff, navy chiefs of staff or airforce chiefs of staff. If the country has no navy, a navy chief isn't needed. However, even if the country doesn't have an air force, at least one Air Chief has to be premade in-game as these can't be generated by the player mid-game.
-
-Below is an example of what the advisor entry looks like in a file
-
-[Image unavailable: advisor entry screenshot]
-
-Anatoly Zaitsev has been made a possible member of High Command in addition to being a general
-
-slot = Which advisor position the character goes into
-
-idea_token = Unique identifier for the character. Use firstname_lastname
-
-ledger = army/air/navy, depending on the trait given. Only for high_command position
-
-allowed = same as in other ideas, use original_tag = TAG
-
-traits = the trait of the advisor (see Trait List), X in the trait name is level, 1 (specialist), 2 (expert), 3 (genius)
-
-cost = how expensive the character is, can leave at 100 for all
-
-ai_will_do = { base = 1 } # standard for advisor entries; replace with real value if you want AI to weight this character
-
-You can also use visible = { } for the advisors. This means that the character will only become visible in game after certain triggers. For example I made Anatoly Khrulyov as an Army Chief for Abkhazia, but he will only be visible if Abkhazia is a subject of Russia. You can also use available = { } if you want the character to be visible to the player but can't be chosen until certain conditions are met
-
-1.  Make sure that each character has a small and large portrait defined. Use pathing similar to the Abkhazia example. The large portrait is 156x210 (same as any leader portrait), the small portrait is 38x51 and can be made just by scaling the large portrait down.
-    [Image unavailable: portrait sizing screenshot]
-
-1.  After creating all advisors, add their recruit_character entries into the country history file 2000 bookmark (unless you want to have different characters for different bookmarks).
-
-1.  If there are any portraits left over from deleting the old generals and admirals, move them to gfx\leaders\portrait_dump folder
-
-1.  Once you've done a country, mark it with 'X' in the Generals_worksheet
-
-If you get lost or need help, you can look at Abkhazia's files for exmaple, or ask help on Discord.
+1. Start as the country in 2000. In the console run `imgui on`, then `imgui show characters`.
+2. Open **Characters** and select **Write Current Nation Characters**.
+3. Compare the exported characters and country history under `character_export/`
+   in the HOI4 documents folder with the mod files. Merge only the military
+   characters you need and their recruitment lines. Do not replace the whole file
+   or copy the political leaders and generic alternatives.
+4. Apply the counts, skills, advisor and recruitment checks above.

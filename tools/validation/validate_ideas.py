@@ -7,14 +7,19 @@ import os
 import re
 import sys
 from collections import defaultdict
-from dataclasses import dataclass
-from typing import Dict, FrozenSet, List, Optional, Set, Tuple
+from dataclasses import astuple, dataclass
+from typing import Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
 from equipment_module_slots import _iter_blocks, blank_comments
 from equipment_stats import build_equipment_stat_index, iter_equipment_bonus_stacks
+from id_case import (
+    has_uppercase_after_prefix,
+    id_case_abbreviations,
+    load_country_tags,
+)
 from shared_utils import AVAILABLE_OPEN_RE as _AVAILABLE_BLOCK_START
 from shared_utils import (
     blank_quoted_strings,
@@ -22,6 +27,7 @@ from shared_utils import (
     iter_direct_child_blocks,
     iter_statement_ops,
     iter_statements,
+    line_of,
     list_files,
     normalize_path_separators,
     validation_config,
@@ -107,9 +113,6 @@ from shared_utils import (
     get_slotless_idea_categories as _get_slotless_idea_categories,
 )
 
-_VANILLA_IDEA_PREFIXES: Tuple[str, ...] = tuple(
-    validation_config("validate_ideas", "vanilla_idea_prefixes")
-)
 _INSTANT_EXEMPT_PREFIXES: Tuple[str, ...] = tuple(
     validation_config("validate_ideas", "equipment_bonus_instant_exempt")
 )
@@ -143,6 +146,8 @@ _NO_OF_FRAMES = re.compile(r"\bno[Oo]f[Ff]rames\s*=\s*(\d+)")
 
 # character idea_token entries (Validator._parse_all_ideas).
 _IDEA_TOKEN_RE = re.compile(r"\bidea_token\s*=\s*([A-Za-z0-9_]+)")
+_GENERATE_CHARACTER_RE = re.compile(r"\bgenerate_character\s*=\s*\{")
+_TOKEN_BASE_RE = re.compile(r"\btoken_base\s*=\s*([A-Za-z0-9_]+)")
 # redundant allowed_civil_war = { always = no } (Validator.validate_idea_quality).
 _ALLOWED_CIVIL_WAR_ALWAYS_NO = re.compile(
     r"allowed_civil_war\s*=\s*\{\s*always\s*=\s*no\s*\}"
@@ -190,18 +195,11 @@ def _blank_effect_tooltips(text: str) -> str:
     return "".join(pieces)
 
 
-def _weekly_modifier_issues(
-    idea_texts: Dict[str, str], script_texts: Dict[str, str]
-) -> List[Tuple[str, int, str]]:
-    """Find weekly modifiers on country ideas with statically permanent grants.
-
-    Timed-only ideas are exempt. An idea with a known permanent grant or no
-    statically resolved grant is reported; the latter is advisory because a
-    dynamic reference may grant it permanently.
-    """
+def _granted_ideas(script_texts: Iterable[str]) -> Tuple[Set[str], Set[str]]:
+    """Return the ideas these scripts add by name, as (timed, permanent)."""
     timed: Set[str] = set()
     permanent: Set[str] = set()
-    for raw_text in script_texts.values():
+    for raw_text in script_texts:
         if "add_idea" not in raw_text and "add_timed_idea" not in raw_text:
             continue
         text = _blank_effect_tooltips(blank_quoted_strings(blank_comments(raw_text)))
@@ -224,7 +222,19 @@ def _weekly_modifier_issues(
             permanent.update(
                 re.findall(r"\b[A-Za-z][A-Za-z0-9_.:-]*\b", _blank_nested_braces(block))
             )
+    return timed, permanent
 
+
+def _weekly_modifier_issues(
+    idea_texts: Dict[str, str], script_texts: Dict[str, str]
+) -> List[Tuple[str, int, str]]:
+    """Find weekly modifiers on country ideas with statically permanent grants.
+
+    Timed-only ideas are exempt. An idea with a known permanent grant or no
+    statically resolved grant is reported; the latter is advisory because a
+    dynamic reference may grant it permanently.
+    """
+    timed, permanent = _granted_ideas(script_texts.values())
     findings: List[Tuple[str, int, str]] = []
     idea_start = re.compile(r"([A-Za-z][A-Za-z0-9_-]*)\s*=\s*\{")
     for filepath, raw_text in idea_texts.items():
@@ -449,16 +459,47 @@ def _parse_ideas_from_file(
     category_key = hashlib.sha256(
         repr(tuple(sorted(slotless_categories))).encode("utf-8")
     ).hexdigest()
+
+    def parse():
+        defined, issues = _parse_ideas_from_text(text, slotless_categories)
+        return defined, [astuple(issue) for issue in issues]
+
     # The category set belongs in the content tag, not the namespace: a
     # namespace is a cache column, so varying it strands a full set of rows
     # per category set instead of replacing them in place.
-    return disk_cache.per_file_cached_by_content(
-        mod_path,
-        "ideas.defs.v5",
-        filepath,
-        f"{text}\x00{category_key}",
-        lambda: _parse_ideas_from_text(text, slotless_categories),
+    defined, records = disk_cache.per_file_cached_by_content(
+        mod_path, "ideas.defs.v5", filepath, f"{text}\x00{category_key}", parse
     )
+    return defined, [IdeaIssue(*record) for record in records]
+
+
+def _idea_block_offsets(scan_text: str) -> Iterable[Tuple[str, str, int, int, int]]:
+    """Yield idea ID, category, and offsets for the ID and body."""
+    for root, root_open, root_close in iter_direct_child_blocks(
+        scan_text, _IDEA_BLOCK_START
+    ):
+        if root.group(1) != "ideas":
+            continue
+        root_body = scan_text[root_open + 1 : root_close]
+        for category, cat_open, cat_close in iter_direct_child_blocks(
+            root_body, _IDEA_BLOCK_START
+        ):
+            cat = category.group(1)
+            cat_offset = root_open + 1 + cat_open + 1
+            cat_body = root_body[cat_open + 1 : cat_close]
+            for idea, idea_open, idea_close in iter_direct_child_blocks(
+                cat_body, _IDEA_BLOCK_START
+            ):
+                current_idea = idea.group(1)
+                if current_idea in _HOI4_IDEA_INNER_KEYS:
+                    continue
+                yield (
+                    current_idea,
+                    cat,
+                    cat_offset + idea.start(),
+                    cat_offset + idea_open + 1,
+                    cat_offset + idea_close,
+                )
 
 
 def _parse_ideas_from_text(
@@ -478,128 +519,108 @@ def _parse_ideas_from_text(
 
     text = blank_comments(text)
     scan_text = blank_quoted_strings(text)
-    for root, root_open, root_close in iter_direct_child_blocks(
-        scan_text, _IDEA_BLOCK_START
-    ):
-        if root.group(1) != "ideas":
-            continue
-        root_body = scan_text[root_open + 1 : root_close]
-        for category, cat_open, cat_close in iter_direct_child_blocks(
-            root_body, _IDEA_BLOCK_START
-        ):
-            cat = category.group(1)
-            cat_offset = root_open + 1 + cat_open + 1
-            cat_body = root_body[cat_open + 1 : cat_close]
-            for idea, idea_open, idea_close in iter_direct_child_blocks(
-                cat_body, _IDEA_BLOCK_START
-            ):
-                current_idea = idea.group(1)
-                if current_idea in _HOI4_IDEA_INNER_KEYS:
-                    continue
-                current_idea_line = text.count("\n", 0, cat_offset + idea.start()) + 1
-                body_offset = cat_offset + idea_open + 1
-                idea_text = text[body_offset : cat_offset + idea_close]
-                fields: Dict[str, str] = {}
-                duplicates: Set[str] = set()
-                for key, op, value, _block in iter_statement_ops(idea_text):
-                    if op != "=" or key not in ("name", "picture") or value is None:
-                        continue
-                    if key in fields:
-                        duplicates.add(key)
-                    fields[key] = value
-                for key in sorted(duplicates):
-                    issues.append(
-                        IdeaIssue(
-                            current_idea,
-                            cat,
-                            current_idea_line,
-                            "duplicate-singleton-metadata",
-                            key,
-                        )
-                    )
-                defined[current_idea] = (cat, fields.get("name"), fields.get("picture"))
-                quality_text = cat_body[idea_open + 1 : idea_close]
+    for idea_name, cat, start, body_offset, body_end in _idea_block_offsets(scan_text):
+        idea_line = line_of(text, start)
+        idea_text = text[body_offset:body_end]
+        fields: Dict[str, str] = {}
+        duplicates: Set[str] = set()
+        for key, op, value, _block in iter_statement_ops(idea_text):
+            if op != "=" or key not in ("name", "picture") or value is None:
+                continue
+            if key in fields:
+                duplicates.add(key)
+            fields[key] = value
+        for key in sorted(duplicates):
+            issues.append(
+                IdeaIssue(
+                    idea_name,
+                    cat,
+                    idea_line,
+                    "duplicate-singleton-metadata",
+                    key,
+                )
+            )
+        defined[idea_name] = (cat, fields.get("name"), fields.get("picture"))
+        quality_text = scan_text[body_offset:body_end]
 
-                if _CANCEL_ALWAYS_NO.search(quality_text):
-                    issues.append(
-                        IdeaIssue(
-                            current_idea,
-                            cat,
-                            current_idea_line,
-                            "cancel-always-no",
-                        )
-                    )
+        if _CANCEL_ALWAYS_NO.search(quality_text):
+            issues.append(
+                IdeaIssue(
+                    idea_name,
+                    cat,
+                    idea_line,
+                    "cancel-always-no",
+                )
+            )
 
-                allowed_start = _ALLOWED_BLOCK_START.search(quality_text)
-                if allowed_start:
-                    if cat in slotless_categories:
-                        issues.append(
-                            IdeaIssue(
-                                current_idea,
-                                cat,
-                                current_idea_line,
-                                "allowed-in-slotless-category",
-                            )
-                        )
-                    allowed_block, _ = extract_block_from_text(
-                        quality_text, allowed_start.end() - 1
+        allowed_start = _ALLOWED_BLOCK_START.search(quality_text)
+        if allowed_start:
+            if cat in slotless_categories:
+                issues.append(
+                    IdeaIssue(
+                        idea_name,
+                        cat,
+                        idea_line,
+                        "allowed-in-slotless-category",
                     )
-                    tag_m = _TAG_IN_ALLOWED.search(allowed_block)
-                    if tag_m:
-                        # Redundant only when tag and original_tag are direct
-                        # top-level siblings; in different OR branches they are
-                        # alternatives (shared multi-country idea), not redundant.
-                        top_level = _blank_nested_braces(allowed_block)
-                        top_tag = _TAG_IN_ALLOWED.search(top_level)
-                        top_original = _ORIGINAL_TAG_IN_ALLOWED.search(top_level)
-                        if top_tag and top_original:
-                            kind = "redundant-tag-and-original-tag"
-                            detail = top_tag.group(1)
-                        else:
-                            kind = "tag-not-original-tag"
-                            detail = tag_m.group(1)
-                        issues.append(
-                            IdeaIssue(
-                                current_idea,
-                                cat,
-                                current_idea_line,
-                                kind,
-                                detail=detail,
-                            )
-                        )
+                )
+            allowed_block, _ = extract_block_from_text(
+                quality_text, allowed_start.end() - 1
+            )
+            tag_m = _TAG_IN_ALLOWED.search(allowed_block)
+            if tag_m:
+                # Redundant only when tag and original_tag are direct
+                # top-level siblings; in different OR branches they are
+                # alternatives (shared multi-country idea), not redundant.
+                top_level = _blank_nested_braces(allowed_block)
+                top_tag = _TAG_IN_ALLOWED.search(top_level)
+                top_original = _ORIGINAL_TAG_IN_ALLOWED.search(top_level)
+                if top_tag and top_original:
+                    kind = "redundant-tag-and-original-tag"
+                    detail = top_tag.group(1)
+                else:
+                    kind = "tag-not-original-tag"
+                    detail = tag_m.group(1)
+                issues.append(
+                    IdeaIssue(
+                        idea_name,
+                        cat,
+                        idea_line,
+                        kind,
+                        detail=detail,
+                    )
+                )
 
-                if cat in slotless_categories and _AVAILABLE_BLOCK_START.search(
-                    quality_text
-                ):
-                    issues.append(
-                        IdeaIssue(
-                            current_idea,
-                            cat,
-                            current_idea_line,
-                            "available-in-slotless-category",
-                        )
-                    )
+        if cat in slotless_categories and _AVAILABLE_BLOCK_START.search(quality_text):
+            issues.append(
+                IdeaIssue(
+                    idea_name,
+                    cat,
+                    idea_line,
+                    "available-in-slotless-category",
+                )
+            )
 
-                if _on_add_is_log_only(idea_text):
-                    issues.append(
-                        IdeaIssue(
-                            current_idea,
-                            cat,
-                            current_idea_line,
-                            "on-add-log-only",
-                        )
-                    )
+        if _on_add_is_log_only(idea_text):
+            issues.append(
+                IdeaIssue(
+                    idea_name,
+                    cat,
+                    idea_line,
+                    "on-add-log-only",
+                )
+            )
 
-                for offset, equipment in _non_instant_bonuses(quality_text):
-                    issues.append(
-                        IdeaIssue(
-                            current_idea,
-                            cat,
-                            text.count("\n", 0, body_offset + offset) + 1,
-                            "equipment-bonus-not-instant",
-                            detail=equipment,
-                        )
-                    )
+        for offset, equipment in _non_instant_bonuses(quality_text):
+            issues.append(
+                IdeaIssue(
+                    idea_name,
+                    cat,
+                    text.count("\n", 0, body_offset + offset) + 1,
+                    "equipment-bonus-not-instant",
+                    detail=equipment,
+                )
+            )
 
     return defined, issues
 
@@ -734,6 +755,23 @@ def _scan_idea_refs_for_unused(args: Tuple[str, str]) -> List[str]:
     )
 
 
+def _character_idea_tokens(text: str) -> List[str]:
+    """Advisor idea names; `generate_character` puts its `token_base` in front."""
+    tokens: List[str] = []
+    plain = []
+    pos = 0
+    for match in _GENERATE_CHARACTER_RE.finditer(text):
+        body, end = extract_block_from_text(text, match.end() - 1)
+        base = _TOKEN_BASE_RE.search(body)
+        if end == -1 or base is None:
+            continue
+        plain.append(text[pos : match.start()])
+        pos = end
+        tokens.extend(f"{base[1]}_{name}" for name in _IDEA_TOKEN_RE.findall(body))
+    plain.append(text[pos:])
+    return _IDEA_TOKEN_RE.findall("".join(plain)) + tokens
+
+
 def _check_file_for_refs(args: Tuple[str, frozenset, dict, str]) -> List[str]:
     """Pool worker: return undefined idea references found in one file.
 
@@ -770,8 +808,6 @@ def _check_file_for_refs(args: Tuple[str, frozenset, dict, str]) -> List[str]:
             continue
         if "[" in idea or "]" in idea or ":" in idea:
             continue
-        if idea.startswith(_VANILLA_IDEA_PREFIXES):
-            continue
         # Skip pure numbers and very short tokens that are clearly not idea names
         if idea.isdigit() or len(idea) < 3:
             continue
@@ -791,8 +827,9 @@ class Validator(BaseValidator):
     STAGED_EXTENSIONS = [".txt"]
 
     def __init__(self, *args, **kwargs):
+        self.id_case = kwargs.pop("id_case", False)
         self.missing_name_loc = kwargs.pop("missing_name_loc", False)
-        self.missing_loc = kwargs.pop("missing_loc", False)
+        self.missing_starting_desc = kwargs.pop("missing_starting_desc", False)
         self.unused_ideas = kwargs.pop("unused_ideas", True)
         self.suggest_consolidation = kwargs.pop("suggest_consolidation", False)
         super().__init__(*args, **kwargs)
@@ -813,7 +850,9 @@ class Validator(BaseValidator):
         saved = self.staged_only
         self.staged_only = False
         idea_files = self._collect_files(["common/ideas/**/*.txt"])
-        char_files = self._collect_files(["common/characters/**/*.txt"])
+        char_files = self._collect_files(
+            ["common/characters/**/*.txt", "history/general/**/*.txt"]
+        )
         idea_tag_files = self._collect_files(["common/idea_tags/**/*.txt"])
         self.staged_only = saved
         self.log(f"  Parsing {len(idea_files)} idea files...")
@@ -821,7 +860,7 @@ class Validator(BaseValidator):
 
         def _build():
             all_defined: Dict[str, Tuple[str, Optional[str], Optional[str]]] = {}
-            issues_by_file: Dict[str, List[IdeaIssue]] = {}
+            records = {}
             ideas_by_file: Dict[str, List[str]] = {}
             for filepath in idea_files:
                 defined, issues = _parse_ideas_from_file(
@@ -832,7 +871,7 @@ class Validator(BaseValidator):
                 all_defined.update(defined)
                 ideas_by_file[filepath] = list(defined.keys())
                 if issues:
-                    issues_by_file[filepath] = issues
+                    records[filepath] = [astuple(issue) for issue in issues]
             char_tokens = 0
             for filepath in char_files:
                 text = FileOpener.open_text_file(
@@ -840,21 +879,22 @@ class Validator(BaseValidator):
                 )
                 if not text or "idea_token" not in text:
                     continue
-                for token in _IDEA_TOKEN_RE.findall(text):
+                for token in _character_idea_tokens(text):
                     if token not in all_defined:
                         all_defined[token] = ("character", None, None)
                         char_tokens += 1
-            return all_defined, issues_by_file, ideas_by_file, char_tokens
+            return all_defined, records, ideas_by_file, char_tokens
 
-        all_defined, issues_by_file, ideas_by_file, char_tokens = (
-            disk_cache.aggregate_cached(
-                self.mod_path,
-                "ideas.all_defs",
-                idea_files + char_files + idea_tag_files,
-                _build,
-                namespace="ideas",
-            )
+        all_defined, records, ideas_by_file, char_tokens = disk_cache.aggregate_cached(
+            self.mod_path,
+            "ideas.all_defs",
+            idea_files + char_files + idea_tag_files,
+            _build,
+            namespace="ideas",
         )
+        issues_by_file = {
+            path: [IdeaIssue(*row) for row in rows] for path, rows in records.items()
+        }
         self.log(f"  Found {char_tokens} character idea_token entries")
         return all_defined, issues_by_file, ideas_by_file
 
@@ -1140,6 +1180,53 @@ class Validator(BaseValidator):
             category="loc-consolidation",
         )
 
+    def _starting_spirits(self) -> Set[str]:
+        """Return every idea `history/countries/` grants, timed or permanent."""
+        files = self._collect_files(["history/countries/*.txt"], ignore_staged=True)
+        timed, permanent = _granted_ideas(
+            FileOpener.open_text_file(path, lowercase=False, strip_comments_flag=False)
+            for path in files
+        )
+        return timed | permanent
+
+    def validate_id_case(self, ideas_by_file: Dict[str, List[str]]):
+        """Flag uppercase after a registered country tag in an idea definition."""
+        self._log_section("Checking idea ID case...")
+        prefixes = {f"{tag}_" for tag in load_country_tags(self)}
+        abbreviations = id_case_abbreviations(
+            self, validation_config("validate_ideas", "id_case_abbreviations")
+        )
+        results: List[Tuple[str, str, int]] = []
+        for filepath, names in ideas_by_file.items():
+            flagged = {
+                name
+                for name in names
+                if name[:4] in prefixes
+                and has_uppercase_after_prefix(name, abbreviations)
+            }
+            if not flagged:
+                continue
+            text = FileOpener.open_text_file(
+                filepath, lowercase=False, strip_comments_flag=True
+            )
+            rel = os.path.relpath(filepath, self.mod_path)
+            for name, _, start, _, _ in _idea_block_offsets(blank_quoted_strings(text)):
+                if name in flagged:
+                    results.append(
+                        (
+                            f"Idea {name} is not lowercase after its country tag",
+                            rel,
+                            line_of(text, start),
+                        )
+                    )
+        self._report(
+            results,
+            "✓ Idea IDs are lowercase after their country tags",
+            "Idea IDs with uppercase after the country tag:",
+            Severity.WARNING,
+            category="idea-id-case",
+        )
+
     def validate_missing_localisation(
         self,
         defined_ideas: Dict[str, Tuple[str, Optional[str], Optional[str]]],
@@ -1148,13 +1235,15 @@ class Validator(BaseValidator):
         """Flag ideas whose name key has no English loc, so tooltips show the raw id.
 
         Hidden categories never display. Character idea_tokens render from the
-        character's own name and are not in `ideas_by_file`. --missing-loc
-        adds the missing `_desc` keys.
+        character's own name and are not in `ideas_by_file`.
+        --missing-starting-desc adds the national spirits a country file grants
+        whose `_desc` is missing or blank.
         """
         self._log_section("Checking for ideas with missing localisation keys...")
         if not ideas_by_file:
             self.log("  No idea files in scope, skipping the loc index")
             return
+        starting = self._starting_spirits() if self.missing_starting_desc else set()
 
         from validate_localisation import get_all_loc_keys
 
@@ -1171,14 +1260,31 @@ class Validator(BaseValidator):
                 if cat in hidden_cats:
                     continue
                 name_key = name_override or idea_name
-                keys = [(name_key, Severity.ERROR)]
-                if self.missing_loc:
-                    keys.append((f"{name_key}_desc", Severity.WARNING))
-                missing.extend(
-                    (idea_name, cat, key, severity)
-                    for key, severity in keys
-                    if key not in loc_keys
-                )
+                label = f"'{idea_name}' ({cat})"
+                if name_key not in loc_keys:
+                    missing.append(
+                        (
+                            idea_name,
+                            Severity.ERROR,
+                            "missing-idea-localisation",
+                            f"{label} is missing loc key '{name_key}'",
+                        )
+                    )
+                desc = loc_keys.get(f"{name_key}_desc", "").strip('" ')
+                if (
+                    idea_name in starting
+                    and cat in self.slotless_categories
+                    and not desc
+                ):
+                    missing.append(
+                        (
+                            idea_name,
+                            Severity.WARNING,
+                            "missing-starting-desc",
+                            f"{label} is a starting spirit with no text for"
+                            f" '{name_key}_desc'",
+                        )
+                    )
             if not missing:
                 continue
 
@@ -1189,12 +1295,12 @@ class Validator(BaseValidator):
             for m in _IDEA_BLOCK_START.finditer(blank_quoted_strings(text)):
                 def_lines.setdefault(m.group(1), text.count("\n", 0, m.start()) + 1)
             rel = os.path.relpath(filepath, self.mod_path)
-            for idea_name, cat, key, severity in missing:
+            for idea_name, severity, category, message in missing:
                 findings.append(
                     Issue(
                         severity=severity,
-                        category="missing-idea-localisation",
-                        message=f"'{idea_name}' ({cat}) is missing loc key '{key}'",
+                        category=category,
+                        message=message,
                         file=rel,
                         line=def_lines.get(idea_name, 0),
                     )
@@ -1587,6 +1693,9 @@ class Validator(BaseValidator):
         self.validate_category_icon_frames()
         self.validate_equipment_bonus_stack()
 
+        if self.id_case and ideas_in_scope:
+            self.validate_id_case(ideas_in_scope)
+
         if self.suggest_consolidation:
             if ideas_in_scope:
                 self.validate_loc_consolidation(defined_ideas, ideas_in_scope)
@@ -1595,7 +1704,7 @@ class Validator(BaseValidator):
                 "Skipping loc-consolidation suggestions (pass --suggest-consolidation to enable)"
             )
 
-        if self.missing_name_loc or self.missing_loc:
+        if self.missing_name_loc or self.missing_starting_desc:
             self.validate_missing_localisation(defined_ideas, ideas_in_scope)
         else:
             self._log_section(
@@ -1614,16 +1723,22 @@ class Validator(BaseValidator):
 
 def _add_extra_args(parser):
     parser.add_argument(
+        "--id-case",
+        action="store_true",
+        help="Warn on uppercase after a registered country tag in idea IDs (CI passes this)",
+    )
+    parser.add_argument(
         "--missing-name-loc",
         action="store_true",
         dest="missing_name_loc",
         help="Report ideas whose name loc key is missing (CI passes this)",
     )
     parser.add_argument(
-        "--missing-loc",
+        "--missing-starting-desc",
         action="store_true",
-        dest="missing_loc",
-        help="Report ideas missing a name or _desc loc key (noisy until backlog is cleared)",
+        dest="missing_starting_desc",
+        help="Also warn on starting national spirits with a missing or blank _desc"
+        " (CI passes this)",
     )
     parser.add_argument(
         "--unused-ideas",

@@ -105,9 +105,12 @@ def test_validation_tool_change_runs_full_suite(path):
     assert groups["full_suite"] is True
     assert groups["tools"] is True
     assert all(
-        groups[name] is True for name in change_groups.GROUP_PATTERNS if name != "style"
+        groups[name] is True
+        for name in change_groups.GROUP_PATTERNS
+        if name not in ("style", "docs")
     )
     assert groups["style"] is False
+    assert groups["docs"] is False
 
 
 def test_validation_config_change_requests_focus_style_scan():
@@ -286,7 +289,6 @@ def test_unshipped_path_skips_index_validation():
     (
         "docs/src/content/changelogSections/v2-0-changes.md",
         "tools/docs_checks/check_perf_budgets.py",
-        ".github/workflows/docs-quality.yml",
     ),
 )
 def test_docs_change_runs_docs_quality(path):
@@ -295,6 +297,12 @@ def test_docs_change_runs_docs_quality(path):
     assert groups["docs"] is True
     assert groups["content"] is False
     assert groups["full_suite"] is False
+
+
+def test_docs_quality_skips_unrelated_full_suite_changes():
+    assert change_groups.classify(["tools/validation/x.py"])["docs"] is False
+    assert change_groups.classify([], dispatch=True)["docs"] is False
+    assert change_groups.classify([".github/workflows/test-suite-jobs.yml"])["docs"]
 
 
 @pytest.mark.parametrize(
@@ -346,3 +354,39 @@ def test_unrelated_change_does_not_select_ai_roles():
         spec.name == "ai-roles"
         for spec in run_validator_batch.selected_specs("targeted-a", selected)
     )
+
+
+@pytest.mark.parametrize(
+    ("paths", "dispatch", "expected"),
+    (
+        (
+            [
+                "tools/analysis/script_test_report.py",
+                "tools/tests/analysis/script_test_min_runs_test.py",
+            ],
+            False,
+            True,
+        ),
+        (
+            [
+                "tools/analysis/benchmark_report.py",
+                "tools/tests/analysis/benchmark_error_baseline_test.py",
+            ],
+            False,
+            True,
+        ),
+        (["tools/analysis/renewable_power_per_cost.py"], False, False),
+        (
+            ["tools/analysis/script_test_report.py", "validation_config.json"],
+            False,
+            False,
+        ),
+        (["tools/analysis/script_test_report.py", "common/test.txt"], False, False),
+        (["tools/analysis/script_test_report.py", "new-root.txt"], False, False),
+        (["tools/analysis/script_test_report.py"], True, False),
+        ([], False, False),
+    ),
+)
+def test_offline_report_lane_is_exact_and_fails_closed(paths, dispatch, expected):
+    groups = change_groups.classify(paths, dispatch=dispatch)
+    assert groups["offline-report-only"] is expected

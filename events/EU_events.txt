@@ -16,7 +16,7 @@ country_event = {
 
 	option = {
 		name = EUvote.1.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUvote.1.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUvote.1.a"
 		custom_effect_tooltip = eu_voting_minor_popup_tt
 	}
 }
@@ -32,7 +32,7 @@ country_event = {
 
 	option = {
 		name = EUvote.2.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUvote.2.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUvote.2.a"
 		custom_effect_tooltip = eu_voting_minor_popup_tt
 	}
 }
@@ -46,9 +46,11 @@ country_event = {
 	is_triggered_only = yes
 	minor_flavor = yes
 
+	trigger = { has_idea = EU_member }
+
 	option = {
 		name = EUvote.3.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUvote.3.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUvote.3.a"
 		custom_effect_tooltip = eu_voting_minor_popup_tt
 	}
 }
@@ -62,9 +64,11 @@ country_event = {
 	is_triggered_only = yes
 	minor_flavor = yes
 
+	trigger = { has_idea = EU_member }
+
 	option = {
 		name = EUvote.4.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUvote.4.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUvote.4.a"
 		custom_effect_tooltip = eu_voting_minor_popup_tt
 	}
 }
@@ -77,8 +81,22 @@ country_event = {
 		text = EUvote.5.d_president
 	}
 	desc = {
-		trigger = { NOT = { has_idea = EU_commission_office_idea } }
+		trigger = {
+			NOT = { has_idea = EU_commission_office_idea }
+			has_idea = EUU_voting_rights_suspended
+		}
+		text = EUvote.5.d_suspended
+	}
+	desc = {
+		trigger = {
+			NOT = { has_idea = EU_commission_office_idea }
+			EU_can_vote_in_council = yes
+		}
 		text = EUvote.5.d
+	}
+	desc = {
+		trigger = { NOT = { has_idea = EU_member } NOT = { has_idea = EU_commission_office_idea } NOT = { has_idea = EUU_voting_rights_suspended } }
+		text = EUvote.5.d_nonmember
 	}
 	picture = GFX_european_council
 	is_triggered_only = yes
@@ -86,27 +104,48 @@ country_event = {
 	option = {
 		name = EUvote.5.a
 		trigger = {
-			NOT = { has_idea = EU_commission_office_idea }
+			check_variable = { global.current_active_vote_disp = 111 }
 			EU_can_vote_in_council = yes
 			NOT = { is_in_array = { array = global.EU_active_vote_rejecters value = THIS } }
 		}
-		log = "[GetDateText]: [ROOT.GetName]: event EUvote.5.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUvote.5.a"
 		custom_effect_tooltip = EUvote_5_reject_tt
-		hidden_effect = { EU_cast_council_reject_vote = yes }
+		hidden_effect = {
+			if = {
+				limit = { check_variable = { global.current_active_vote_disp = 111 } EU_can_vote_in_council = yes }
+				EU_cast_council_reject_vote = yes
+			}
+		}
 	}
 
 	option = {
 		name = EUvote.5.b
-		trigger = { NOT = { has_idea = EU_commission_office_idea } }
-		log = "[GetDateText]: [ROOT.GetName]: event EUvote.5.b"
+		trigger = {
+			NOT = { has_idea = EU_commission_office_idea }
+			EU_can_vote_in_council = yes
+		}
+		log = "[GetDateText]: [ROOT.GetTag]: event EUvote.5.b"
 		custom_effect_tooltip = EUvote_5_abstain_tt
 	}
 
 	option = {
 		name = EUvote.5.c
 		trigger = { has_idea = EU_commission_office_idea }
-		log = "[GetDateText]: [ROOT.GetName]: event EUvote.5.c"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUvote.5.c"
 		custom_effect_tooltip = EUvote_5_president_tt
+	}
+
+	option = {
+		name = EUvote.5.suspended
+		trigger = {
+			NOT = { has_idea = EU_commission_office_idea }
+			has_idea = EUU_voting_rights_suspended
+		}
+	}
+
+	option = {
+		name = EUvote.5.nonmember
+		trigger = { NOT = { has_idea = EU_member } NOT = { has_idea = EU_commission_office_idea } NOT = { has_idea = EUU_voting_rights_suspended } }
 	}
 }
 
@@ -119,8 +158,38 @@ country_event = {
 
 	option = {
 		name = EUvote.6.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUvote.6.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUvote.6.a"
 		custom_effect_tooltip = EUvote_6_tt
+	}
+}
+
+country_event = {
+	id = EUvote.7
+	hidden = yes
+	is_triggered_only = yes
+
+	immediate = { focus_EU111_QMV_result = yes }
+}
+
+# Resolves expired Council and Parliament votes, fired by EU_close_expired_votes
+country_event = {
+	id = EUvote.8
+	hidden = yes
+	is_triggered_only = yes
+
+	immediate = {
+		if = {
+			limit = { EU_council_vote_expired = yes }
+			apply_EU_QMV_result = yes
+		}
+		if = {
+			limit = { EU_parliament_vote_expired = yes }
+			if = {
+				limit = { check_variable = { var = global.active_MEP_Support value = global.MEP_Majority compare = greater_than_or_equals } }
+				EU_finalize_passed_agenda = yes
+			}
+			else = { EU_drop_parliament_agenda = yes }
+		}
 	}
 }
 
@@ -135,7 +204,7 @@ country_event = {
 
 	option = {
 		name = EUbudget.10.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUbudget.10.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUbudget.10.a"
 		custom_effect_tooltip = eu_voting_minor_popup_tt
 	}
 }
@@ -151,7 +220,7 @@ country_event = {
 
 	option = {
 		name = EUbudget.11.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUbudget.11.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUbudget.11.a"
 		custom_effect_tooltip = eu_voting_minor_popup_tt
 	}
 }
@@ -167,7 +236,7 @@ country_event = {
 
 	option = {
 		name = EUbudget.20.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUbudget.20.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUbudget.20.a"
 		custom_effect_tooltip = eu_voting_minor_popup_tt
 	}
 }
@@ -183,7 +252,7 @@ country_event = {
 
 	option = {
 		name = EUbudget.21.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUbudget.21.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUbudget.21.a"
 		custom_effect_tooltip = eu_voting_minor_popup_tt
 	}
 }
@@ -195,7 +264,7 @@ country_event = {
 	hidden = yes
 
 	immediate = {
-		log = "[GetDateText]: [ROOT.GetName]: event EUbudget.30"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUbudget.30"
 		distribute_EU_budget = yes
 	}
 }
@@ -209,7 +278,7 @@ country_event = {
 
 	option = { #a
 		name = EUevent.4.a
-		log = "[GetDateText]: [THIS.GetName]: event EUevent.4.a"
+		log = "[GetDateText]: [THIS.GetTag]: event EUevent.4.a"
 		if = { limit = { NOT = { original_tag = FROM } }
 			FROM = {
 				annex_country = {
@@ -239,7 +308,7 @@ country_event = {
 	# The Euro is at Stake!
 	option = {
 		name = EUevent.5.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUevent.5.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUevent.5.a"
 		for_each_scope_loop = {
 			array = global.EU_member
 			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
@@ -268,7 +337,7 @@ country_event = {
 	# - European Union Debt Crisis Will Never Happen
 	option = {
 		name = EUevent.6.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUevent.6.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUevent.6.a"
 		set_global_flag = eurozone_reforms
 		set_temp_variable = { modify_europeanism = 0.10 }
 		europeanism_change = yes
@@ -290,7 +359,7 @@ country_event = {
 	# So they begin
 	option = {
 		name = EUevent.7.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUevent.7.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUevent.7.a"
 		for_each_scope_loop = {
 			array = global.EU_member
 			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
@@ -310,7 +379,7 @@ country_event = {
 	# two years
 	option = { #a
 		name = EUevent.8.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUevent.8.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUevent.8.a"
 		remove_ideas = EUU_national_dept_crisis_eu
 		add_timed_idea = { idea = austerity days = 730 }
 	}
@@ -326,7 +395,7 @@ country_event = {
 
 	option = {
 		name = EUevent.9.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUevent.9.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUevent.9.a"
 		ROOT = {
 			add_timed_idea = {
 				idea = no_deal_exit
@@ -348,7 +417,7 @@ country_event = {
 
 	option = {
 		name = EUevent.10.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUevent.10.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUevent.10.a"
 		ROOT = {
 			transfer_navy = {
 				target = FROM
@@ -366,7 +435,7 @@ country_event = {
 
 	option = { #b no
 		name = EUevent.10.b
-		log = "[GetDateText]: [ROOT.GetName]: event EUevent.10.b"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUevent.10.b"
 		for_each_scope_loop = {
 			array = global.EU_member
 			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
@@ -388,7 +457,7 @@ country_event = {
 
 	option = { #a yes
 		name = EUevent.18.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUevent.18.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUevent.18.a"
 
 		# Only host if we own a province bordering the exercise target; otherwise the mission is uncompletable.
 		if = {
@@ -443,7 +512,7 @@ country_event = {
 
 	option = { #a yes
 		name = EUevent.20.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUevent.20.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUevent.20.a"
 		set_temp_variable = { gdp_percent = FROM.gdp_total }
 		set_temp_variable = { treasury_change = { value = gdp_percent multiply = -0.05 } }
 		modify_treasury_effect = yes
@@ -487,11 +556,12 @@ country_event = {
 	# Focus on Anti-Asylum Policies
 	option = {
 		name = EUevent.22.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUevent.22.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUevent.22.a"
 		for_each_scope_loop = {
 			array = global.EU_member
 			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
 			add_ideas = Migrant_Crisis_Europe
+			unlock_decision_category_tooltip = EU_migrant_crisis_category
 		}
 	}
 }
@@ -506,7 +576,7 @@ country_event = {
 
 	option = {
 		name = EUelection.1.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUelection.1.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUelection.1.a"
 		clear_EU_Parliament = yes
 		election_EU_Parliament = yes
 
@@ -528,7 +598,7 @@ country_event = {
 
 	option = { #a
 		name = EUelection.2.a
-		log = "[GetDateText]: [ROOT.GetName]: event EUelection.2.a"
+		log = "[GetDateText]: [ROOT.GetTag]: event EUelection.2.a"
 		clear_EU_Parliament = yes
 		election_EU_Parliament = yes
 	}
@@ -551,7 +621,7 @@ country_event = {
 	option = {
 		name = EUevent.23.a
 		trigger = { FROM = { eu_infrastructure_grant_available = yes } }
-		log = "[GetDateText]: [This.GetName]: EUevent.23.a executed"
+		log = "[GetDateText]: [This.GetTag]: EUevent.23.a executed"
 		FROM = { invest_in_EU_single_market_infra = yes }
 		ai_chance = {
 			base = 60
@@ -614,5 +684,32 @@ news_event = {
 	is_triggered_only = yes
 	option = {
 		name = EU_POTEF_news.6.a
+	}
+}
+
+country_event = {
+	id = EUvote.51
+	hidden = yes
+	is_triggered_only = yes
+	immediate = {
+		if = { limit = { EU_voting_ai_stream_eligible = yes } EU_ai_council_law_proposal_pulse = yes }
+	}
+}
+
+country_event = {
+	id = EUvote.52
+	hidden = yes
+	is_triggered_only = yes
+	immediate = {
+		if = { limit = { EU_voting_ai_stream_eligible = yes } EU_ai_parliament_law_proposal_pulse = yes }
+	}
+}
+
+country_event = {
+	id = EUvote.53
+	hidden = yes
+	is_triggered_only = yes
+	immediate = {
+		if = { limit = { EU_european_union_panel_ai_eligible = yes } EU_ai_main_gui_pulse = yes }
 	}
 }

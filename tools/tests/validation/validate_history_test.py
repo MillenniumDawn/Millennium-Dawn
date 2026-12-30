@@ -9,7 +9,6 @@ import validate_history as V
 from shared.suite import (
     assert_findings,
     build_validator,
-    checks_called_by_run,
     run_validator,
     write_tree,
 )
@@ -860,9 +859,20 @@ _BAD_COUNTRY = _text(
     _techs("child_tech", "sp_tech"),
     _if(_dlc(_NSB), _complete("sp_open"), otherwise=[_techs("nsb_tech")]),
     _variant("Ghost", "engine_slot = engine_9"),
+    "set_variable = { small_medium_business_owners = 75 }",
+)
+
+_FACTION_IDEAS = _block(
+    "ideas",
+    _block(
+        "internal_factions",
+        _block("small_medium_business_owners", "cost = 1500"),
+        _block("intelligence_community", "cost = 1500"),
+    ),
 )
 
 _MOD = {
+    "common/ideas/00_law_internal_factions_ideas.txt": _FACTION_IDEAS,
     "common/technologies/md.txt": _text(
         _block(
             "technologies",
@@ -923,14 +933,6 @@ _BROKEN = {
 }
 
 
-def test_run_validations_calls_every_check(tmp_path, monkeypatch):
-    called, checks = checks_called_by_run(
-        build_validator(V.Validator, tmp_path), monkeypatch
-    )
-
-    assert called == checks
-
-
 def test_clean_mod_passes_every_check(tmp_path):
     validator = run_validator(V.Validator, write_tree(tmp_path, _MOD))
 
@@ -957,6 +959,8 @@ def test_each_check_reports_its_own_finding(tmp_path):
         'BAD - Bad.txt: variant "Ghost" uses engine_9 without enabling tech '
         "advanced_engines",
         'oob references "BAD_missing" but no history/units/BAD_missing.txt file exists',
+        "small_medium_business_owners sets a faction id without _opinion; "
+        "use small_medium_business_owners_opinion so setup_init_factions does not reset it to 50",
         "sp:sp_liar: project_output claims to unlock child_tech, but child_tech "
         "is gated by no project, and this project gates nothing",
     ]
@@ -1099,3 +1103,58 @@ def test_influence_order_reports_staged_country_only(tmp_path):
     assert {
         (issue.file, issue.line, issue.category) for issue in validator._issues
     } == {(_COUNTRY_FILE, 1, "history-influence-order")}
+
+
+_FACTION_IDS = {"small_medium_business_owners", "intelligence_community"}
+# case: (source, lines expected to be flagged)
+_FACTION_OPINION_CASES = {
+    "suffixed opinion": (
+        "set_variable = { small_medium_business_owners_opinion = 75 }",
+        [],
+    ),
+    "suffixed var form": (
+        "set_variable = { var = small_medium_business_owners_opinion value = 75 }",
+        [],
+    ),
+    "bare id": ("set_variable = { small_medium_business_owners = 75 }", [1]),
+    "bare id in var form": (
+        "set_variable = { var = intelligence_community value = 40 }",
+        [1],
+    ),
+    "unrelated variable": ("set_variable = { ruling_party = 3 }", []),
+    "commented and quoted": (
+        "# set_variable = { small_medium_business_owners = 75 }\n"
+        'log = "set_variable = { small_medium_business_owners = 75 }"',
+        [],
+    ),
+    "multiple lines": (
+        "2000.1.1 = {\n"
+        "\tset_variable = { small_medium_business_owners_opinion = 75 }\n"
+        "\tset_variable = { small_medium_business_owners = 75 }\n"
+        "}\n"
+        "2010.1.1 = {\n"
+        "\tset_variable = { intelligence_community = 40 }\n"
+        "}",
+        [3, 6],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "source,expected_lines",
+    _FACTION_OPINION_CASES.values(),
+    ids=_FACTION_OPINION_CASES,
+)
+def test_faction_opinion_variables(tmp_path, source, expected_lines):
+    path = _country(tmp_path, source)
+    results = V.check_faction_opinion_variables((path, _FACTION_IDS))
+    assert [
+        int(result.split(":", 1)[1].split(" ", 1)[0]) for result in results
+    ] == expected_lines
+    for result in results:
+        assert "sets a faction id without _opinion" in result
+
+
+def test_faction_opinion_variables_needs_idea_definitions(tmp_path):
+    path = _country(tmp_path, "set_variable = { small_medium_business_owners = 75 }")
+    assert V.check_faction_opinion_variables((path, set())) == []

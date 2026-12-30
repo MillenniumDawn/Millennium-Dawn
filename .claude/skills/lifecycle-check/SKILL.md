@@ -1,62 +1,26 @@
 ---
 name: lifecycle-check
-description: 'Audit a country branch against the focus tree lifecycle checklist (focus tree, ideas, decisions, OOB, characters, loc, namelists, AI, game rules, graphics, changelog), reporting done/missing/partial per item. Use when asked if a country''s content is complete or review-ready, e.g. "/lifecycle-check UKR".'
+description: Check a country's focus tree lifecycle for missing work and readiness for review.
 ---
 
-**Syntax:** `/lifecycle-check [TAG]`. Without a TAG, infer it from the most frequent
-country prefix in `git diff origin/main...HEAD --name-only`.
+# Check country progress
 
-Read `docs/src/content/resources/focus-tree-lifecycle-checklist.md` first.
+TAG: $ARGUMENTS. If absent, infer from `git diff origin/main...HEAD --name-only`.
+Ask if ambiguous. Use [the lifecycle checklist](../../../docs/src/content/resources/focus-tree-lifecycle-checklist.md)
+for the items and phases, not a fixed list of filenames.
 
-## Checks
+- Resolve trees by country filter per “Files and container” in
+  `.claude/docs/focus-tree-reference.md`. Include shared focuses. Compare rewards
+  with focus count and inspect stubs.
+- Trace actual idea, decision, event, AI strategy and game rule IDs. Follow
+  history to active OOBs, characters and name lists. Check roles against forces.
+- Resolve English keys across files, including shared files. Check party hooks,
+  scripted text, icons and portrait paths. A directory or placeholder is not proof.
+- Require [changelog](../changelog/SKILL.md) coverage only for qualifying changes.
+  Check first contributions against `docs/src/content/misc/authors.md`.
+- Require evidence for approvals, testing, error logs and handoffs. Draft approval
+  precedes coding. Do not infer manual steps from files.
 
-Mark each item Done, Missing, or Partial (the file exists but looks like a stub).
-
-Drafting cannot be checked from files. Remind the user that draft approval comes before
-coding.
-
-### Coding
-
-| Item                    | How to check                                                           |
-| ----------------------- | ---------------------------------------------------------------------- |
-| Focus tree file         | `common/national_focus/05_TAG.txt` exists and is non-empty             |
-| Focus tree rewards      | Count `completion_reward` blocks vs focus count to spot stubs          |
-| National ideas          | `common/ideas/TAG.txt` exists; grep for `idea` blocks                  |
-| National decisions      | `common/decisions/TAG*.txt` (or under `categories/`) exists            |
-| History file updated    | `history/countries/TAG*.txt` in branch diff, or exists and non-trivial |
-| OOB file                | `history/units/TAG_*.txt` exists                                       |
-| Character file          | `common/characters/TAG.txt` has a `general` or `field_marshal` block   |
-| Party localisation      | `localisation/english/` contains a file with `TAG.` ideology keys      |
-| Focus localisation      | `localisation/english/MD_focus_TAG_l_english.yml` non-empty            |
-| Ideas localisation      | `localisation/english/` file with `TAG_idea_` or `TAG_spirit_` keys    |
-| Decisions localisation  | `localisation/english/` contains a file with decision keys for TAG     |
-| Unit namelists          | TAG name entries in `common/units/names/` or `names_divisions/`        |
-| Investment/Influence AI | `common/ai_strategy/TAG*.txt` has investment or influence entries      |
-| Game rules              | `common/game_rules/` contains a rule referencing TAG                   |
-| Scripted localisation   | `common/scripted_localisation/` file with TAG entries (if used)        |
-
-### Graphics
-
-| Item             | How to check                                                    |
-| ---------------- | --------------------------------------------------------------- |
-| Focus icons      | Every focus has `icon =`; flag placeholders like `goal_unknown` |
-| Idea icons       | Grep the ideas file for `picture =`                             |
-| Leader portraits | `gfx/leaders/TAG/` exists and contains at least one `.dds` file |
-
-### Polish and completion
-
-| Item            | How to check                                                |
-| --------------- | ----------------------------------------------------------- |
-| Spell-check     | Manual review needed                                        |
-| error.log clear | Requires an in-game test                                    |
-| Playtest        | Requires manual confirmation                                |
-| Code compliance | Recommend `/content-review` and `/audit`                    |
-| Changelog entry | Grep `Changelog.txt` for the TAG or country name            |
-| Authors updated | Confirm manually against `docs/src/content/misc/authors.md` |
-
-## Output
-
-One line per item, grouped by phase, with `[✓]`, `[✗]`, `[~]`, or `[?]`, the item name,
-and the path or reason. End with a count of done, missing, partial, and manual-only.
-Flag any missing item required before lead review: focus tree, OOB, localisation,
-changelog.
+Lead with missing trees, OOBs or English text. Group applicable items by phase,
+one path or reason per line. Use `[✓]` done, `[✗]` missing, `[~]` partial or `[?]`
+manual confirmation needed. Total each status.

@@ -178,7 +178,7 @@ def test_quoted_string_preserved_byte_exact():
             "\tTAG_test_idea = {",
             '\t\tname = "My Fancy Idea, with punctuation."',
             "\t\ton_add = {",
-            '\t\t\tlog = "[GetDateText]: [Root.GetName]: custom message"',
+            '\t\t\tlog = "[GetDateText]: [Root.GetTag]: custom message"',
             "\t\t\tadd_stability = 0.05",
             "\t\t}",
             "\t}",
@@ -187,7 +187,7 @@ def test_quoted_string_preserved_byte_exact():
     out = _standardize(block)
     text = "\n".join(out)
     assert '"My Fancy Idea, with punctuation."' in text
-    assert '"[GetDateText]: [Root.GetName]: custom message"' in text
+    assert '"[GetDateText]: [Root.GetTag]: custom message"' in text
 
 
 def test_allowed_tag_rewritten_to_original_tag():
@@ -364,7 +364,7 @@ _IDEA_LOG_ROWS = {
     ("written", "emitted"), _IDEA_LOG_ROWS.values(), ids=_IDEA_LOG_ROWS
 )
 def test_stock_idea_log_names_its_own_idea(written, emitted):
-    prefix = "[GetDateText]: [Root.GetName]: "
+    prefix = "[GetDateText]: [Root.GetTag]: "
     out = _standardize(
         _idea(
             [
@@ -408,14 +408,14 @@ def test_on_remove_stock_log_says_removed():
                 "\tTAG_log = {",
                 "\t\tpicture = x",
                 "\t\ton_remove = {",
-                '\t\t\tlog = "[GetDateText]: [Root.GetName]: remove idea TAG_log"',
+                '\t\t\tlog = "[GetDateText]: [Root.GetTag]: remove idea TAG_log"',
                 "\t\t\tadd_stability = -0.05",
                 "\t\t}",
                 "\t}",
             ]
         )
     )
-    assert '\t\t\tlog = "[GetDateText]: [Root.GetName]: Idea TAG_log removed"' in out
+    assert '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Idea TAG_log removed"' in out
 
 
 def test_single_line_on_add_with_effects_is_exploded_and_logged():
@@ -433,7 +433,7 @@ def test_single_line_on_add_with_effects_is_exploded_and_logged():
         "\tTAG_lifecycle = {",
         "\t\tpicture = x",
         "\t\ton_add = {",
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: Idea TAG_lifecycle added"',
+        '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Idea TAG_lifecycle added"',
         "\t\t\tadd_stability = 0.05",
         "\t\t}",
         "\t}",
@@ -448,7 +448,7 @@ def test_nested_single_leaf_child_in_lifecycle_block_collapses():
                 "\tTAG_lifecycle = {",
                 "\t\tpicture = x",
                 "\t\ton_remove = {",
-                '\t\t\tlog = "[GetDateText]: [Root.GetName]: Idea TAG_lifecycle removed"',
+                '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Idea TAG_lifecycle removed"',
                 "\t\t\tTAG = {",
                 "\t\t\t\tcountry_event = arme.185",
                 "\t\t\t}",
@@ -468,7 +468,7 @@ def test_multi_leaf_child_in_lifecycle_block_stays_multiline():
                 "\tTAG_lifecycle = {",
                 "\t\tpicture = x",
                 "\t\ton_remove = {",
-                '\t\t\tlog = "[GetDateText]: [Root.GetName]: Idea TAG_lifecycle removed"',
+                '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Idea TAG_lifecycle removed"',
                 "\t\t\tSOV = {",
                 "\t\t\t\tadd_opinion_modifier = {",
                 "\t\t\t\t\ttarget = ARM",
@@ -493,7 +493,7 @@ def test_effectless_lifecycle_blocks_are_dropped():
                 "\t\ton_add = {",
                 "\t\t}",
                 "\t\ton_remove = {",
-                '\t\t\tlog = "[GetDateText]: [Root.GetName]: Idea TAG_lifecycle removed"',
+                '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Idea TAG_lifecycle removed"',
                 "\t\t}",
                 "\t}",
             ]

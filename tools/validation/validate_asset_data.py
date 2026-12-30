@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Catch broken 3D model meshes and texture data.
 
-Every `.dds` under gfx/ and map/ must hold DDS data. The folder's format and
-mipmap rules block staged or PR-changed textures and warn in a manual scan.
-The DDS checks only read headers and need no third-party packages.
+Every `.dds` under gfx/ and map/ must hold DDS data. The folder's format,
+mipmap and portrait size rules block staged or PR-changed textures and warn in
+a manual scan. The DDS checks only read headers and need no third-party packages.
 
 The commit hook also runs the checks of tools/assets/audit_models.py for
 files under gfx/models. Broken mesh data is an ERROR; triangle counts and
@@ -91,6 +91,12 @@ def _standard_problems(head, rel_path):
         problem = _format_problem(head, format_rule, min(width, height))
         if problem:
             problems.append(problem)
+    sizes = standards.portrait_sizes(rel_path)
+    if sizes and (width, height) not in sizes:
+        problems.append(
+            f"crop {width}x{height} to shape, then resize to "
+            + " or ".join(f"{w}x{h}" for w, h in sizes)
+        )
     has_mipmaps = flags & 0x20000 and count > 1
     if (
         mip_rule == standards.MIPMAP_NEEDED

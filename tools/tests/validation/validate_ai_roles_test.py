@@ -7,11 +7,12 @@ every typo has to be reported with the file, the line, and the closest match.
 """
 
 import validate_ai_roles as V
+from shared.suite import build_validator
 from shared.suite import write_under_str as _write
 
 
 def _validator(tmp_path):
-    return V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    return build_validator(V.Validator, tmp_path)
 
 
 def test_collect_roles_from_file_ignores_commented_definitions(tmp_path):

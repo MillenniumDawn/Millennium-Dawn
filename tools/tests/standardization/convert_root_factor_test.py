@@ -5,20 +5,18 @@ inside ``modifier`` children. The helper renames root factor to base without
 touching modifier factors, and backs off when a root base already exists.
 """
 
+import pytest
 from shared_utils import convert_root_factor_to_base
 from standardize_focus_tree import extract_focus_properties, format_focus_block
 
 
-def test_multiline_root_factor_converted():
-    block = [
-        "\t\tai_will_do = {",
-        "\t\t\tfactor = 5",
-        "\t\t}",
-    ]
+@pytest.mark.parametrize("end", ["", "\n"], ids=["bare lines", "file lines"])
+def test_multiline_root_factor_converted(end):
+    block = [f"\t\tai_will_do = {{{end}", f"\t\t\tfactor = 5{end}", f"\t\t}}{end}"]
     assert convert_root_factor_to_base(block) == [
-        "\t\tai_will_do = {",
-        "\t\t\tbase = 5",
-        "\t\t}",
+        f"\t\tai_will_do = {{{end}",
+        f"\t\t\tbase = 5{end}",
+        f"\t\t}}{end}",
     ]
 
 

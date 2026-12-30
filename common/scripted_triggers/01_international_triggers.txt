@@ -20,6 +20,39 @@ has_auto_ga_vote = {
 	}
 }
 
+un_ga_sway_vote_is_open = {
+	has_global_flag = current_ongoing_ga_vote
+	check_variable = { global.num_days < global.un_ga_vote_end_day }
+}
+
+# THIS is the voter and ROOT is the country offering to sway it.
+un_ga_can_start_sway = {
+	un_ga_sway_vote_is_open = yes
+	NOT = {
+		OR = {
+			has_country_flag = has_had_current_un_ga_vote_swayed
+			ROOT = { has_variable = un_ga_sway_draft_end_day }
+			has_variable = un_ga_sway_offer_end_day@ROOT
+		}
+	}
+}
+
+un_ga_sway_draft_is_current = {
+	un_ga_sway_vote_is_open = yes
+	check_variable = { un_ga_sway_draft_end_day = global.un_ga_vote_end_day }
+	var:un_ga_sway_draft_target = {
+		exists = yes
+		NOT = { has_country_flag = has_had_current_un_ga_vote_swayed }
+	}
+}
+
+# FROM is the offer sender. One pending offer per sender keeps this snapshot stable.
+un_ga_sway_offer_is_current = {
+	un_ga_sway_vote_is_open = yes
+	check_variable = { un_ga_sway_offer_end_day@FROM = global.un_ga_vote_end_day }
+	NOT = { has_country_flag = has_had_current_un_ga_vote_swayed }
+}
+
 # selected_pmc: 1 Blackwater, 2 Wagner, 3 Aegis, 4 Constellis, 5 MD
 is_major_company = {
 	custom_trigger_tooltip = {
@@ -67,6 +100,48 @@ can_seek_permanent_unsc_seat = {
 	NOT = { has_idea = non_state_actor }
 }
 
+# Trigger: unsc_can_lobby_permanent_member
+# Purpose: Checks that THIS can lobby a permanent member for its own seat bid
+# Parameters:
+# - v: the permanent member
+unsc_can_lobby_permanent_member = {
+	custom_trigger_tooltip = {
+		tooltip = UNSC_member_not_lobbied_tt
+		var:v = {
+			exists = yes
+			NOT = { has_country_flag = recognition_campaign_UNSC@PREV }
+		}
+	}
+	custom_trigger_tooltip = {
+		tooltip = UNSC_bid_not_submitted_tt
+		NOT = { check_variable = { global.unsc_permanent_seat_applicant = THIS.id } }
+	}
+	var:v = { has_opinion = { target = PREV value > 50 } }
+	has_political_power > 249
+}
+
+unsc_can_submit_permanent_seat_application = {
+	custom_trigger_tooltip = {
+		tooltip = UNSC_retry_cooldown_tt
+		NOT = { has_country_flag = unsc_permanent_seat_retry_cooldown }
+	}
+	custom_trigger_tooltip = {
+		tooltip = UNSC_no_active_application_tt
+		NOT = { has_global_flag = unsc_permanent_seat_application_active }
+		NOT = { has_global_flag = sc_action_against@THIS }
+	}
+	custom_trigger_tooltip = {
+		tooltip = security_council_support_tt
+		# all_of_scopes passes vacuously on an empty array, which would be a free seat.
+		check_variable = { global.p5_sc_members^num > 0 }
+		all_of_scopes = {
+			array = global.p5_sc_members
+			has_country_flag = recognition_campaign_UNSC@PREV
+		}
+	}
+	has_political_power > 99
+}
+
 can_campaign_for_permanent_unsc_seat = {
 	OR = {
 		has_completed_focus = ALG_seek_security_council_seat
@@ -86,14 +161,6 @@ is_on_un_sec_council = {
 	}
 }
 
-un_sc_voting_result_trigger = {
-	custom_trigger_tooltip = {
-		tooltip = ongoing_sc_vote_tt
-		check_variable = { var = global.security_council_vote_yes^num value = global.un_sc_required_yes compare = greater_than_or_equals }
-		NOT = { has_global_flag = security_council_veto }
-	}
-}
-
 un_ga_2_3_required = {
 	custom_trigger_tooltip = {
 		tooltip = un_ga_2_3_required_tt
@@ -110,18 +177,13 @@ is_full_state = {
 }
 
 pmc_can_recruit = {
-	set_temp_variable = { max_merc_count = 1 }
-	if = {
-		limit = { hidden_trigger = { check_variable = { gdp_total > 5000 } } }
-		set_temp_variable = { max_merc_count = 4 }
-	}
-	else_if = {
-		limit = { hidden_trigger = { check_variable = { gdp_total > 2000 } } }
-		set_temp_variable = { max_merc_count = 3 }
-	}
-	else_if = {
-		limit = { hidden_trigger = { check_variable = { gdp_total > 500 } } }
-		set_temp_variable = { max_merc_count = 2 }
+	set_temp_variable = {
+		max_merc_count = {
+			value = 1
+			if = { limit = { value = gdp_total greater_than = 500 } add = 1 }
+			if = { limit = { value = gdp_total greater_than = 2000 } add = 1 }
+			if = { limit = { value = gdp_total greater_than = 5000 } add = 1 }
+		}
 	}
 
 	custom_trigger_tooltip = {
@@ -237,5 +299,63 @@ has_valid_ct_nation_selected = {
 	var:selected_ct_nation = {
 		exists = yes
 		NOT = { tag = PREV }
+	}
+}
+
+# Scope: a breakaway state. PREV: the nation deciding on it.
+# Inside any_of_scopes, PREV is the breakaway and PREV.PREV is the deciding nation (no temp variable needed).
+# True when PREV is an original owner, a listed supporter, an ally or guarantor of an owner,
+# or clearly friendlier to an owner than to the breakaway. Never true once PREV recognises it.
+recog_prev_backs_original_owner = {
+	NOT = { is_in_array = { recognised_by = PREV } }
+	OR = {
+		is_in_array = { original_owners = PREV }
+		is_in_array = { original_owner_supporters = PREV }
+		any_of_scopes = {
+			array = original_owners
+			exists = yes
+			PREV.PREV = {
+				OR = {
+					is_ally_with = PREV
+					has_guaranteed = PREV
+				}
+			}
+		}
+		AND = {
+			PREV = { NOT = { has_opinion = { target = PREV value > 50 } } }
+			any_of_scopes = {
+				array = original_owners
+				exists = yes
+				PREV.PREV = { has_opinion = { target = PREV value > 50 } }
+			}
+		}
+	}
+}
+
+# Scope: a breakaway state. PREV: the nation deciding on it.
+# Inside any_of_scopes, PREV is the breakaway and PREV.PREV is the deciding nation (no temp variable needed).
+# True when an original owner is too strong to cross. Great and super powers deter everyone not at
+# war with them or at opinion -100 or below, large and regional powers everyone above opinion -50.
+recog_prev_deterred_by_owner_power = {
+	any_of_scopes = {
+		array = original_owners
+		exists = yes
+		NOT = { has_war_with = PREV.PREV }
+		OR = {
+			AND = {
+				OR = {
+					has_idea = super_power
+					has_idea = great_power
+				}
+				PREV.PREV = { has_opinion = { target = PREV value > -100 } }
+			}
+			AND = {
+				OR = {
+					has_idea = large_power
+					has_idea = regional_power
+				}
+				PREV.PREV = { has_opinion = { target = PREV value > -50 } }
+			}
+		}
 	}
 }

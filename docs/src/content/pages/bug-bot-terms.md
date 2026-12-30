@@ -2,7 +2,7 @@
 title: Bug Bot Terms of Service
 description: The terms under which the Millennium Dawn Bug Bot is provided to the community. Covers acceptable use, what the team promises, and the limits of liability.
 permalink: /bug-bot-terms/
-last_updated: 2026-11-09
+last_updated: 2026-12-21
 ---
 
 These terms cover the [Millennium Dawn Bug Bot](/bug-bot/), the Discord bot used in the Millennium Dawn community to turn bug reports and suggestions posted in our Discord forum into issues on our public GitHub tracker. The bot is operated by the Millennium Dawn team, a volunteer, non-profit mod project. In these terms, "we" means that team and "you" means anyone who uses the bot or posts in a tracked forum channel.
@@ -13,7 +13,7 @@ For what the bot collects, how that data is used, and how to have it deleted, se
 
 ## What the bot does
 
-The bot reads posts and replies in tracked forum channels on our Discord server, processes the text, and publishes it as an issue on our public [GitHub repository](https://github.com/MillenniumDawn/Millennium-Dawn/issues). An AI model, self-hosted or run on Ollama's cloud, may be used to suggest a title, severity, and likely cause for the report before the issue is filed. The bot also accepts a small set of commands: `/register` to link your GitHub username, `/whoami` to show that link, `/privacy` for a short data summary, and `/forget` to delete the data the bot holds about you.
+The bot reads posts and replies in tracked forum channels on our Discord server, processes the text, and publishes it as an issue on our public [GitHub repository](https://github.com/MillenniumDawn/Millennium-Dawn/issues). An AI model, run on OpenAI's API, on Ollama's cloud, or self-hosted, may be used to check the report and suggest a title, severity, and likely cause. It may receive your report text, follow-up replies, screenshots, and attached log files. The bot also accepts a small set of commands: `/register` to link your GitHub username, `/whoami` to show that link, `/privacy` for a short data summary, and `/forget` to erase the data linked to your account from the bot's live database.
 
 Beyond the report you post, the bot keeps your public Discord user ID (the numeric account ID, not your username) so the team can ping you on the issue thread for follow-ups. Linking a GitHub username with `/register` is opt-in, added by the team for ease of tracking reports, not to profile you. For registered users, the bot also caches one Discord display name for assignment autocomplete. The bot does not collect your email, presence, member list, or anything else unrelated to filing a report. For the full list of what is collected and how long it is kept, see the [privacy policy](/bug-bot-privacy/).
 
@@ -40,7 +40,7 @@ We will:
 
 - Process only the data described in the privacy policy.
 - Not sell or share your data with advertisers or data brokers.
-- Honor `/forget` and equivalent email requests to delete the data the bot holds about you, subject to the limits below.
+- Honor `/forget` and equivalent email requests to erase the data linked to your account from the bot's live database, subject to the limits below.
 - Notify affected users of any unauthorized access to bot-stored data, as required by law.
 
 ## What we do not promise
@@ -65,7 +65,7 @@ You confirm that you have the rights needed to grant this license. If you do not
 
 ## Deleting your data and closing the loop
 
-- Run **`/forget`** in Discord to delete the data the bot holds about you. This removes your `/register` entry and de-identifies your Discord ID from stored reports and logs. Published GitHub issues already carry no Discord username; the report text stays as the tracked bug. If you need an issue itself removed, ask a maintainer.
+- Run **`/forget`** in Discord to erase the data linked to your account from the bot's live database. This removes your `/register` entry and clears your Discord ID from linked reports and their history. It does not rewrite logs, copies of logs, or backups, and it does not remove public GitHub issues, comments, or attachments. Published GitHub issues already carry no Discord username. If you need content removed from GitHub, ask a maintainer.
 - If you can no longer use Discord commands (for example, you left the server), email us at <millenniumdawnmod@gmail.com> and we will do the same on request.
 - For the full data-handling details, including how long logs, webhook payloads, attachment-recovery data, and cached display names are kept, see the [Bug Bot Privacy Policy](/bug-bot-privacy/).
 

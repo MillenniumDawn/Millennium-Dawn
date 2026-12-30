@@ -17,12 +17,8 @@ from pathlib import Path
 import fix_styling
 import pytest
 from fix_styling import fix_file, fix_file_dry_run, fix_line
+from shared.suite import call_main
 from shared.suite import write_text as _write
-
-
-def _run_main(monkeypatch, *argv):
-    monkeypatch.setattr(sys, "argv", [fix_styling.__file__, *argv])
-    return fix_styling.main()
 
 
 def test_pads_inline_block():
@@ -238,7 +234,7 @@ def test_main_fixes_the_files_it_is_given(tmp_path, monkeypatch, capsys):
     path = tmp_path / "focus.txt"
     _write(path, "cost=10\n")
 
-    assert _run_main(monkeypatch, str(path)) == 0
+    assert call_main(monkeypatch, fix_styling, str(path)) == 0
 
     assert path.read_bytes() == b"cost = 10\n"
     assert "Fixed 1 issues in 1 files" in capsys.readouterr().out
@@ -249,14 +245,14 @@ def test_main_dry_run_leaves_the_file_alone(tmp_path, monkeypatch, capsys):
     original = "cost=10\n"
     _write(path, original)
 
-    assert _run_main(monkeypatch, "--dry-run", str(path)) == 0
+    assert call_main(monkeypatch, fix_styling, "--dry-run", str(path)) == 0
 
     assert path.read_bytes() == original.encode()
     assert "Would fix 1 issues in 1 files" in capsys.readouterr().out
 
 
 def test_main_reports_nothing_to_do(tmp_path, monkeypatch, capsys):
-    assert _run_main(monkeypatch, str(tmp_path / "gone.txt")) == 0
+    assert call_main(monkeypatch, fix_styling, str(tmp_path / "gone.txt")) == 0
 
     assert "No files to process" in capsys.readouterr().out
 
@@ -268,7 +264,7 @@ def test_main_truncates_only_a_long_unfixable_list(
     path = tmp_path / "quotes.txt"
     _write(path, '\tlog = "unterminated\n' * count)
 
-    assert _run_main(monkeypatch, str(path)) == 0
+    assert call_main(monkeypatch, fix_styling, str(path)) == 0
 
     out = capsys.readouterr().out
     assert f"{count} issues need manual attention" in out
@@ -540,7 +536,12 @@ def test_main_changed_lines_mode(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(fix_styling, "staged_changed_lines", lambda _f: {2})
     monkeypatch.setattr(fix_styling, "_worktree_matches_index", lambda _f: None)
 
-    assert _run_main(monkeypatch, "--mode", "staged", "--changed-lines", str(path)) == 0
+    assert (
+        call_main(
+            monkeypatch, fix_styling, "--mode", "staged", "--changed-lines", str(path)
+        )
+        == 0
+    )
 
     assert path.read_text(encoding="utf-8") == "a = 1\ncost = 10\n"
     assert "Fixed 1 issues in 1 files" in capsys.readouterr().out

@@ -1,7 +1,7 @@
+import importlib
 import importlib.util
 import json
 import re
-import sys
 
 import pytest
 from shared.suite import write_text as _write
@@ -583,7 +583,7 @@ def test_invalid_custom_icons_report_cli_errors_without_writing(
 
 def test_the_catalog_lists_only_premade_icons_this_repo_has(tmp_path):
     _, module, repo, _ = _art(tmp_path)
-    art_module = sys.modules["international_system_art"]
+    art_module = importlib.import_module("international_system_art")
 
     catalog = art_module.icon_catalog(str(repo))
 

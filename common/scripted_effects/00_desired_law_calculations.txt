@@ -3,22 +3,6 @@
 # calculate_expected_spending zeroes and rebuilds the expected_* vars, so it is their only
 # writer and folds the offsets below in itself. Nothing here may write them.
 recalculate_law_desires = {
-	# clamp_variable errors on a variable that does not exist yet
-	if = { limit = { NOT = { has_variable = bureau_desire_offset } }
-		set_variable = { bureau_desire_offset = 0 }
-	}
-	if = { limit = { NOT = { has_variable = education_desire_offset } }
-		set_variable = { education_desire_offset = 0 }
-	}
-	if = { limit = { NOT = { has_variable = health_desire_offset } }
-		set_variable = { health_desire_offset = 0 }
-	}
-	if = { limit = { NOT = { has_variable = police_desire_offset } }
-		set_variable = { police_desire_offset = 0 }
-	}
-	if = { limit = { NOT = { has_variable = social_desire_offset } }
-		set_variable = { social_desire_offset = 0 }
-	}
 	focus_on_laws_due_to_economic_despair = yes
 	# will increase next month, just in case
 	increase_spending_if_possible = yes
@@ -39,7 +23,7 @@ focus_on_laws_due_to_economic_despair = {
 		set_country_flag = AI_economic_downspiral
 		clear_law_desire_offsets = yes
 		if = { limit = { is_debug = yes }
-			log = "[GetDateText]: [ROOT.GetName]: DEBUG: AI Scripted Trigger: focus_on_laws_due_to_economic_despair fired"
+			log = "[GetDateText]: [ROOT.GetTag]: DEBUG: AI Scripted Trigger: focus_on_laws_due_to_economic_despair fired"
 		}
 	}
 	else_if = {
@@ -56,7 +40,7 @@ focus_on_laws_due_to_economic_despair = {
 			}
 		}
 		if = { limit = { is_debug = yes }
-			log = "[GetDateText]: [ROOT.GetName]: DEBUG: AI Scripted Trigger: focus_on_laws_due_to_economic_despair removed"
+			log = "[GetDateText]: [ROOT.GetTag]: DEBUG: AI Scripted Trigger: focus_on_laws_due_to_economic_despair removed"
 		}
 		clr_country_flag = AI_economic_downspiral
 	}
@@ -73,11 +57,11 @@ focus_on_laws_due_to_economic_despair = {
 # Defence is deliberately left alone: it is driven by security pressure, not by what the
 # treasury can spare.
 clear_law_desire_offsets = {
-	clamp_variable = { var = bureau_desire_offset max = 0 } # deficit cuts survive a crisis
-	clamp_variable = { var = education_desire_offset max = 0 }
-	clamp_variable = { var = health_desire_offset max = 0 }
-	clamp_variable = { var = police_desire_offset max = 0 }
-	clamp_variable = { var = social_desire_offset max = 0 }
+	set_variable = { bureau_desire_offset = { value = bureau_desire_offset min = 0 } } # deficit cuts survive a crisis
+	set_variable = { education_desire_offset = { value = education_desire_offset min = 0 } }
+	set_variable = { health_desire_offset = { value = health_desire_offset min = 0 } }
+	set_variable = { police_desire_offset = { value = police_desire_offset min = 0 } }
+	set_variable = { social_desire_offset = { value = social_desire_offset min = 0 } }
 }
 
 increase_spending_if_possible = {
@@ -96,27 +80,27 @@ increase_spending_if_possible = {
 		}
 
 		set_temp_variable = { desire_change = 1 }
-		# A law trimmed for a deficit in the last 180 days is not bumped straight back
+		# Only the recovery pass can undo a marked cut after its cooldown.
 		random_list = {
 			10 = {
-				modifier = { factor = 0 has_country_flag = ai_deficit_trim_bureau }
+				modifier = { factor = 0 OR = { has_country_flag = ai_deficit_trim_bureau has_country_flag = ai_deficit_cut_bureau } }
 				change_expected_bureaucracy_spending = yes
 			}
 			10 = {
 				change_expected_education_spending = yes
 			}
 			10 = {
-				modifier = { factor = 0 has_country_flag = ai_deficit_trim_health }
+				modifier = { factor = 0 OR = { has_country_flag = ai_deficit_trim_health has_country_flag = ai_deficit_cut_health } }
 				change_expected_health_spending = yes
 			}
 			10 = {
-				modifier = { factor = 0 has_country_flag = ai_deficit_trim_police }
+				modifier = { factor = 0 OR = { has_country_flag = ai_deficit_trim_police has_country_flag = ai_deficit_cut_police } }
 				# Democracies do not drift toward a police state
 				modifier = { factor = 0 has_government = democratic western_autocrats_are_in_power = no }
 				change_expected_police_spending = yes
 			}
 			10 = {
-				modifier = { factor = 0 has_country_flag = ai_deficit_trim_social }
+				modifier = { factor = 0 OR = { has_country_flag = ai_deficit_trim_social has_country_flag = ai_deficit_cut_social } }
 				change_expected_social_spending = yes
 			}
 		}
@@ -124,57 +108,27 @@ increase_spending_if_possible = {
 }
 
 change_expected_bureaucracy_spending = {
-	add_to_variable = { bureau_desire_offset = desire_change }
-	clamp_variable = {
-		var = bureau_desire_offset
-		min = -1
-		max = 4
-	}
+	set_variable = { bureau_desire_offset = { value = bureau_desire_offset add = desire_change clamp = { min = -1 max = 4 } } }
 }
 
 change_expected_education_spending = {
-	add_to_variable = { education_desire_offset = desire_change }
-	clamp_variable = {
-		var = education_desire_offset
-		min = -1
-		max = 4
-	}
+	set_variable = { education_desire_offset = { value = education_desire_offset add = desire_change clamp = { min = -1 max = 4 } } }
 }
 
 change_expected_police_spending = {
-	add_to_variable = { police_desire_offset = desire_change }
-	clamp_variable = {
-		var = police_desire_offset
-		min = -1
-		max = 4
-	}
+	set_variable = { police_desire_offset = { value = police_desire_offset add = desire_change clamp = { min = -1 max = 4 } } }
 }
 
 change_expected_health_spending = {
-	add_to_variable = { health_desire_offset = desire_change }
-	clamp_variable = {
-		var = health_desire_offset
-		min = -1
-		max = 5
-	}
+	set_variable = { health_desire_offset = { value = health_desire_offset add = desire_change clamp = { min = -1 max = 5 } } }
 }
 
 change_expected_social_spending = {
-	add_to_variable = { social_desire_offset = desire_change }
-	clamp_variable = {
-		var = social_desire_offset
-		min = -1
-		max = 5
-	}
+	set_variable = { social_desire_offset = { value = social_desire_offset add = desire_change clamp = { min = -1 max = 5 } } }
 }
 
 change_expected_defense_spending = {
-	add_to_variable = { defence_desire_offset = desire_change }
-	clamp_variable = {
-		var = defence_desire_offset
-		min = -1
-		max = 5
-	}
+	set_variable = { defence_desire_offset = { value = defence_desire_offset add = desire_change clamp = { min = -1 max = 5 } } }
 }
 
 ai_increase_centralization = {
@@ -574,17 +528,18 @@ ai_lower_expected_spending_on_deficit = {
 		else_if = {
 			limit = {
 				check_variable = { budget_balance_ratio > 0.08 }
+				check_variable = { treasury_rate_with_interest > 0 }
 				OR = {
-					has_country_flag = ai_deficit_cut_social
-					has_country_flag = ai_deficit_cut_health
-					has_country_flag = ai_deficit_cut_police
-					has_country_flag = ai_deficit_cut_bureau
+					ai_can_restore_social_spending = yes
+					ai_can_restore_health_spending = yes
+					ai_can_restore_police_spending = yes
+					ai_can_restore_bureau_spending = yes
 				}
 			}
 			set_temp_variable = { desire_change = 1 }
 			random_list = {
 				10 = {
-					modifier = { factor = 0 NOT = { has_country_flag = ai_deficit_cut_social } }
+					modifier = { factor = 0 ai_can_restore_social_spending = no }
 					clr_country_flag = ai_deficit_cut_social
 					set_country_flag = { flag = ai_deficit_trim_social days = 180 value = 1 }
 					change_expected_social_spending = yes
@@ -594,7 +549,7 @@ ai_lower_expected_spending_on_deficit = {
 					}
 				}
 				10 = {
-					modifier = { factor = 0 NOT = { has_country_flag = ai_deficit_cut_health } }
+					modifier = { factor = 0 ai_can_restore_health_spending = no }
 					clr_country_flag = ai_deficit_cut_health
 					set_country_flag = { flag = ai_deficit_trim_health days = 180 value = 1 }
 					change_expected_health_spending = yes
@@ -604,7 +559,7 @@ ai_lower_expected_spending_on_deficit = {
 					}
 				}
 				10 = {
-					modifier = { factor = 0 NOT = { has_country_flag = ai_deficit_cut_police } }
+					modifier = { factor = 0 ai_can_restore_police_spending = no }
 					clr_country_flag = ai_deficit_cut_police
 					set_country_flag = { flag = ai_deficit_trim_police days = 180 value = 1 }
 					change_expected_police_spending = yes
@@ -614,7 +569,7 @@ ai_lower_expected_spending_on_deficit = {
 					}
 				}
 				10 = {
-					modifier = { factor = 0 NOT = { has_country_flag = ai_deficit_cut_bureau } }
+					modifier = { factor = 0 ai_can_restore_bureau_spending = no }
 					clr_country_flag = ai_deficit_cut_bureau
 					set_country_flag = { flag = ai_deficit_trim_bureau days = 180 value = 1 }
 					change_expected_bureaucracy_spending = yes

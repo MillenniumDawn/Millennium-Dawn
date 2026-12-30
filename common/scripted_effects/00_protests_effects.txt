@@ -392,8 +392,7 @@ MD_protests_bribe_effect = {
 	add_stability = -0.02
 	custom_effect_tooltip = MD_protests_bribe_strength_tt
 	hidden_effect = {
-		subtract_from_variable = { protest_strength = 5 }
-		clamp_variable = { var = protest_strength min = 0 max = 100 }
+		set_variable = { protest_strength = { value = protest_strength subtract = 5 clamp = { min = 0 max = 100 } } }
 		set_country_flag = { flag = MD_protests_bribe_cooldown value = 1 days = 365 }
 		update_protest_dirty_var = yes
 	}
@@ -466,13 +465,15 @@ MD_calculate_protest_civil_war_size = {
 	set_temp_variable = { protest_civil_war_size = 0.1 }
 	if = {
 		limit = { check_variable = { protest_eligible_state_count > 0 } }
-		set_temp_variable = { protest_civil_war_size = protest_active_state_count }
-		divide_temp_variable = { protest_civil_war_size = protest_eligible_state_count }
+		set_temp_variable = { protest_civil_war_size = { value = protest_active_state_count divide = protest_eligible_state_count } }
 	}
-	set_temp_variable = { protest_radicalisation_size = protest_radicalisation }
-	divide_temp_variable = { protest_radicalisation_size = 50 }
-	add_to_temp_variable = { protest_civil_war_size = protest_radicalisation_size }
-	clamp_temp_variable = { var = protest_civil_war_size min = 0.1 max = 0.5 }
+	set_temp_variable = {
+		protest_civil_war_size = {
+			value = protest_civil_war_size
+			add = { value = protest_radicalisation divide = 50 }
+			clamp = { min = 0.1 max = 0.5 }
+		}
+	}
 }
 
 MD_start_scaled_protest_civil_war = {
@@ -506,9 +507,7 @@ check_protest_trigger = {
 			check_variable = { protest_strength > 49 }
 		}
 
-		set_temp_variable = { protest_roll = protest_strength }
-		round_temp_variable = protest_roll
-		subtract_from_temp_variable = { protest_roll = 49 }
+		set_temp_variable = { protest_roll = { value = protest_strength round = yes subtract = 49 } }
 
 		clamp_variable = { var = protest_roll max = 100 }
 
@@ -533,10 +532,8 @@ random_protest_events = {
 				has_resistance = yes
 			}
 		}
-		add_to_variable = { protest_spread_exhaustion = 5 }
-		clamp_variable = { var = protest_spread_exhaustion min = 0 max = 100 }
-		set_temp_variable = { protest_spread_chance = protest_strength }
-		subtract_from_temp_variable = { protest_spread_chance = protest_spread_exhaustion }
+		set_variable = { protest_spread_exhaustion = { value = protest_spread_exhaustion add = 5 clamp = { min = 0 max = 100 } } }
+		set_temp_variable = { protest_spread_chance = { value = protest_strength subtract = protest_spread_exhaustion } }
 		clamp_variable = { var = protest_spread_chance min = 0 max = 75 }
 		if = {
 			limit = {

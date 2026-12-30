@@ -27,9 +27,7 @@ calculate_cyber_capability = {
 				check_variable = { cyber_targets_num = 0 }
 			}
 		}
-		multiply_temp_variable = { cyber_targets_num = 0.5 }
-		round_temp_variable = cyber_targets_num
-		add_to_temp_variable = { cyber_targets_num = 1 }
+		set_temp_variable = { cyber_targets_num = { value = cyber_targets_num multiply = 0.5 round = yes add = 1 } }
 	}
 
 	clamp_variable = {
@@ -76,8 +74,11 @@ calculate_cyber_capability = {
 
 # Adds country to the active targets array. Called via script or the change_scope enabled button
 cyber_add_target = {
-	add_to_array = { ROOT.cyber_active_targets = THIS }
-	cyber_rebuild_potential_targets = yes
+	if = {
+		limit = { NOT = { is_in_array = { array = ROOT.cyber_active_targets value = THIS } } }
+		add_to_array = { ROOT.cyber_active_targets = THIS }
+	}
+	ROOT = { cyber_rebuild_potential_targets = yes }
 }
 
 # Removes the selected nation from the array
@@ -182,9 +183,7 @@ cyber_two_roll = {
 	#Add the decryption bonus to the offensive power. This is a multiplier that is applied to the base add amount.
 	#More decryption = better added buff. the full +30 is a biiiig boost.
 	set_temp_variable = { decrypt_mod = decryption_progress@var:cur_target_nation }
-	set_temp_variable = { decrypt_offense = decrypt_mod }
-	multiply_temp_variable = { decrypt_offense = 30 }
-	add_to_temp_variable = { eff_offense = decrypt_offense }
+	add_to_temp_variable = { eff_offense = { value = decrypt_mod multiply = 30 } }
 
 	# Grab the target nations basic value for their nation, and apply it to the math
 	var:cur_target_nation = {
@@ -241,12 +240,7 @@ cyber_two_roll = {
 		}
 
 		#Let's total it all up! The better our decryption and attribution skills, the more likely we are to false flag
-		set_temp_variable = { stealth_chance = 80 }
-		add_to_temp_variable = { stealth_chance = cyber_attribution }
-
-		set_temp_variable = { decrypt_stealth = decrypt_mod }
-		multiply_temp_variable = { decrypt_stealth = 15 }
-		add_to_temp_variable = { stealth_chance = decrypt_stealth }
+		set_temp_variable = { stealth_chance = { value = 80 add = cyber_attribution add = { value = decrypt_mod multiply = 15 } } }
 
 		var:cur_target_nation = {
 			set_temp_variable = { def_pen = cyber_defense_rating }

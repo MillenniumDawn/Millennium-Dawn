@@ -1,6 +1,6 @@
 ---
 name: adversarial-review
-description: "Adversarial edge-case hunt over the branch diff or a single file: challenges every change for unhandled scenarios, silent failures, scope/timing/variable traps, and logic gaps rule-based review misses. Use when asked to adversarially review, stress-test, or find edge cases in a change."
+description: Stress-test a file or branch diff for edge cases, silent failures and scope or timing bugs.
 ---
 
 **Syntax:** `/adversarial-review [file_path]`. Without a path, review every file the

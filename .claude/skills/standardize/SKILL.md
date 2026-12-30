@@ -1,11 +1,9 @@
 ---
 name: standardize
-description: "Auto-standardize a MD focus/event/decision/idea/MIO/technology/history file, or fix tabs and spacing in an AI equipment, character, scripted effect, or scripted trigger file, with the tools/standardization/ scripts and report what changed. Use when asked to standardize, reformat, or bring a mod file up to MD conventions. Takes the file path as argument."
+description: Standardize or reformat a mod script by path, including indentation and spacing fixes.
 ---
 
-Standardize a Millennium Dawn mod file using the standardization tools.
-
-File to standardize: $ARGUMENTS
+File: $ARGUMENTS
 
 Steps:
 
@@ -20,10 +18,10 @@ Steps:
    - `common/ai_equipment/`, `common/characters/`, `common/scripted_effects/`, `common/scripted_triggers/` → `indent`
      If the type cannot be determined, ask the user to clarify.
 
-2. Run from the `tools/standardization/` directory:
+2. Run from the repo root:
 
    ```
-   python3 standardize.py <type> <absolute_file_path> --backup --verbose
+   python3 tools/standardization/standardize.py <type> <absolute_file_path> --backup --verbose
    ```
 
    For focus trees, add `--check-naming` to also enforce `TAG_snake_case` on country-specific `MODIFIER` names. It scans the whole file, so a tree carrying pre-existing violations will fail without writing anything — only use it when you intend to clean those up.

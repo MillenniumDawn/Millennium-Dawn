@@ -31,6 +31,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
 from equipment_module_slots import blank_comments
+from id_case import (
+    ID_PREFIX_RE,
+    has_uppercase_after_prefix,
+    id_case_abbreviations,
+    load_country_tags,
+)
 from linting.check_common_mistakes import (
     _build_event_index,
     _event_chain_leads_to_war,
@@ -39,7 +45,6 @@ from linting.check_common_mistakes import (
 )
 from shared_utils import (
     ALWAYS_NO_RE,
-    COUNTRY_TAG_ASSIGNMENT_LINE_RE,
     IS_AI_NO_RE,
     ai_only_decision_categories,
     atomic_write_text,
@@ -80,16 +85,17 @@ from validate_events import (
     load_event_payments,
     unneeded_treasury_reason,
 )
-from validate_localisation import _iter_loc_values
-from validate_party_loc import HOOK_PATH as PARTY_HOOK_PATH
-from validate_party_loc import LOC_PATH as PARTY_LOC_PATH
-from validate_party_loc import load_registered_tags, parse_hooks, parse_party_keys
 from validator_common import (
     DEFAULT_EXTRA_SKIP_PATTERNS,
+    GAME_RULE_RE,
     BaseValidator,
     Colors,
     FileOpener,
     Severity,
+    called_triggers,
+    excluded_country_flags,
+    matching_triggers,
+    root_cooldowns,
     run_validator_main,
     should_skip_file,
     weight_stays_zero,
@@ -145,7 +151,7 @@ _DEC_PICTURE_RE = re.compile(
     r"^[ \t]*picture\s*=\s*" + _SPRITE_VALUE + r"[ \t]*\r?$", re.MULTILINE
 )
 # The token naming a block, read backwards from its opening brace.
-_DEC_OWNER_RE = re.compile(r"([A-Za-z0-9_.]+)\s*=\s*$")
+_DEC_OWNER_RE = re.compile(r"([A-Za-z0-9_.-]+)\s*=\s*$")
 
 
 def _owner_spans(text: str, want_depth: int) -> List[Tuple[int, int, str]]:
@@ -161,11 +167,13 @@ def _owner_spans(text: str, want_depth: int) -> List[Tuple[int, int, str]]:
     for m in re.finditer(r"[{}]", text):
         pos = m.start()
         if m.group() == "{":
-            name = _DEC_OWNER_RE.search(text, max(0, pos - 128), pos)
+            name = None
+            if len(stack) == want_depth:
+                name = _DEC_OWNER_RE.search(text, max(0, pos - 128), pos)
             stack.append((pos, name.group(1) if name else ""))
         elif stack:
             start, token = stack.pop()
-            if len(stack) == want_depth and token:
+            if token:
                 spans.append((start, pos, token))
     return spans
 
@@ -354,8 +362,8 @@ def _desc_image_message(
     )
 
 
-def _is_category_file(filepath: str) -> bool:
-    return "decisions/categories/" in filepath.replace("\\", "/")
+def _is_category_file(relative_path: str) -> bool:
+    return relative_path.replace("\\", "/").startswith("common/decisions/categories/")
 
 
 def _extract_decision_icons(args: Tuple[str, str]) -> List[Tuple[str, str, str, int]]:
@@ -370,7 +378,7 @@ def _extract_decision_icons(args: Tuple[str, str]) -> List[Tuple[str, str, str, 
         text = strip_comments(read_text_strict(filepath))
     except FileNotFoundError:
         return []
-    is_category = _is_category_file(filepath)
+    is_category = _is_category_file(os.path.relpath(filepath, mod_path))
     icon_kind = "category_icon" if is_category else "decision"
 
     def _compute() -> List[Tuple[str, str, str, int]]:
@@ -606,16 +614,18 @@ def _flat_flag_gates(block: str) -> Set[str]:
 
 def _scan_activations_and_removals(
     filename: str, *, mod_path: Optional[str] = None
-) -> Tuple[set, set, set, list, set]:
-    """Single-read worker: (activated, missions, removed, unlock refs, checked).
+) -> Tuple[set, set, set, list, set, list]:
+    """Single-read worker: (activated, missions, removed, unlock refs, checked,
+    activate_decision refs).
 
     Combines the activation, external-removal, unlock-tooltip and has_decision
     scans so the full-repo .txt sweep reads each file once. The unlock refs hold
     (kind, name, line) for every reference that tells the player a decision or
-    category it has unlocked; the caller adds the file path.
+    category it has unlocked; the caller adds the file path. The
+    activate_decision refs hold (name, line) for each plain call.
     """
     if _should_skip(filename, mod_path=mod_path):
-        return set(), set(), set(), [], set()
+        return set(), set(), set(), [], set(), []
     text_file = FileOpener.open_text_file(
         filename, lowercase=False, strip_comments_flag=True
     )
@@ -624,11 +634,16 @@ def _scan_activations_and_removals(
     removals: set = set()
     unlock_refs: List[Tuple[str, str, int]] = []
     checked: set = set()
+    activate_refs: List[Tuple[str, int]] = []
     if "activate_targeted_decision" in text_file:
         for block in _TARGETED_BLOCK_RE.findall(text_file):
             decisions.update(_DECISION_NAME_RE.findall(block))
     if "activate_decision" in text_file:
-        decisions.update(_ACTIVATE_DECISION_RE.findall(text_file))
+        activate_refs = [
+            (m.group(1), text_file.count("\n", 0, m.start()) + 1)
+            for m in _ACTIVATE_DECISION_RE.finditer(text_file)
+        ]
+        decisions.update(name for name, _ in activate_refs)
     if "activate_mission" in text_file:
         missions.update(_MISSION_NAME_RE.findall(text_file))
     if "remove_decision" in text_file or "remove_targeted_decision" in text_file:
@@ -639,7 +654,18 @@ def _scan_activations_and_removals(
         unlock_refs = _unlock_refs(text_file)
     if "has_decision" in text_file:
         checked.update(_HAS_DECISION_RE.findall(text_file))
-    return decisions, missions, removals, unlock_refs, checked
+    return decisions, missions, removals, unlock_refs, checked, activate_refs
+
+
+# (activated, missions, removed, unlock refs, checked, activate_decision refs)
+_ActivationScan = Tuple[
+    Set[str],
+    Set[str],
+    Set[str],
+    List[Tuple[str, str, str, int]],
+    Set[str],
+    List[Tuple[str, str, int]],
+]
 
 
 def _load_scripted_localisation_keys(mod_path: str) -> set:
@@ -792,6 +818,47 @@ def _top_level_lines(block: str) -> List[str]:
     return lines
 
 
+_DECISION_GATE_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[{}"]|[<>=!]=?|[^\s{}"<>=!]+')
+_DECISION_GATE_OPERATORS = {"=", "==", "!=", "<", ">", "<=", ">="}
+_DECISION_GATE_BRANCHES = {
+    "if",
+    "else_if",
+    "else",
+    "trigger_if",
+    "trigger_else_if",
+    "trigger_else",
+}
+
+
+def _decision_gate_conjuncts(tokens: Tuple[str, ...]) -> Set[Tuple[str, ...]]:
+    """Return complete top-level conditions without unwrapping their scopes."""
+    results = set()
+    i = 0
+    while i < len(tokens):
+        start = i
+        if i + 2 >= len(tokens) or tokens[i + 1] not in _DECISION_GATE_OPERATORS:
+            return set()
+        key = tokens[i]
+        if key in {"{", "}", '"'} or key in _DECISION_GATE_OPERATORS:
+            return set()
+        i += 2
+        if tokens[i] == "{":
+            depth = 1
+            i += 1
+            while i < len(tokens) and depth:
+                depth += (tokens[i] == "{") - (tokens[i] == "}")
+                i += 1
+            if depth:
+                return set()
+        elif tokens[i] in {"}", '"'} or tokens[i] in _DECISION_GATE_OPERATORS:
+            return set()
+        else:
+            i += 1
+        if key not in _DECISION_GATE_BRANCHES:
+            results.add(tokens[start:i])
+    return results
+
+
 def _extract_from_blocks(block: str) -> List[str]:
     """Return the brace-balanced body text of every ``FROM = { ... }`` in *block*.
 
@@ -817,28 +884,9 @@ def _extract_from_blocks(block: str) -> List[str]:
     return bodies
 
 
-_TRIGGER_CALL_RE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*(?:yes|no)\b")
-
-
-def _called_triggers(block: str, names: AbstractSet[str]) -> List[str]:
-    """Scripted triggers from *names* that *block* calls as `name = yes` or `= no`."""
-    return [m[1] for m in _TRIGGER_CALL_RE.finditer(block) if m[1] in names]
-
-
-def _from_reading_triggers(triggers: Mapping[str, str]) -> Set[str]:
-    """Scripted triggers whose body reads FROM, directly or through the triggers it calls."""
-    reading = {name for name, body in triggers.items() if _FROM_WORD_RE.search(body)}
-    callees = {
-        name: _called_triggers(body, triggers.keys()) for name, body in triggers.items()
-    }
-    grew = True
-    while grew:
-        grew = False
-        for name, called in callees.items():
-            if name not in reading and reading.intersection(called):
-                reading.add(name)
-                grew = True
-    return reading
+_TEMP_WRITE_RE = re.compile(
+    r"\b(?:\w+_temp_(?:variable(?:_to_random)?|playthrough_variable|array)|get_\w+_temp)\s*="
+)
 
 
 # Flags and ideas are the target state a decision's own effect changes.
@@ -1532,6 +1580,9 @@ def extract_value_single_line(obj: str, s: str) -> str:
     return matches[0] if f"\t{s} =" in obj and matches else ""
 
 
+_FIELD_DEPTH_RE = re.compile(r"[{}]|#[^\n]*")
+
+
 def _top_level_field_value(raw: str, field: str):
     """Return the value of ``field = X`` at the top level of a decision body.
 
@@ -1543,34 +1594,25 @@ def _top_level_field_value(raw: str, field: str):
     quoted literal string (which the engine renders verbatim, with no loc
     lookup to verify).
     """
-    pat = re.compile(r"\b" + re.escape(field) + r"\s*=\s*(\S+)")
+    if field not in raw:
+        return None
+    pat = re.compile(r"(?=\b" + re.escape(field) + r"\s*=\s*(\S+))")
+    tokens = _FIELD_DEPTH_RE.finditer(raw)
+    token = next(tokens, None)
     depth = 0
-    i = 0
-    n = len(raw)
-    while i < n:
-        ch = raw[i]
-        if ch == "{":
-            depth += 1
-            i += 1
-            continue
-        if ch == "}":
-            depth -= 1
-            i += 1
-            continue
-        if ch == "#":
-            while i < n and raw[i] != "\n":
-                i += 1
-            continue
-        if depth == 1:
-            prev = raw[i - 1] if i > 0 else "\n"
-            if not (prev.isalnum() or prev == "_"):
-                m = pat.match(raw, i)
-                if m:
-                    value = m.group(1)
-                    if value.startswith('"'):
-                        return None
-                    return value
-        i += 1
+    comment_end = 0
+    for match in pat.finditer(raw):
+        while token is not None and token.start() < match.start():
+            if token[0] == "{":
+                depth += 1
+            elif token[0] == "}":
+                depth -= 1
+            else:
+                comment_end = token.end()
+            token = next(tokens, None)
+        if depth == 1 and match.start() >= comment_end:
+            value = match[1]
+            return None if value.startswith('"') else value
     return None
 
 
@@ -1616,6 +1658,30 @@ def _direct_field_blocks(obj: str) -> Dict[str, str]:
 _FIRE_ONLY_ONCE_NO_RE = re.compile(r"^\s*fire_only_once\s*=\s*no\b", re.MULTILINE)
 
 
+def _timer_locks(decision: "DecisionFactory") -> Set[str]:
+    def writes(effect):
+        return {
+            (name, value)
+            for name, value, _ in iter_statements(
+                flat_block_text(blank_quoted_strings(effect))
+            )
+            if value
+        }
+
+    start = writes(decision.complete_effect)
+    end = writes(decision.remove_effect)
+    available = blank_quoted_strings(decision.available)
+    locks: Set[str] = set()
+    for flags, take, release in (
+        (_flat_flag_gates(available), "clr_country_flag", "set_country_flag"),
+        (excluded_country_flags(available), "set_country_flag", "clr_country_flag"),
+    ):
+        locks.update(
+            flag for flag in flags if (take, flag) in start and (release, flag) in end
+        )
+    return locks
+
+
 class DecisionFactory:
     def __init__(self, dec: str, source_path: str = "", line: int = 0) -> None:
         self.source_path = source_path
@@ -1635,9 +1701,21 @@ class DecisionFactory:
         self.remove_effect = blocks.get("remove_effect", "")
         self.timeout_effect = blocks.get("timeout_effect", "")
         self.cancel_trigger = blocks.get("cancel_trigger", "")
-        self.cancel_if_not_visible = "cancel_if_not_visible" in dec and (
-            _top_level_field_value(blank_quoted_strings(dec), "cancel_if_not_visible")
-            == "yes"
+        masked = (
+            blank_quoted_strings(dec)
+            if any(
+                field in dec
+                for field in (
+                    "cancel_if_not_visible",
+                    "target_array",
+                    "state_target",
+                    "days_mission_timeout",
+                )
+            )
+            else dec
+        )
+        self.cancel_if_not_visible = (
+            _top_level_field_value(masked, "cancel_if_not_visible") == "yes"
         )
         # Moving a visibility check used for cancellation can strand an active decision.
         self.movable_visible = "" if self.cancel_if_not_visible else self.visible
@@ -1645,16 +1723,17 @@ class DecisionFactory:
         self.target_root_trigger = blocks.get("target_root_trigger", "")
         self.target_trigger = blocks.get("target_trigger", "")
         self.targets = blocks.get("targets", "")
-        self.target_array = extract_value_single_line(dec, "target_array")
-        _st_match = re.search(r"\bstate_target\s*=\s*(\w+)", dec)
-        self.state_target_value = _st_match.group(1) if _st_match else None
+        self.target_array = _top_level_field_value(masked, "target_array")
+        self.state_target_value = _top_level_field_value(masked, "state_target")
         self.state_target = (
             self.state_target_value is not None and self.state_target_value != "no"
         )
         self.map_only = "on_map_mode = map_only" in dec
-        self.mission_subtype = "\tdays_mission_timeout =" in dec
+        self.mission_subtype = (
+            _top_level_field_value(masked, "days_mission_timeout") is not None
+        )
         self.selectable_mission = (
-            "\tdays_mission_timeout =" in dec and "selectable_mission = yes" in dec
+            self.mission_subtype and "selectable_mission = yes" in dec
         )
         self.ai_factor = blocks.get("ai_will_do", "")
         self.custom_cost_trigger = blocks.get("custom_cost_trigger", "")
@@ -1734,7 +1813,8 @@ def parse_all_decisions(
         paths = {}
 
         for filename in list_files(filepath):
-            if "categories" in filename:
+            relative_path = os.path.relpath(filename, mod_path)
+            if _is_category_file(relative_path):
                 continue
             text_file = FileOpener.open_text_file(
                 filename, lowercase=lowercase, strip_comments_flag=True
@@ -1748,10 +1828,7 @@ def parse_all_decisions(
             for m in _DECISIONS_BLOCK_RE.finditer(blanked):
                 match = text_file[m.start() : m.end()]
                 decisions.append(match)
-                paths[match] = (
-                    os.path.relpath(filename, mod_path),
-                    line_of(text_file, m.start()),
-                )
+                paths[match] = (relative_path, line_of(text_file, m.start()))
 
         return decisions, paths
 
@@ -1824,13 +1901,11 @@ def parse_decision_categories(
 # The keys that open a block at the start of a line, the only place a category
 # block can start.
 _LINE_OPENER_RE = re.compile(r"^(\S+) = \{", re.MULTILINE)
-_ID_PREFIX_RE = re.compile(r"^[A-Z][A-Z0-9]*_")
-_TAG_PREFIX_RE = re.compile(r"^([A-Z][A-Z0-9]{2})_")
 
 
 def _named_country(name: str, country_tags: AbstractSet[str]) -> Optional[str]:
     """Return the one uppercase country token after an uppercase directive."""
-    prefix = _ID_PREFIX_RE.match(name)
+    prefix = ID_PREFIX_RE.match(name)
     if not prefix:
         return None
     uppercase = [
@@ -1843,43 +1918,6 @@ def _named_country(name: str, country_tags: AbstractSet[str]) -> Optional[str]:
     ):
         return uppercase[0]
     return None
-
-
-_ID_ABBREVIATION_WORD_RE = re.compile(r"[^\W_]+(?:[-./&+][^\W_]+)*")
-_ID_ABBREVIATION_MARKUP_RE = re.compile(r"£[\w.\-]+|§.|\[[^\]]*\]|\$[^$]*\$")
-_ID_ABBREVIATION_PARENTHESES_RE = re.compile(r"\(([^()]*)\)")
-_ORGANIZATION_ACRONYM_RE = re.compile(r"^[A-Z0-9]+(?:_[A-Z0-9]+)*(?=_|$)")
-_FORMABLE_ACRONYM_RE = re.compile(r"form_([A-Z][A-Z0-9]+)_category")
-_FORMABLE_LOC_PATH = "localisation/english/MD_formable_nations_l_english.yml"
-
-
-def _written_id_abbreviations(label: str) -> Set[str]:
-    """Read acronyms from names and parenthetical short forms."""
-    label = _ID_ABBREVIATION_MARKUP_RE.sub("", label).strip()
-    candidates = {
-        word for word in _ID_ABBREVIATION_WORD_RE.findall(label) if word.isupper()
-    }
-    candidates.update(
-        group.rsplit(",", 1)[-1].strip()
-        for group in _ID_ABBREVIATION_PARENTHESES_RE.findall(label)
-    )
-    return {
-        spelling
-        for word in candidates
-        if _ID_ABBREVIATION_WORD_RE.fullmatch(word)
-        and (
-            sum(char.isupper() for char in word) >= 2
-            or (word.isupper() and any(char.isdigit() for char in word))
-        )
-        for spelling in (word, re.sub(r"[-./&+]", "_", word))
-    }
-
-
-def _has_uppercase_after_prefix(name: str, abbreviations: re.Pattern) -> bool:
-    normalized = abbreviations.sub(lambda match: match[0].lower(), name)
-    prefix = _ID_PREFIX_RE.match(name)
-    rest = normalized[prefix.end() :] if prefix else normalized
-    return rest != rest.lower()
 
 
 def parse_categories_with_decisions(
@@ -1896,7 +1934,7 @@ def parse_categories_with_decisions(
         filepath = str(Path(mod_path) / "common" / "decisions")
 
         for filename in list_files(filepath):
-            if "categories" in filename:
+            if _is_category_file(os.path.relpath(filename, mod_path)):
                 continue
             text_file = FileOpener.open_text_file(
                 filename, lowercase=lowercase, strip_comments_flag=True
@@ -2074,7 +2112,6 @@ class Validator(BaseValidator):
         missing_icons: bool = False,
         unannounced_categories: bool = False,
         id_case: bool = False,
-        prefix_owner: bool = False,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
@@ -2082,16 +2119,10 @@ class Validator(BaseValidator):
         self.missing_icons = missing_icons
         self.unannounced_categories = unannounced_categories
         self.id_case = id_case
-        self.prefix_owner = prefix_owner
-        self._activation_removal_cache: Optional[
-            Tuple[
-                Set[str], Set[str], Set[str], List[Tuple[str, str, str, int]], Set[str]
-            ]
-        ] = None
+        self._activation_removal_cache: Optional[_ActivationScan] = None
         self._ai_only_by_category: Optional[Set[str]] = None
         self._ai_only_categories: Optional[Dict[str, str]] = None
         self._cost_lookups: Optional[CostLookups] = None
-        self._scripted_triggers: Optional[Dict[str, str]] = None
         self._building_payments: Optional[Set[str]] = None
         _DECISION_CACHE.clear()
 
@@ -2107,19 +2138,6 @@ class Validator(BaseValidator):
             "event_payments",
             lambda: load_event_payments(self, self._get_cost_lookups()),
         )
-
-    def _get_scripted_triggers(self) -> Dict[str, str]:
-        """Body of every `common/scripted_triggers` definition, read once per run."""
-        if self._scripted_triggers is None:
-            bodies: Dict[str, str] = {}
-            for path in self._collect_files(
-                ["common/scripted_triggers/**/*.txt"], ignore_staged=True
-            ):
-                for name, _scalar, body in iter_statements(read_script(path)):
-                    if body is not None:
-                        bodies[name] = body
-            self._scripted_triggers = bodies
-        return self._scripted_triggers
 
     def _get_building_payments(self) -> Set[str]:
         """building_payment_effects over `common/scripted_effects`, read once per run."""
@@ -2166,13 +2184,14 @@ class Validator(BaseValidator):
 
     def _get_activation_removal_scan(
         self,
-    ) -> Tuple[Set[str], Set[str], Set[str], List[Tuple[str, str, str, int]], Set[str]]:
+    ) -> _ActivationScan:
         """Scan shipped content for activations, removals, unlocks and checks.
 
         The fourth element is every `unlock_*_tooltip` reference as
         (kind, name, file, line); the names it carries are the unlocks that
         announce themselves to the player. The fifth is every name a
-        `has_decision` trigger reads.
+        `has_decision` trigger reads. The sixth is every plain
+        `activate_decision` call as (name, file, line).
         """
         if self._activation_removal_cache is not None:
             return self._activation_removal_cache
@@ -2188,12 +2207,14 @@ class Validator(BaseValidator):
         externally_removed: Set[str] = set()
         unlock_refs: List[Tuple[str, str, str, int]] = []
         checked: Set[str] = set()
+        activate_refs: List[Tuple[str, str, int]] = []
         for filename, (
             decision_set,
             mission_set,
             removed_set,
             file_refs,
             checked_set,
+            file_activations,
         ) in zip(
             all_files,
             self._pool_map(
@@ -2210,12 +2231,16 @@ class Validator(BaseValidator):
             unlock_refs.extend(
                 (kind, name, relative, line) for kind, name, line in file_refs
             )
+            activate_refs.extend(
+                (name, relative, line) for name, line in file_activations
+            )
         self._activation_removal_cache = (
             activated_decisions,
             activated_missions,
             externally_removed,
             unlock_refs,
             checked,
+            activate_refs,
         )
         return self._activation_removal_cache
 
@@ -2291,7 +2316,7 @@ class Validator(BaseValidator):
         # `activate_targeted_decision = { ... }` block; the bare keyword
         # `decision` appears in unrelated places (on_political_decision hooks etc.)
         # and matching them would hide genuinely unused decisions.
-        activated_decisions, activated_missions, _, _, _ = (
+        activated_decisions, activated_missions, _, _, _, _ = (
             self._get_activation_removal_scan()
         )
 
@@ -2402,7 +2427,7 @@ class Validator(BaseValidator):
             # factor=0 before the adds makes them a no-op (0*0=0 with base=0).
             # The whole point of placing factor=0 after adds is to override
             # the adds conditionally. Do not re-add that check. The opposite
-            # order, an add after factor=0, is validate_ai_weight_order.py.
+            # order, an add after factor=0, is validate_ai.py.
 
         self._report(results, "✓ No AI factor issues", "Decision AI factor issues:")
 
@@ -2462,7 +2487,7 @@ class Validator(BaseValidator):
     def validate_cosmetic_targeting(self) -> None:
         """Warn about static country targeting that may only provide a flag overlay."""
         self._log_section("Checking decisions for cosmetic country targeting...")
-        country_tags = self._country_tags()
+        country_tags = load_country_tags(self)
         results = []
 
         for d in parse_all_decision_factories(self.mod_path):
@@ -2618,7 +2643,7 @@ class Validator(BaseValidator):
         state mid-day, the copy is the guard for the rest of the day, so this
         is advisory. Exact depth-0 matches only.
 
-        Exempts ``allowed = { always = no }`` (script-activated).
+        Exempts script-activated decisions and the actor's own timed cooldowns.
         """
         self._log_section(
             "Checking targeted decisions for available lines repeating target_root_trigger (performance)..."
@@ -2631,8 +2656,12 @@ class Validator(BaseValidator):
             if d.allowed and "always = no" in d.allowed:
                 continue
             root_lines = set(_top_level_lines(d.target_root_trigger))
+            cooldowns = root_cooldowns(d.complete_effect)
             repeats = [
-                line for line in _top_level_lines(d.available) if line in root_lines
+                line
+                for line in _top_level_lines(d.available)
+                if line in root_lines
+                and not cooldowns.intersection(excluded_country_flags(line))
             ]
             if repeats:
                 results.append(
@@ -2665,7 +2694,7 @@ class Validator(BaseValidator):
         """
         self._log_section("Checking target_root_trigger blocks that read FROM...")
         triggers = self._get_scripted_triggers()
-        reading = _from_reading_triggers(triggers)
+        reading = matching_triggers(triggers, _FROM_WORD_RE)
         results = []
 
         for d in parse_all_decision_factories(self.mod_path):
@@ -2674,7 +2703,7 @@ class Validator(BaseValidator):
                 continue
             if _FROM_WORD_RE.search(root):
                 reads = "reads FROM"
-            elif called := _called_triggers(root, reading):
+            elif called := called_triggers(root, reading):
                 reads = f"calls {called[0]}, which reads FROM"
             else:
                 continue
@@ -2908,6 +2937,50 @@ class Validator(BaseValidator):
             "Decisions in categories without allowed check that also lack their own allowed trigger:",
         )
 
+    def validate_static_visible_exclusions(self):
+        """Find top-level NOT/OR lists made entirely of literal original tags."""
+        results = []
+        for d in parse_all_decision_factories(self.mod_path):
+            if (
+                not d.movable_visible
+                or d.state_target
+                or d.map_only
+                or _is_targeted_decision(d)
+                or d.mission_subtype
+                or "always = no" in _trigger_statements(d.allowed)
+            ):
+                continue
+
+            body = flat_block_text(blank_quoted_strings(d.movable_visible))
+            for match, opening, closing in iter_direct_child_blocks(
+                body, _NAMED_BLOCK_RE
+            ):
+                if match.group(1) != "NOT":
+                    continue
+                tags = re.fullmatch(
+                    r"\s*OR\s*=\s*\{"
+                    r"(?:\s*original_tag\s*=\s*[A-Z][A-Z0-9]{2}\b)+"
+                    r"\s*\}\s*",
+                    body[opening + 1 : closing],
+                )
+                if tags:
+                    results.append(
+                        (
+                            f"{d.token} - move the original-tag exclusion from visible to allowed",
+                            d.source_path,
+                            d.line,
+                        )
+                    )
+                    break
+
+        self._report(
+            results,
+            "✓ No static original-tag exclusions in decision visibility",
+            "Move top-level NOT/OR lists of original tags from visible to allowed:",
+            Severity.WARNING,
+            category="decision-static-visible-exclusion",
+        )
+
     def validate_allowed_country_flag(self):
         results = [
             f"{d.token:<55}{d.source_basename}"
@@ -2919,6 +2992,42 @@ class Validator(BaseValidator):
             "✓ No unsupported country flags in decision allowed blocks",
             "Decision allowed blocks with has_country_flag (unsupported by the engine; move the check to visible or available):",
             category="unsupported-decision-allowed-flag",
+        )
+
+    def validate_allowed_game_rule(self):
+        """Keep rule reads out of allowed unless the gate is player-only."""
+        self._log_section("Checking allowed blocks for game rules...")
+        readers = matching_triggers(self._get_scripted_triggers(), GAME_RULE_RE)
+        results = []
+        for path in self._collect_files(["common/decisions/**/*.txt"]):
+            text = read_script(path)
+            if not GAME_RULE_RE.search(text) and not called_triggers(text, readers):
+                continue
+            relative_path = os.path.relpath(path, self.mod_path)
+            depth = 0 if _is_category_file(relative_path) else 1
+            for start, end, name in _owner_spans(text, depth):
+                allowed = direct_child_block(text[start + 1 : end], "allowed")
+                if guard := first_flat_match(allowed, IS_AI_NO_RE):
+                    allowed = guard.string[: guard.start()]
+                if GAME_RULE_RE.search(allowed):
+                    reason = "reads has_game_rule"
+                elif called := called_triggers(allowed, readers):
+                    reason = f"calls {called[0]}, which reads has_game_rule"
+                else:
+                    continue
+                results.append(
+                    (
+                        f"{name} - allowed {reason}; move the rule check to visible",
+                        relative_path,
+                        line_of(text, start),
+                    )
+                )
+
+        self._report(
+            results,
+            "✓ No game rules in AI-evaluated decision allowed blocks",
+            "Decision or category allowed blocks that read a game rule before excluding the AI:",
+            category="decision-allowed-game-rule",
         )
 
     def validate_random_seed(self):
@@ -2957,34 +3066,39 @@ class Validator(BaseValidator):
         )
 
     def validate_redundant_tag_checks(self):
-        """Flag redundant tag/original_tag checks within a single decision.
-
-        Two patterns are flagged:
-
-        1. ``allowed`` already pins the decision to a single tag (via
-           ``tag = X`` or ``original_tag = X``) and ``visible`` or ``available``
-           re-checks the same tag. Since ``allowed`` permanently disables the
-           decision for any country with a different tag, the visible/available
-           check is dead weight evaluated every tick.
-
-        2. ``allowed`` has both ``tag = X`` and ``original_tag = X`` for the
-           same tag — only one is needed (and ``original_tag`` is preferred so
-           civil-war split-offs still match).
-
-        Note: this only flags decisions whose ``allowed`` is a flat single-tag
-        gate. Decisions whose ``allowed`` uses ``OR``/``NOT``/no tag at all
-        are skipped — those legitimately need per-tag filtering downstream.
-        """
+        """Report immutable same-owner gate repeats separately from legacy style checks."""
         self._log_section("Checking decisions for redundant tag checks...")
-
-        factories = parse_all_decision_factories(self.mod_path)
+        repeats = []
         results = []
 
-        def _has_top_level_tag_check(block: str, tag: str) -> bool:
-            for kind, payload in _scan_top_level(block):
-                if kind == "tag" and payload == tag:
-                    return True
-            return False
+        def original_tags(block: str) -> Set[str]:
+            # Keep whole top-level conjuncts: a nested OR, scope, quoted value,
+            # or current tag is not proof of the same immutable country.
+            if "original_tag" not in block:
+                return set()
+            tokens = tuple(_DECISION_GATE_TOKEN.findall(flat_block_text(block)))
+            return {
+                term[2]
+                for term in _decision_gate_conjuncts(tokens)
+                if len(term) == 3
+                and term[:2] == ("original_tag", "=")
+                and re.fullmatch(r"[A-Z][A-Z0-9]{2}", term[2])
+            }
+
+        def check(owner, path, line, allowed, **gates):
+            pins = original_tags(allowed)
+            if len(pins) != 1:
+                return
+            pin = next(iter(pins))
+            for field, gate in gates.items():
+                if pin in original_tags(gate):
+                    repeats.append(
+                        (
+                            f"{owner}: {field} repeats original_tag = {pin} from its own allowed",
+                            path,
+                            line,
+                        )
+                    )
 
         def _has_top_level_self_scope(block: str, tag: str) -> bool:
             for kind, payload in _scan_top_level(block):
@@ -2992,9 +3106,23 @@ class Validator(BaseValidator):
                     return True
             return False
 
-        for d in factories:
+        for d in parse_all_decision_factories(self.mod_path):
             if not d.allowed:
                 continue
+            if not (
+                d.state_target
+                or _is_targeted_decision(d)
+                or d.mission_subtype
+                or d.cancel_if_not_visible
+            ):
+                check(
+                    d.token,
+                    d.source_path,
+                    d.line,
+                    d.allowed,
+                    visible=d.visible,
+                    available=d.available,
+                )
             allowed_tags = _flat_tag_pins(d.allowed)
             if not allowed_tags:
                 continue
@@ -3029,12 +3157,6 @@ class Validator(BaseValidator):
                     "allowed uses 'tag' (prefer 'original_tag' for civil-war robustness)"
                 )
 
-            # Pattern 1: visible/available re-checks the same tag at top level
-            if _has_top_level_tag_check(d.visible, pinned):
-                issues.append("visible re-checks tag")
-            if _has_top_level_tag_check(d.available, pinned):
-                issues.append("available re-checks tag")
-
             # Pattern 3: visible/available scopes back into self at top level
             if _has_top_level_self_scope(d.visible, pinned):
                 issues.append("visible self-scopes")
@@ -3046,6 +3168,29 @@ class Validator(BaseValidator):
                     f"{d.token:<55}{d.source_basename} ({pinned}: {', '.join(issues)})"
                 )
 
+        for path in self._collect_files(["common/decisions/categories/**/*.txt"]):
+            text = read_script(path, keep_quotes=True)
+            if "original_tag" not in text:
+                continue
+            for match, _, end in iter_direct_child_blocks(
+                blank_quoted_strings(text), _NAMED_BLOCK_RE
+            ):
+                fields = _direct_field_blocks(text[match.start() : end + 1])
+                check(
+                    match.group(1),
+                    os.path.relpath(path, self.mod_path),
+                    line_of(text, match.start()),
+                    fields.get("allowed", ""),
+                    visible=fields.get("visible", ""),
+                )
+
+        self._report(
+            repeats,
+            "✓ No repeated original tags across own gates",
+            "Decisions or categories repeating their own allowed original tag:",
+            severity=Severity.WARNING,
+            category="redundant-allowed-original-tag",
+        )
         self._report(
             results,
             "✓ No redundant tag checks found",
@@ -3219,39 +3364,64 @@ class Validator(BaseValidator):
         return normalized.strip()
 
     def validate_visible_equals_available(self):
-        """Flag decisions where ``visible`` and ``available`` are functionally identical.
+        """Report repeated conditions on ordinary decisions; fix only identical gates.
 
-        In HOI4, the engine checks ``visible`` first to determine if a decision appears
-        in the UI, then checks ``available`` to determine if it's clickable. If both
-        blocks are identical, one is redundant. We move available -> visible since
-        it's more efficient (only one check instead of two identical checks).
+        Mission availability controls completion, and temp writes can give identical
+        checks different values in each gate.
         """
         self._log_section("Checking decisions with identical visible and available...")
 
         factories = parse_all_decision_factories(self.mod_path)
         results = []
         fixes_needed = []
+        repeated = []
+        temp_writers = matching_triggers(self._get_scripted_triggers(), _TEMP_WRITE_RE)
 
         for d in factories:
-            if not d.visible or not d.available:
+            if d.mission_subtype or not d.visible or not d.available:
+                continue
+            gates = blank_quoted_strings(d.visible + "\n" + d.available)
+            if _TEMP_WRITE_RE.search(gates) or called_triggers(gates, temp_writers):
                 continue
 
-            vis_normalized = self._normalize_block(d.visible)
-            avail_normalized = self._normalize_block(d.available)
+            visible = tuple(_DECISION_GATE_TOKEN.findall(flat_block_text(d.visible)))
+            available = tuple(
+                _DECISION_GATE_TOKEN.findall(flat_block_text(d.available))
+            )
+            if '"' in visible or '"' in available:
+                continue
 
-            if (
-                vis_normalized
-                and avail_normalized
-                and vis_normalized == avail_normalized
-            ):
+            if visible and visible == available:
                 results.append(f"{d.token:<55}{d.source_basename}")
                 if self.fix:
                     fixes_needed.append((d.token, d.source_basename))
+                continue
+
+            shared = _decision_gate_conjuncts(visible) & _decision_gate_conjuncts(
+                available
+            )
+            for statement in sorted(shared):
+                trigger = " ".join(statement)
+                repeated.append(
+                    (
+                        f"{d.token} - remove from available (already in visible): {trigger}",
+                        d.source_path,
+                        d.line,
+                    )
+                )
 
         self._report(
             results,
             "✓ No decisions with identical visible and available",
             "Decisions with identical visible and available:",
+        )
+
+        self._report(
+            repeated,
+            "✓ No conditions repeated in decision visibility and availability",
+            "Decisions with available conditions already checked in visible:",
+            Severity.WARNING,
+            category="decision-available-repeats-visible",
         )
 
         if self.fix and fixes_needed:
@@ -3397,7 +3567,7 @@ class Validator(BaseValidator):
         if not flagged:
             return []
 
-        _, _, _, unlock_refs, _ = self._get_activation_removal_scan()
+        _, _, _, unlock_refs, _, _ = self._get_activation_removal_scan()
         announced = _announced_names(unlock_refs)
         return [
             f"{name} - {sources.get(name, 'decisions/categories')}: AI-only "
@@ -3406,6 +3576,40 @@ class Validator(BaseValidator):
             if name not in announced
             for key in flagged[name]
         ]
+
+    def validate_untargeted_activation(self):
+        """Flag `activate_decision` on a decision that needs a target.
+
+        `activate_decision` starts a decision with no target, so a targeted
+        decision runs with FROM falling back to the activating country. #7624:
+        a Dutch focus started six targeted energy deals this way and every
+        offer went to the Netherlands itself.
+        """
+        self._log_section("Checking activate_decision calls for targeted decisions...")
+        targeted = {
+            d.token
+            for d in parse_all_decision_factories(self.mod_path)
+            if d.targets or d.target_trigger or d.target_array or d.state_target
+        }
+        _, _, _, _, _, activate_refs = self._get_activation_removal_scan()
+        results = [
+            (
+                f"activate_decision = {name} starts a targeted decision with no "
+                "target, so FROM is the activating country (use "
+                "activate_targeted_decision or unlock_decision_tooltip)",
+                filepath,
+                line,
+            )
+            for name, filepath, line in activate_refs
+            if name in targeted
+        ]
+        self._report(
+            results,
+            "✓ No activate_decision call starts a targeted decision",
+            "activate_decision calls that start a targeted decision without a target:",
+            Severity.WARNING,
+            category="untargeted-decision-activation",
+        )
 
     def validate_undefined_unlock_tooltips(self):
         """Flag unlock tooltips naming a decision or category that does not exist.
@@ -3434,7 +3638,7 @@ class Validator(BaseValidator):
             ),
             "category": set(parse_decision_categories(self.mod_path)),
         }
-        _, _, _, unlock_refs, _ = self._get_activation_removal_scan()
+        _, _, _, unlock_refs, _, _ = self._get_activation_removal_scan()
         results = []
         for kind, name, filepath, line in unlock_refs:
             if name not in known[kind]:
@@ -3460,95 +3664,13 @@ class Validator(BaseValidator):
             category="unannounced-decision-category",
         )
 
-    def _country_tags(self) -> Set[str]:
-        tags = set()
-        for path in self._collect_files(
-            ["common/country_tags/*.txt"], ignore_staged=True
-        ):
-            tags.update(
-                COUNTRY_TAG_ASSIGNMENT_LINE_RE.findall(
-                    FileOpener.open_text_file(path, strip_comments_flag=True)
-                )
-            )
-        return tags
-
-    def _id_case_abbreviations(self) -> re.Pattern:
-        abbreviations = set(load_registered_tags(self.mod_path))
-        abbreviations.update(
-            validation_config("validate_decisions", "id_case_abbreviations")
-        )
-
-        party_labels = set()
-        for path in self._collect_files([PARTY_LOC_PATH], ignore_staged=True):
-            parties = FileOpener.open_text_file(path, strip_comments_flag=True)
-            party_keys, _ = parse_party_keys(parties)
-            party_labels.update(
-                party.key for party in party_keys if party.kind != "icon"
-            )
-        for path in self._collect_files([PARTY_HOOK_PATH], ignore_staged=True):
-            hooks = parse_hooks(FileOpener.open_text_file(path))
-            party_labels.update(
-                hook.key for hook in hooks if not hook.key.endswith("_icon")
-            )
-        party_labels.update(
-            key + "_desc" for key in tuple(party_labels) if not key.endswith("_desc")
-        )
-
-        organization_labels = set()
-        for path in self._collect_files(
-            [
-                "common/factions/templates/**/*.txt",
-                "common/military_industrial_organization/organizations/**/*.txt",
-            ],
-            ignore_staged=True,
-        ):
-            script = FileOpener.open_text_file(path, strip_comments_flag=True)
-            for identifier, _, body in iter_statements(script):
-                if body is None:
-                    continue
-                name = next(
-                    (
-                        value.strip('"')
-                        for key, value, _ in iter_statements(body)
-                        if key == "name" and value
-                    ),
-                    identifier,
-                )
-                acronym = _ORGANIZATION_ACRONYM_RE.match(name)
-                if acronym and len(acronym[0]) > 1:
-                    abbreviations.add(acronym[0])
-                organization_labels.add(name)
-                abbreviations.update(_written_id_abbreviations(name))
-
-        formable_catalogue = Path(self.mod_path, _FORMABLE_LOC_PATH)
-        labels = party_labels | organization_labels
-        for path in self._collect_files(
-            ["localisation/english/**/*.yml"], ignore_staged=True
-        ):
-            text = FileOpener.open_text_file(path)
-            is_formable_catalogue = Path(path) == formable_catalogue
-            for _, key, value in _iter_loc_values(text):
-                if is_formable_catalogue and (
-                    formable := _FORMABLE_ACRONYM_RE.fullmatch(key)
-                ):
-                    abbreviations.add(formable[1])
-                if key in labels:
-                    title = value.split("\\n", 1)[0] if key.endswith("_desc") else value
-                    abbreviations.update(_written_id_abbreviations(title))
-
-        alternatives = "|".join(
-            re.escape(word)
-            for word in sorted(abbreviations, key=lambda word: (-len(word), word))
-        )
-        return re.compile(r"(?<![^_])(?:" + alternatives + r")(?=_|$)")
-
     def validate_id_case(self):
         """Flag uppercase words other than registered tags and known abbreviations."""
         self._log_section("Checking decision and category id case...")
-        abbreviations = self._id_case_abbreviations()
+        abbreviations = id_case_abbreviations(self)
         results = []
         for d in parse_all_decision_factories(self.mod_path):
-            if not _has_uppercase_after_prefix(d.token, abbreviations):
+            if not has_uppercase_after_prefix(d.token, abbreviations):
                 continue
             results.append(
                 (
@@ -3563,7 +3685,7 @@ class Validator(BaseValidator):
             text = FileOpener.open_text_file(path, strip_comments_flag=True)
             for m in _LINE_OPENER_RE.finditer(text):
                 name = m.group(1)
-                if _has_uppercase_after_prefix(name, abbreviations):
+                if has_uppercase_after_prefix(name, abbreviations):
                     results.append(
                         (
                             f"Category {name} is not lowercase after its prefix",
@@ -3580,50 +3702,10 @@ class Validator(BaseValidator):
             category="decision-id-case",
         )
 
-    def validate_prefix_owner(self):
-        """Flag decisions whose tag prefix names a country their allowed does not admit.
-
-        Opt-in: shared systems prefix with the subject country on purpose.
-        """
-        self._log_section("Checking decision prefixes against their owners...")
-        token_to_cat = {
-            dec: cat
-            for cat, decs in parse_categories_with_decisions(self.mod_path).items()
-            for dec in decs
-        }
-        cat_pins = _category_allowed_pins(parse_decision_categories(self.mod_path))
-        country_tags = self._country_tags()
-
-        results = []
-        for d in parse_all_decision_factories(self.mod_path):
-            prefix = _TAG_PREFIX_RE.match(d.token)
-            if not prefix or prefix.group(1) not in country_tags:
-                continue
-            pins = _flat_tag_pins(d.allowed) or {
-                tag for _, tag in cat_pins.get(token_to_cat.get(d.token, ""), set())
-            }
-            if pins and prefix.group(1) not in pins:
-                results.append(
-                    (
-                        f"Decision {d.token} has the {prefix.group(1)} prefix but"
-                        f" allowed admits {', '.join(sorted(pins))}",
-                        d.source_path,
-                        d.line,
-                    )
-                )
-
-        self._report(
-            results,
-            "✓ Decision prefixes match the countries allowed to take them",
-            "Decisions whose tag prefix names a country their allowed does not admit:",
-            Severity.WARNING,
-            category="decision-prefix-owner",
-        )
-
     def _unannounced_categories(self) -> List[str]:
         """Findings for mid-game categories nothing announces to the player."""
         ai_only = self._get_ai_only_categories()
-        _, _, _, unlock_refs, _ = self._get_activation_removal_scan()
+        _, _, _, unlock_refs, _, _ = self._get_activation_removal_scan()
         announced = _announced_names(unlock_refs)
         by_category = parse_categories_with_decisions(self.mod_path, lowercase=False)
 
@@ -3712,7 +3794,7 @@ class Validator(BaseValidator):
         decision-reference.md requires the log in every block the
         engine runs as a decision's effects (complete_effect, remove_effect,
         timeout_effect, cancel_effect):
-        `log = "[GetDateText]: [Root.GetName]: Decision <ID>"`. An effect block
+        `log = "[GetDateText]: [Root.GetTag]: Decision <ID>"`. An effect block
         with nothing in it is dead script, so it is reported too.
         """
         self._log_section("Checking decision effect blocks for a missing log...")
@@ -4332,6 +4414,51 @@ class Validator(BaseValidator):
             category="decision-trigger-reads-temp-variable",
         )
 
+    def validate_state_timer_lock(self):
+        """A daily target filter can lose the state before removal frees a shared lock."""
+        self._log_section("Checking state target filters on timed decisions...")
+        results = []
+        for d in parse_all_decision_factories(self.mod_path):
+            if not (
+                d.state_target
+                and d.has_days_remove
+                and d.remove_effect
+                and "has_state_flag" in d.target_trigger
+            ):
+                continue
+            days = _top_level_field_value(blank_quoted_strings(d.raw), "days_remove")
+            if not days or not days.isdecimal() or not days.lstrip("0"):
+                continue
+            sectors = {
+                value
+                for scope, _, child in iter_statements(
+                    flat_block_text(blank_quoted_strings(d.target_trigger))
+                )
+                if scope == "FROM" and child
+                for key, value, _ in iter_statements(child)
+                if key == "has_state_flag" and value
+            }
+            if not sectors:
+                continue
+            locks = _timer_locks(d)
+            if locks:
+                results.append(
+                    (
+                        f"{d.token} - target_trigger checks state flag {', '.join(sorted(sectors))} "
+                        f"while the timer holds country flag {', '.join(sorted(locks))}; "
+                        "verify expiry cleanup if the target changes",
+                        d.source_path,
+                        d.line,
+                    )
+                )
+        self._report(
+            results,
+            "No state timer lock warnings",
+            "Timed state decisions whose target filter can strand a country flag:",
+            severity=Severity.WARNING,
+            category="decision-state-timer-lock",
+        )
+
     def validate_state_target_with_targets(self):
         """Flag state-targeted decisions with explicit targets but incompatible state_target value.
 
@@ -4425,7 +4552,7 @@ class Validator(BaseValidator):
 
         factories = parse_all_decision_factories(self.mod_path)
 
-        _, _, externally_removed, _, _ = self._get_activation_removal_scan()
+        _, _, externally_removed, _, _, _ = self._get_activation_removal_scan()
 
         results = []
 
@@ -4459,7 +4586,7 @@ class Validator(BaseValidator):
         """
         self._log_section("Checking decisions with days_remove but no remove_effect...")
 
-        _, _, _, _, checked = self._get_activation_removal_scan()
+        _, _, _, _, checked, _ = self._get_activation_removal_scan()
         results = []
 
         for d in parse_all_decision_factories(self.mod_path):
@@ -4758,6 +4885,8 @@ class Validator(BaseValidator):
         self.validate_from_without_targets()
         self.validate_without_allowed_check()
         self.validate_allowed_country_flag()
+        self.validate_allowed_game_rule()
+        self.validate_static_visible_exclusions()
         self.validate_random_seed()
         self.validate_redundant_tag_checks()
         self.validate_allowed_redundant_with_category()
@@ -4768,6 +4897,7 @@ class Validator(BaseValidator):
         self.validate_bare_trigger_names()
         self.validate_missing_localisation()
         self.validate_undefined_unlock_tooltips()
+        self.validate_untargeted_activation()
         self.validate_unannounced_decision_unlocks()
         self.validate_missing_log()
         self.validate_redundant_fire_only_once()
@@ -4783,6 +4913,7 @@ class Validator(BaseValidator):
         self.validate_money_charged_after_entry()
         self.validate_treasury_gate_below_charge()
         self.validate_trigger_reads_temp_variable()
+        self.validate_state_timer_lock()
         self.validate_state_target_with_targets()
         self.validate_mission_only_attributes()
         self.validate_orphaned_remove_effect()
@@ -4814,13 +4945,6 @@ class Validator(BaseValidator):
                 "Skipping decision id case check (pass --id-case to enable)"
             )
 
-        if self.prefix_owner:
-            self.validate_prefix_owner()
-        else:
-            self._log_section(
-                "Skipping decision prefix owner check (pass --prefix-owner to enable)"
-            )
-
 
 def _add_extra_args(parser):
     parser.add_argument(
@@ -4845,12 +4969,6 @@ def _add_extra_args(parser):
         action="store_true",
         dest="id_case",
         help="Flag decision and category ids with uppercase after the tag prefix",
-    )
-    parser.add_argument(
-        "--prefix-owner",
-        action="store_true",
-        dest="prefix_owner",
-        help="Flag decisions whose tag prefix names a country their allowed does not admit",
     )
 
 

@@ -11,11 +11,12 @@ This guide covers how to create and use country dynamic modifiers. A dynamic mod
 
 ## File Naming
 
-| Prefix | Usage                                         |
-| ------ | --------------------------------------------- |
-| `05_`  | Country-specific dynamic modifiers            |
-| `09_`  | Country-specific dynamic modifiers (overflow) |
-| `00_`  | System/shared dynamic modifiers               |
+| Name                                | Usage                                     |
+| ----------------------------------- | ----------------------------------------- |
+| `NN_<system>_dynamic_modifiers.txt` | Shared systems, `NN` is `00` through `98` |
+| `99_<TAG>_dynamic_modifiers.txt`    | Country-specific dynamic modifiers        |
+
+CI checks these names. See the Code Stylization Guide.
 
 ## How to Add a New Dynamic Modifier
 

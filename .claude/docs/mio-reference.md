@@ -32,7 +32,11 @@ CHI_norinco_manufacturer = {
 ## Rules
 
 - Name MIOs `TAG_organization_name` and the initial trait `{org_token}_trait`.
+- Every MIO needs an `initial_trait`, its own or from its `include`. Without one the game
+  crashes when the AI rates the MIO as a designer.
 - Always include `allowed = { original_tag = TAG }`.
+- `allowed` runs once at game start, before the chosen game rules apply. Never read a game
+  rule there, even through a scripted trigger: gate by rule in `visible`.
 - `task_capacity` defaults to 5 and most MIOs omit it. Set 2 or 3 for niche orgs, about
   10 for major-nation manufacturers, and 18 to 25 for multi-category giants.
 - `on_complete = { expenditure_for_mio_upgrade = yes }` on every trait, unless it has
@@ -108,6 +112,7 @@ not which ones bite. Check the archetype in `common/units/equipment/` first.
 - `AA_Equipment` declares only `reliability`, `build_cost_ic`, `supply_consumption`,
   `lend_lease_cost`, and `air_attack`.
 - `infantry_weapons_type` declares `ap_attack = 0` and `armor_value = 0`.
+- `H_AT_Equipment` declares `breakthrough = 0`. Only `L_AT_Equipment` takes it.
 - `max_organisation` bites only on `cnc_equipment_type`, `convoy`, and ship hulls.
 - When a stat bites on part of the roster, narrow the trait with
   `limit_to_equipment_type` or pick a stat every member declares. The limit also

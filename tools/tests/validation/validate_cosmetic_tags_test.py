@@ -3,7 +3,7 @@
 import pytest
 import validate_cosmetic_tags as V
 from shared.suite import issue_categories as _categories
-from shared.suite import run_validator, write_under
+from shared.suite import pooled_and_in_process, run_validator, write_under
 
 
 def _run(tmp_path, **kwargs):
@@ -132,14 +132,6 @@ def test_a_cosmetic_file_with_no_colour_definitions_is_a_clean_pass(tmp_path):
     assert _categories(_run(tmp_path)) == []
 
 
-def test_set_tags_on_the_incomplete_list_are_not_reported(tmp_path):
-    write_under(
-        tmp_path, "common/national_focus/tags.txt", "set_cosmetic_tag = BSH_limonka\n"
-    )
-
-    assert _categories(_run(tmp_path)) == []
-
-
 def _rows(validator):
     return [(i.category, i.message, i.file, i.line) for i in validator._issues]
 
@@ -252,19 +244,11 @@ def test_a_full_run_walks_the_script_tree_once(tmp_path, monkeypatch):
 
 
 def test_pooled_run_matches_the_in_process_run(tmp_path, monkeypatch, pool_sizes):
-    monkeypatch.setenv("MD_MAX_WORKERS", "2")
     _tag_tree(tmp_path, files=12)
 
-    def run(workers):
-        validator = V.Validator(
-            mod_path=str(tmp_path), use_colors=False, workers=workers, no_cache=True
-        )
-        validator.run_all_validations()
-        return _rows(validator)
-
-    pooled = run(2)
+    pooled, in_process = pooled_and_in_process(V.Validator, tmp_path, monkeypatch)
     assert pool_sizes == [2]
-    assert pooled == run(1)
+    assert pooled == in_process
     assert sorted(pooled) == [
         ("missing-cosmetic-tag", f"TAG_HAS_{index:02}", f"f{index:02}.txt", 0)
         for index in range(12)

@@ -21,8 +21,8 @@ The app will be brought up when saving a copy of a file when using it as a plugi
 
 ### File Formats
 
-- Leader Portraits - DXT1 (BC1) - No Mipmaps
-- Leader Portraits Small - B8G8R8A8 (Linear A8R8G8B8) - No Mipmaps
+- Leader Portraits - DXT1 (BC1) - No Mipmaps - 156x210
+- Leader Portraits Small - B8G8R8A8 (Linear A8R8G8B8) - No Mipmaps - 38x51
 - Event Pictures - DXT5 (BC3) - No Mipmaps
 
 - Tech Icons/Variant Icons - B8G8R8A8 (Linear A8R8G8B8) - No Mipmaps
@@ -45,6 +45,8 @@ Some textures, such as flags, require the TGA format instead. Be mindful of what
 - **Mipmaps on anything drawn on the 3D map.** Model and particle textures are drawn far below full size when zoomed out, and shimmer without the smaller levels.
 
 A leader portrait counts as small when its shorter side is under 100 pixels.
+
+The game draws portraits at full size, so one that is too big spills out of its frame. Crop the picture to the frame's shape first, then resize it. Resizing alone stretches the face. The commit hook and CI reject a changed portrait of any other size.
 
 ### Large GUI backgrounds
 

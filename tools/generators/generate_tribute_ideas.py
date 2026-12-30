@@ -52,14 +52,14 @@ def main():
 
     print("Creating Tribute Idea List")
     with tempfile.TemporaryDirectory(prefix="md_tribute_") as temp_dir:
-        idea_temp = os.path.join(temp_dir, "tribute_ideas.txt")
+        idea_temp = os.path.join(temp_dir, "00_tribute_ideas.txt")
         loc_temp = os.path.join(temp_dir, "MD_tribute_ideas_l_english.yml")
         with open(idea_temp, "w", encoding="utf-8", newline="") as handle:
             handle.write("".join(idea_lines))
         with open(loc_temp, "w", encoding="utf-8-sig", newline="") as handle:
             handle.write("".join(loc_lines))
         atomic_write_bytes(
-            os.path.join(REPO_ROOT, "common", "ideas", "tribute_ideas.txt"),
+            os.path.join(REPO_ROOT, "common", "ideas", "00_tribute_ideas.txt"),
             Path(idea_temp).read_bytes(),
         )
         atomic_write_bytes(

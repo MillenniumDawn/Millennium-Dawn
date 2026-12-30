@@ -69,6 +69,13 @@ Disabling an organization removes content. See [Larger Cuts That Remove Content]
 
 See the [Influence Guide](/player-tutorials/influence-guide/).
 
+## Economy Options
+
+- **Enable Civilian Factory Rental**: Yes (default), No. Lets players rent out their own civilian factories for weekly income.
+- **Starting National Debt**: Historical National Debt (default), Remove Player Debt, Remove AI Debt, Remove Everyone's Debt.
+- **Enable Investment Bankruptcy Lock**: Yes (default), No. Yes blocks sending investments while the Bankruptcy Incoming mission is active.
+- **Return on Investment Cap**: 10%, 15%, 20% (default), 25%. Caps the yearly return from international investments.
+
 ## Optimization & Performance
 
 - **Allow Multiplayer Optimizations**: No (default), Yes. Yes lets players merge countries in a region to improve performance.
@@ -93,11 +100,8 @@ See the [Influence Guide](/player-tutorials/influence-guide/).
 - **Enable Energy Load Sharing**: Yes (default), No. Lets countries buy and sell energy with neighbors when one runs a deficit.
 - **Income from Energy Load Sharing**: $0.10 per GW (default), $0.25, $0.50, $0.75.
 - **Enable MD Help GUI**: No (default), Yes.
-- **Starting National Debt**: Historical National Debt (default), Remove Player Debt, Remove AI Debt, Remove Everyone's Debt.
 - **Internal Faction Opinion Monthly Tick Amount**: 0.00, 0.10, 0.25, 0.50 (default), 0.75 Opinion Monthly.
 - **Internal Faction Cost Reduction**: No (default), Yes. Yes lowers the cost of switching internal factions.
-- **Enable Investment Bankruptcy Lock**: Yes (default), No. Yes blocks sending investments while the Bankruptcy Incoming mission is active.
-- **Return on Investment Cap**: 10%, 15%, 20% (default), 25%. Caps the yearly return from international investments.
 - **Disable Muslim Brotherhood Civil War**: No (default), Yes.
 - **Futuristic Special Project**: Allowed (default), Disabled.
 - **Nuclear Weapons Research**: Allowed (default), Players Only, Disabled. Disabled hides nuclear weapon technologies and projects for everyone. Weapons granted at game start are kept.

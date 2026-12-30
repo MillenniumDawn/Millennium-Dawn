@@ -59,6 +59,25 @@ def test_committed_addition_detected_with_clean_index(tmp_path):
     assert "line 4: entry is" not in committed.stderr
 
 
+def test_merge_measures_only_lines_new_to_both_parents(tmp_path):
+    changelog, _ = setup_repo(tmp_path)
+    git(tmp_path, "checkout", "-qb", "other")
+    changelog.write_text(HEADER + OLD_ENTRY + NEW_ENTRY, encoding="utf-8")
+    git(tmp_path, "commit", "-qam", "Long entry on the merged branch")
+    git(tmp_path, "checkout", "-q", "-")
+    git(tmp_path, "merge", "-q", "--no-ff", "--no-commit", "other")
+
+    assert lint(tmp_path).returncode == 0
+
+    resolved = " - " + "An overlong entry added while merging. " * 6 + "Done.\n"
+    changelog.write_text(HEADER + OLD_ENTRY + NEW_ENTRY + resolved, encoding="utf-8")
+    git(tmp_path, "add", "Changelog.txt")
+    result = lint(tmp_path)
+    assert result.returncode == 1
+    assert "line 6: entry is" in result.stderr
+    assert "line 5: entry is" not in result.stderr
+
+
 def test_committed_short_addition_passes_without_grandfathered_noise(tmp_path):
     changelog, base = setup_repo(tmp_path)
     changelog.write_text(HEADER + OLD_ENTRY + " - Short entry.\n", encoding="utf-8")
@@ -66,6 +85,22 @@ def test_committed_short_addition_passes_without_grandfathered_noise(tmp_path):
     git(tmp_path, "commit", "-qm", "New short entry")
     result = lint(tmp_path, "--base-ref", base)
     assert result.returncode == 0, result.stderr
+
+
+def test_explicit_head_reads_the_blob_and_diff_without_a_checkout(tmp_path):
+    changelog, base = setup_repo(tmp_path)
+    changelog.write_text(HEADER + OLD_ENTRY + NEW_ENTRY, encoding="utf-8-sig")
+    git(tmp_path, "commit", "-qam", "Long entry waiting for review")
+    head = git(tmp_path, "rev-parse", "HEAD")
+    git(tmp_path, "switch", "--detach", base)
+
+    result = lint(tmp_path, "--base-ref", base, "--head-ref", head)
+    assert result.returncode == 1
+    assert "line 5: entry is" in result.stderr
+    assert "line 4: entry is" not in result.stderr
+    assert changelog.read_text(encoding="utf-8") == HEADER + OLD_ENTRY
+    assert lint(tmp_path, "--head-ref", head).returncode == 2
+    assert lint(tmp_path, "--base-ref", base, "--head-ref", "missing").returncode == 1
 
 
 def test_committed_comparison_refuses_missing_base_and_dirty_file(tmp_path):

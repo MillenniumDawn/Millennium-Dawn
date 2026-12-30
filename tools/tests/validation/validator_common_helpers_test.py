@@ -43,6 +43,12 @@ def test_child_blocks_finds_direct_children():
     assert names == ["one", "two"]
 
 
+def test_child_blocks_reads_whole_names():
+    text = ".a = { } x:y:z = { } 50 = { } b = c @d.e = { }"
+    names = [n for n, _s, _b, _e in VC._child_blocks(text, 0, len(text))]
+    assert names == ["a", "y:z", "50", "@d.e"]
+
+
 def test_child_blocks_stops_on_unbalanced_block():
     text = "root = { child = { a = 1 "
     assert VC._child_blocks(text, 0, len(text)) == []
@@ -575,6 +581,7 @@ def test_worktree_collection_and_basename_index_use_checkout_root(
 
 
 def test_pool_map_falls_back_to_sequential_without_a_pool(tmp_path, monkeypatch):
+    monkeypatch.setenv("MD_MAX_WORKERS", "2")
     v = _Dummy(mod_path=str(tmp_path), use_colors=False, workers=2)
     monkeypatch.setattr(v, "_get_pool", lambda: None)
     assert v._pool_map(str, list(range(12))) == [str(i) for i in range(12)]
@@ -630,6 +637,18 @@ def test_localisation_loader_skips_unreadable_yml(dummy, tmp_path):
 
     assert "k" in keys
     assert "recruit_in_europe" in keys
+
+
+def test_localisation_values_keep_the_last_definition_and_its_line(dummy, tmp_path):
+    path = "localisation/english/good_l_english.yml"
+    write_under(tmp_path, path, 'l_english:\n k: ""\n other: "o"\n k: "v" # note\n')
+    (tmp_path / "localisation" / "english" / "broken_l_english.yml").mkdir()
+
+    values = dummy._load_localisation_values()
+
+    assert set(values) == {"k", "other"}
+    assert (values["k"][0], values["k"][2]) == ("v", 4)
+    assert set(dummy._load_localisation_values({"k"})) == {"k"}
 
 
 @pytest.mark.parametrize(

@@ -137,7 +137,7 @@ def _option_log_line(option_block: List[str]) -> str:
             option_name = stripped.split("=", 1)[1].strip()
             break
     indent = _option_indent(option_block)
-    return f'{indent}log = "[GetDateText]: [This.GetName]: {option_name} executed"'
+    return f'{indent}log = "[GetDateText]: [This.GetTag]: {option_name} executed"'
 
 
 def _option_has_effects(option_block: List[str]) -> bool:

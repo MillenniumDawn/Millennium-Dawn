@@ -156,7 +156,7 @@ def test_loaders_skip_unreadable_entries_and_survive_stray_braces(tmp_path):
     # A directory named like a script is not a file to read.
     (ideas / "a_directory.txt").mkdir()
     (modifiers / "a_directory.txt").mkdir()
-    _write(ideas / "AA_law_odd.txt", _ODD_IDEAS)
+    _write(ideas / "00_law_odd_ideas.txt", _ODD_IDEAS)
     _write(modifiers / "odd.txt", _ODD_MODIFIERS)
 
     law, faction = _load_idea_classification(str(root))
@@ -264,7 +264,7 @@ def _mod(tmp_path):
     """A mod root with law and faction ideas, a dynamic modifier and one country."""
     root = tmp_path / "mod"
     _write(
-        root / "common/ideas/AA_law_test.txt",
+        root / "common/ideas/00_law_test_ideas.txt",
         "ideas = {\n\tlaw_category = {\n\t\tlaw = yes\n"
         "\t\tlaw_income = {\n\t\t\tname = law_income\n\t\t}\n\t}\n}\n",
     )

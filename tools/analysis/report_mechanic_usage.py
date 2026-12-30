@@ -1,15 +1,22 @@
 """Count configured mechanics across state-owning countries in HOI4 text saves.
 
 Run: python tools/analysis/report_mechanic_usage.py signals.json *.hoi4
+The shipped spec is tools/analysis/mechanic_usage_spec.json; reuse it so runs compare.
 Spec: [{"kind": "variable", "key": "signal^0"}, {"kind": "flag", "key": "flag<ABC>"}].
 Variable/flag keys are exact; idea keys match entries under politics/ideas.
 Text keys are literal, case-sensitive substrings of a country block.
+Optional fields: "label" names the row; "scope": "global" reads the save's own
+flags and variables block instead of countries; "op" ("=", "!=", "<", "<=", ">",
+">=") with a number "value" tests a variable's or flag's value, not its presence.
+A global row counts 1 or 0 and adds the "observed" value.
 """
 
 import argparse
 import json
+import operator
 import re
 from pathlib import Path
+from typing import NamedTuple
 
 from save_structure import QUOTED_STRING, SaveStructure
 
@@ -17,40 +24,93 @@ _TOKEN = re.compile(QUOTED_STRING + r'|[^\s{}="]+|[{}=]')
 _OPEN_BLOCK = re.compile(r"^\s*(\w+)\s*=\s*\{\s*$")
 _OWNER = re.compile(r'^\s*owner\s*=\s*"?([A-Z0-9]{3})"?\s*$')
 _TAG = re.compile(r"[A-Z0-9]{3}")
+_NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+_OPS = {
+    "=": operator.eq,
+    "!=": operator.ne,
+    "<": operator.lt,
+    "<=": operator.le,
+    ">": operator.gt,
+    ">=": operator.ge,
+}
+_FIELDS = {"kind", "key", "label", "scope", "op", "value"}
+_GLOBAL_SECTIONS = ("flags", "variables")
+
+Found = dict[tuple[str, str], float | None]
 
 
-def read_spec(path: Path) -> list[tuple[str, str]]:
+class Signal(NamedTuple):
+    kind: str
+    key: str
+    scope: str = "country"
+    op: str | None = None
+    value: float | None = None
+    label: str | None = None
+
+
+def read_spec(path: Path) -> list[Signal]:
     spec = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(spec, list) or not spec:
         raise ValueError("expected a nonempty JSON array of signals")
-    signals: list[tuple[str, str]] = []
+    signals: list[Signal] = []
     for item in spec:
-        if not isinstance(item, dict) or set(item) != {"kind", "key"}:
-            raise ValueError("each signal requires exactly kind and key")
-        kind, key = item["kind"], item["key"]
+        if not isinstance(item, dict) or not {"kind", "key"} <= set(item) <= _FIELDS:
+            raise ValueError(
+                "each signal requires kind and key, and allows label, scope, op, value"
+            )
+        signal = Signal(
+            item["kind"],
+            item["key"],
+            item.get("scope", "country"),
+            item.get("op"),
+            item.get("value"),
+            item.get("label"),
+        )
+        kind, key, scope, op, value, label = signal
         if (
             kind not in ("variable", "flag", "idea", "text")
             or not isinstance(key, str)
             or not key
         ):
             raise ValueError("invalid signal kind or empty key")
-        signal = (kind, key)
-        if signal in signals:
+        if scope not in ("country", "global") or (
+            scope == "global" and kind not in ("variable", "flag")
+        ):
+            raise ValueError(
+                f"{key}: scope is country, or global for a variable or flag"
+            )
+        if (
+            (op is None) != (value is None)
+            or op is not None
+            and (
+                op not in _OPS
+                or kind not in ("variable", "flag")
+                or isinstance(value, bool)
+                or not isinstance(value, (int, float))
+            )
+        ):
+            raise ValueError(f"{key}: op and a number value test a variable or flag")
+        if label is not None and (not isinstance(label, str) or not label):
+            raise ValueError(f"{key}: label must be nonempty text")
+        if any(signal[:5] == other[:5] for other in signals):
             raise ValueError(f"duplicate signal: {kind} {key}")
         signals.append(signal)
     return signals
 
 
-def indexed_signals(body: str) -> set[tuple[str, str]]:
+def indexed_signals(body: str) -> Found:
+    """Variables, flags and ideas of a block, with each variable or flag's value."""
     tokens = _TOKEN.findall(body)
     scope: list[str] = []
-    found: set[tuple[str, str]] = set()
+    found: Found = {}
     index = 0
     while index < len(tokens):
         token = tokens[index]
         following = tokens[index + 1 : index + 3]
         assignment = len(following) == 2 and following[0] == "="
         key = token.strip('"')
+        value = following[1] if assignment else ""
+        number = float(value) if _NUMBER.fullmatch(value) else None
         if token == "}":
             if not scope:
                 raise ValueError("unexpected closing brace in country block")
@@ -58,13 +118,16 @@ def indexed_signals(body: str) -> set[tuple[str, str]]:
         elif token == "{":
             scope.append("")
         elif scope == ["variables"] and assignment:
-            found.add(("variable", key))
+            found[("variable", key)] = number
         elif scope == ["flags"] and assignment:
-            found.add(("flag", key))
+            # A flag block holds its value; a flag set without one is 1.
+            found[("flag", key)] = 1.0 if value == "{" else number
+        elif len(scope) == 2 and scope[0] == "flags" and key == "value":
+            found[("flag", scope[1])] = number
         elif scope == ["politics", "ideas"] and token != "=":
-            found.add(("idea", key))
+            found[("idea", key)] = None
         if assignment:
-            if following[1] == "{":
+            if value == "{":
                 scope.append(key)
             index += 3
         else:
@@ -74,10 +137,22 @@ def indexed_signals(body: str) -> set[tuple[str, str]]:
     return found
 
 
-def snapshot(path: Path, signals: list[tuple[str, str]]) -> dict:
+def holds(signal: Signal, found: Found, body: str = "") -> bool:
+    if signal.kind == "text":
+        return signal.key in body
+    if (signal.kind, signal.key) not in found:
+        return False
+    if signal.op is None:
+        return True
+    value = found[(signal.kind, signal.key)]
+    return value is not None and _OPS[signal.op](value, signal.value)
+
+
+def snapshot(path: Path, signals: list[Signal]) -> dict:
     date, section, entry = "", "", ""
     owners: set[str] = set()
-    country_hits: dict[str, set[tuple[str, str]]] = {}
+    country_hits: dict[str, set[Signal]] = {}
+    global_lines: list[str] = []
     lines: list[str] = []
     structure = SaveStructure()
     with path.open(encoding="utf-8-sig") as handle:
@@ -92,6 +167,10 @@ def snapshot(path: Path, signals: list[tuple[str, str]]) -> dict:
                 section = match[1] if match else ""
                 if line.startswith("date="):
                     date = line.split("=", 1)[1].strip().strip('"')
+                if section in _GLOBAL_SECTIONS:
+                    global_lines.append(line)
+            elif section in _GLOBAL_SECTIONS:
+                global_lines.append(line)
             elif not in_quote and depth == 1 and section in ("countries", "states"):
                 match = _OPEN_BLOCK.fullmatch(line)
                 entry = match[1] if match else ""
@@ -110,9 +189,9 @@ def snapshot(path: Path, signals: list[tuple[str, str]]) -> dict:
                 body = "".join(lines).rsplit("}", 1)[0]
                 indexed = indexed_signals(body)
                 country_hits[entry] = {
-                    (kind, key)
-                    for kind, key in signals
-                    if (key in body if kind == "text" else (kind, key) in indexed)
+                    signal
+                    for signal in signals
+                    if signal.scope == "country" and holds(signal, indexed, body)
                 }
                 lines.clear()
     structure.finish()
@@ -124,19 +203,22 @@ def snapshot(path: Path, signals: list[tuple[str, str]]) -> dict:
     if missing:
         tags = ", ".join(sorted(missing))
         raise ValueError(f"{path}: state owners without country blocks: {tags}")
+    world = indexed_signals("".join(global_lines))
+    rows = []
+    for signal in signals:
+        row = {k: v for k, v in signal._asdict().items() if v is not None}
+        if signal.scope == "global":
+            row["count"] = int(holds(signal, world))
+            row["observed"] = world.get((signal.kind, signal.key))
+        else:
+            row["count"] = sum(signal in country_hits[tag] for tag in owners)
+        rows.append(row)
     return {
         "path": str(path),
         "date": date,
         "state_owning_countries": len(owners),
         "denominator_definition": "country blocks owning at least one state",
-        "signals": [
-            {
-                "kind": kind,
-                "key": key,
-                "count": sum((kind, key) in country_hits[tag] for tag in owners),
-            }
-            for kind, key in signals
-        ],
+        "signals": rows,
     }
 
 

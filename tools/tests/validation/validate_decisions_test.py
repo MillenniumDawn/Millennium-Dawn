@@ -10,6 +10,7 @@ import re
 import sys
 from collections.abc import Mapping, Sequence
 
+import id_case
 import pytest
 import validate_decisions as V
 from shared.suite import (
@@ -31,7 +32,6 @@ _OPT_IN_CHECKS = {
     "validate_missing_icons",
     "validate_unannounced_categories",
     "validate_id_case",
-    "validate_prefix_owner",
 }
 
 
@@ -163,6 +163,35 @@ def _taker(token, effect, trigger, extra=""):
         token,
         _block("target_trigger", trigger) + _block("complete_effect", effect) + extra,
     )
+
+
+def _preparation(
+    *,
+    target="FROM = { has_state_flag = sector }",
+    timer="15",
+    state="yes",
+    start="clr_country_flag = ready",
+    end="set_country_flag = ready",
+    gate="has_country_flag = ready",
+):
+    return _nested(
+        "prepare",
+        f"\t\tstate_target = {state}\n\t\tdays_remove = {timer}\n"
+        + _block("target_trigger", target)
+        + _block("visible", "FROM = { has_state_flag = sector }")
+        + _block("available", gate)
+        + _block("complete_effect", start)
+        + _block("remove_effect", end),
+    )
+
+
+_PREPARATION_RISK = [
+    (
+        "prepare - target_trigger checks state flag sector while the timer holds country flag ready; verify expiry cleanup if the target changes",
+        "X.txt",
+        0,
+    )
+]
 
 
 def _take(*amounts):
@@ -1046,6 +1075,24 @@ _CHECK_CASES: Mapping[str, Mapping[str, tuple[Sequence[str], Sequence[object]]]]
         ),
     },
     "validate_available_repeats_target_root_trigger": {
+        "keep the actor's timed guard but report other repeats": (
+            [
+                _nested(
+                    "repeat",
+                    _block(
+                        "target_root_trigger",
+                        "NOT = { has_country_flag = wait }\nhas_idea = A",
+                    )
+                    + _block(
+                        "available", "NOT = { has_country_flag = wait }\nhas_idea = A"
+                    )
+                    + _block(
+                        "complete_effect", "set_country_flag = { flag = wait days = 5 }"
+                    ),
+                )
+            ],
+            [(_ROOT_REPEAT % "has_idea = A", "X.txt", 0)],
+        ),
         "exact repeat": (
             [
                 _nested(
@@ -1465,7 +1512,6 @@ _CHECK_CASES: Mapping[str, Mapping[str, tuple[Sequence[str], Sequence[object]]]]
             [
                 ("both_pins", "allowed has both 'tag' and 'original_tag'"),
                 ("runtime_pin", "allowed uses 'tag'"),
-                ("avail_recheck", "available re-checks tag"),
                 ("avail_scope", "available self-scopes"),
             ],
         ),
@@ -1480,6 +1526,52 @@ _CHECK_CASES: Mapping[str, Mapping[str, tuple[Sequence[str], Sequence[object]]]]
                 )
             ],
             [("scripted_cost",)],
+        ),
+    },
+    "validate_state_timer_lock": {
+        "shared readiness lost on retarget": ([_preparation()], _PREPARATION_RISK),
+        "busy flag reverses polarity": (
+            [
+                _preparation(
+                    start="set_country_flag = ready",
+                    end="clr_country_flag = ready",
+                    gate="NOT = { has_country_flag = ready }",
+                )
+            ],
+            _PREPARATION_RISK,
+        ),
+        "mutable condition only in visible": (
+            [_preparation(target="FROM = { is_controlled_by = ROOT }")],
+            [],
+        ),
+        "ordinary country target": ([_preparation(state="no")], []),
+        "no running timer": ([_preparation(timer="0")], []),
+        "dynamic timer": ([_preparation(timer="duration")], []),
+        "quoted state flag": (
+            [_preparation(target='FROM = { tooltip = "has_state_flag = sector" }')],
+            [],
+        ),
+        "state target only in log": (
+            [
+                _preparation().replace(
+                    "state_target = yes", 'log = "state_target = yes"'
+                )
+            ],
+            [],
+        ),
+        "different expiry flag": ([_preparation(end="set_country_flag = other")], []),
+        "different gate": ([_preparation(gate="has_country_flag = other")], []),
+        "different actor": (
+            [_preparation(start="FROM = { clr_country_flag = ready }")],
+            [],
+        ),
+        "flag not on target": (
+            [_preparation(target="any_owned_state = { has_state_flag = sector }")],
+            [],
+        ),
+        "preview is not cleanup": (
+            [_preparation(end="effect_tooltip = { set_country_flag = ready }")],
+            [],
         ),
     },
     "validate_state_target_with_targets": {
@@ -1520,6 +1612,65 @@ def test_decision_check(monkeypatch, check, decisions, expected):
     factories = [decision_factory(text) for text in decisions]
 
     assert_findings(decisions_results_for(factories, monkeypatch, check), expected)
+
+
+@pytest.mark.parametrize(
+    ("allowed", "visible", "warn"),
+    [
+        ("original_tag = AAA", "has_war = yes original_tag = AAA", True),
+        ("original_tag = AAA", "tag = AAA", False),
+        ("tag = AAA", "original_tag = AAA", False),
+        ("tag = AAA", "tag = AAA", False),
+        ("original_tag = AAA", "original_tag = BBB", False),
+        ("original_tag = AAA", "original_tag = AAA_extra", False),
+        ("scripted_country_check = yes", "original_tag = AAA", False),
+        ("original_tag = AAA", 'text = "original_tag = AAA"', False),
+        ("original_tag = AAA", "always = yes # original_tag = AAA", False),
+        *[
+            (f"{scope} = {{ original_tag = AAA }}", "original_tag = AAA", False)
+            for scope in ("OR", "NOT", "AND", "hidden_trigger", "FROM")
+        ],
+        *[
+            ("original_tag = AAA", f"{scope} = {{ original_tag = AAA }}", False)
+            for scope in ("OR", "NOT", "AND", "hidden_trigger", "FROM")
+        ],
+    ],
+)
+def test_only_same_owner_literal_original_tag_is_redundant(
+    tmp_path, allowed, visible, warn
+):
+    gates = _block("allowed", allowed) + _block("visible", visible)
+    files = {
+        "common/decisions/categories/demo.txt": _flat(gates, token="category") + "\n",
+        "common/decisions/demo.txt": "category = {\n"
+        + _nested("normal", gates + _block("available", visible))
+        + _nested("targets", gates + _TARGETS)
+        + _nested("array", gates + "\t\ttarget_array = candidates\n")
+        + _nested("target", gates + _block("target_trigger", "always = yes"))
+        + _nested("target_root", gates + _block("target_root_trigger", "always = yes"))
+        + _nested("state", gates + "\t\tstate_target = yes\n")
+        + _nested("mission", gates + _MISSION)
+        + _nested("cancel", gates + _CANCEL_ON_HIDE)
+        + "}\n",
+    }
+    validator = _mod(tmp_path, files, fix=True)
+    validator.validate_redundant_tag_checks()
+    rows = [
+        issue
+        for issue in validator._issues
+        if issue.category == "redundant-allowed-original-tag"
+    ]
+    expected = (
+        {"category: visible", "normal: visible", "normal: available"} if warn else set()
+    )
+    assert {issue.message.split(" repeats")[0] for issue in rows} == expected
+    assert all(issue.severity == V.Severity.WARNING for issue in rows)
+    for issue in rows:
+        source_line = files[issue.file].splitlines()[issue.line - 1]
+        assert issue.message.split(":")[0] in source_line
+    assert all(
+        (tmp_path / name).read_text() == source for name, source in files.items()
+    )
 
 
 # case: (category allowed, expected findings)
@@ -1571,6 +1722,21 @@ def test_one_run_parses_decisions_once(tmp_path, no_cache):
 
     assert first
     assert V.parse_all_decision_factories(validator.mod_path) is first
+
+
+@pytest.mark.parametrize("checkout", ["clear-categories", "decisions/categories/mod"])
+def test_checkout_path_keeps_decisions(tmp_path, checkout):
+    root = tmp_path / checkout
+    write_tree(
+        root,
+        {
+            "common/decisions/X.txt": "cat = {\n\tdec_one = {\n\t}\n}\n",
+            "common/decisions/categories/X.txt": "cat = {\n\ticon = {\n\t}\n}\n",
+        },
+    )
+
+    assert V.parse_all_decision_names(str(root))[0] == ["dec_one"]
+    assert V.parse_categories_with_decisions(str(root)) == {"cat": ["dec_one"]}
 
 
 def test_cost_check_reads_the_mods_scripted_effects(tmp_path):
@@ -2012,7 +2178,7 @@ def test_unused_decisions(monkeypatch, tokens, decisions, missions, unused):
     monkeypatch.setattr(
         V.Validator,
         "_get_activation_removal_scan",
-        lambda self: (decisions, missions, set(), set(), set()),
+        lambda self: (decisions, missions, set(), set(), set(), []),
     )
     factories = [
         decision_factory(_flat("\tallowed = { always = no }\n", token=token))
@@ -2083,7 +2249,7 @@ def test_ai_only_localisation(monkeypatch, decisions, loc_keys, state, expected)
         "_load_localisation_keys": loc_keys,
         "_get_ai_only_by_category": set(),
         "_get_ai_only_categories": dict.fromkeys(state.get("categories", ()), "c.txt"),
-        "_get_activation_removal_scan": (set(), set(), set(), unlocks, set()),
+        "_get_activation_removal_scan": (set(), set(), set(), unlocks, set(), []),
     }
     for name, value in patched.items():
         monkeypatch.setattr(V.Validator, name, lambda self, value=value: value)
@@ -2824,17 +2990,18 @@ _ICON_REFERENCE_CASES = {
 def test_icon_references_are_read_with_their_owner(
     tmp_path, relative, text, references
 ):
+    root = tmp_path / "decisions" / "categories" / "mod"
     if text is not None:
-        write_tree(tmp_path, {relative: text})
+        write_tree(root, {relative: text})
 
-    found = V._extract_decision_icons((str(tmp_path / relative), str(tmp_path)))
+    found = V._extract_decision_icons((str(root / relative), str(root)))
 
     assert found == references
 
 
 def test_category_file_is_recognised_with_windows_separators():
-    assert V._is_category_file(r"mod\common\decisions\categories\99_x.txt")
-    assert not V._is_category_file("mod/common/decisions/99_x.txt")
+    assert V._is_category_file(r"common\decisions\categories\99_x.txt")
+    assert not V._is_category_file("common/decisions/categories_extra/99_x.txt")
 
 
 def test_slot_follows_the_size_band():
@@ -3174,6 +3341,54 @@ _UNLOCK_TARGET_CASES = {
 }
 
 
+_ACTIVATED = "md_activated"
+
+
+def _untargeted(line):
+    return (
+        f"activate_decision = {_ACTIVATED} starts a targeted decision with no "
+        "target, so FROM is the activating country (use "
+        "activate_targeted_decision or unlock_decision_tooltip)",
+        _UNLOCK_FOCUS,
+        line,
+    )
+
+
+# case: (field the activated decision carries, findings)
+_UNTARGETED_ACTIVATION_CASES = {
+    "plain decision": ("\t\tcost = 10\n", []),
+    "targets": ("\t\ttargets = { SUR }\n", [_untargeted(4)]),
+    "target_trigger": (
+        "\t\ttarget_trigger = { FROM = { exists = yes } }\n",
+        [_untargeted(4)],
+    ),
+    "target_array": ("\t\ttarget_array = global.md_partners\n", [_untargeted(4)]),
+    "state_target": ("\t\tstate_target = yes\n", [_untargeted(4)]),
+    "state_target no": ("\t\tstate_target = no\n", []),
+}
+
+
+@pytest.mark.parametrize(
+    ("field", "expected"),
+    _UNTARGETED_ACTIVATION_CASES.values(),
+    ids=_UNTARGETED_ACTIVATION_CASES,
+)
+def test_untargeted_activation(tmp_path, field, expected):
+    decisions = "md_category = {\n" + _nested(_ACTIVATED, field) + "}\n"
+    validator = _unlock_mod(
+        tmp_path,
+        [f"activate_decision = {_ACTIVATED}"],
+        {"common/decisions/activated.txt": decisions},
+    )
+
+    validator.validate_untargeted_activation()
+
+    assert [(i.message, i.file, i.line) for i in validator._issues] == expected
+    assert {(i.severity, i.category) for i in validator._issues} <= {
+        (V.Severity.WARNING, "untargeted-decision-activation")
+    }
+
+
 def _unlock_mod(tmp_path, effects, extra=None):
     reward = "".join(f"\t\t{line}\n" for line in effects)
     focus = f"focus = {{\n\tid = md_test_focus\n\tcompletion_reward = {{\n{reward}\t}}\n}}\n"
@@ -3445,6 +3660,18 @@ def test_direct_target_gate_preserves_quoted_values_and_scope():
     assert V._gate_statement_lines(decision.target_trigger) == {"has_idea = target"}
 
 
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ("other_name = suffix on_add = { name = nested }", None),
+        ("on_add = { name = nested } # name = commented }\nname = direct", "direct"),
+        ('name = "literal" name = later', None),
+    ],
+)
+def test_loc_name_override_reads_the_first_direct_field(body, expected):
+    assert V.DecisionFactory(f"decision={{ {body} }}").name_override == expected
+
+
 def test_remove_direct_available_preserves_nested_content_and_inline_comments():
     prefix = (
         "cat={\n dec = {\n"
@@ -3488,27 +3715,32 @@ def test_quoted_brace_does_not_truncate_decision_block(tmp_path):
     assert V.DecisionFactory(dec=decisions[0]).cost == "42"
 
 
-# case: (file, text, (decisions, missions, removals, unlock references, checked))
+# case: (file, text, (decisions, missions, removals, unlock references, checked,
+#   activate_decision references))
 _ACTIVATION_SCAN_CASES: dict[
     str,
-    tuple[str, str, tuple[set[str], set[str], set[str], list[object], set[str]]],
+    tuple[
+        str,
+        str,
+        tuple[set[str], set[str], set[str], list[object], set[str], list[object]],
+    ],
 ] = {
     # The substring gate must admit a file that only removes targeted decisions.
     "remove_targeted_decision only": (
         "effects.txt",
         "some_effect = {\n"
         "\tremove_targeted_decision = { target = ROOT decision = my_targeted_dec }\n}\n",
-        (set(), set(), {"my_targeted_dec"}, [], set()),
+        (set(), set(), {"my_targeted_dec"}, [], set(), []),
     ),
     "plain activate_decision": (
         "effects.txt",
         "some_effect = {\n\tactivate_decision = my_timed_dec\n}\n",
-        ({"my_timed_dec"}, set(), set(), [], set()),
+        ({"my_timed_dec"}, set(), set(), [], set(), [("my_timed_dec", 2)]),
     ),
     "skipped file": (
         "events/FR_loc_events.txt",
         "remove_decision = some_decision\n",
-        (set(), set(), set(), [], set()),
+        (set(), set(), set(), [], set(), []),
     ),
 }
 
@@ -3539,6 +3771,7 @@ def test_activation_scan_uses_only_shipped_content_roots(tmp_path):
         set(),
         [],
         set(),
+        [],
     )
 
 
@@ -3615,6 +3848,26 @@ def test_decision_file_fixes_report_what_they_cannot_apply(tmp_path):
     )
 
 
+@pytest.mark.parametrize(
+    "fields,gate",
+    [
+        ("\t\tdays_mission_timeout=30\n", "has_war = yes"),
+        ("", "set_temp_variable_to_random = x check_variable = { x > 0.5 }"),
+    ],
+    ids=("mission completion", "temp writer"),
+)
+def test_fix_preserves_required_available(tmp_path, fields, gate):
+    path = "common/decisions/example.txt"
+    body = fields + _block("visible", gate) + _block("available", gate)
+    source = "cat = {\n" + _nested("example", body) + "}\n"
+    validator = _mod(tmp_path, {path: source}, fix=True)
+
+    validator.validate_visible_equals_available()
+
+    assert not issue_rows(validator)
+    assert (tmp_path / path).read_text() == source
+
+
 def test_fix_rewrites_missing_ai_factors_and_duplicate_available(tmp_path):
     validator = _mod(
         tmp_path,
@@ -3650,7 +3903,6 @@ def test_fix_rewrites_missing_ai_factors_and_duplicate_available(tmp_path):
             "missing_icons": True,
             "unannounced_categories": True,
             "id_case": True,
-            "prefix_owner": True,
         },
     ),
     ids=("default", "opt-in checks"),
@@ -3671,8 +3923,6 @@ def test_cli_exposes_the_opt_in_checks():
     assert not parser.parse_args([]).unannounced_categories
     assert parser.parse_args(["--id-case"]).id_case
     assert not parser.parse_args([]).id_case
-    assert parser.parse_args(["--prefix-owner"]).prefix_owner
-    assert not parser.parse_args([]).prefix_owner
 
 
 _ICON = "\t\ticon = icon\n"
@@ -3708,6 +3958,8 @@ _FINDING_DECISIONS = {
     "random_decision": _block("complete_effect", "random = { chance = 50 }"),
     "tag_checks": _block("allowed", "tag = GER\noriginal_tag = GER")
     + _block("visible", "tag = GER"),
+    "own_original_repeat": _block("allowed", "original_tag = GER")
+    + _block("available", "original_tag = GER"),
     "category_recheck": _block("visible", "original_tag = GER"),
     "pp_hidden": _block("complete_effect", "add_political_power = -5"),
     "pp_double": "\t\tcost = 5\n"
@@ -3770,6 +4022,7 @@ _FINDINGS_MOD = {
     + "}\ncat_unchecked = {\n"
     + _nested("decision_dup", _ICON)
     + _nested("no_allowed", _ICON)
+    + _preparation()
     # The block matcher reads the decisions below without a category around them.
     + "}\ncat_empty = { }\n"
     + "".join(
@@ -3797,11 +4050,13 @@ _BACKLOG_WARNINGS = (
     "decision-cosmetic-targeting",
     "decision-duplicate-log",
     "decision-root-trigger-reads-from",
+    "decision-state-timer-lock",
     "decision-target-state-not-in-available",
     "decision-treasury-gate-below-charge",
     "decision-trigger-reads-temp-variable",
     "decision-check-covered-by-category",
     "decision-category-gate-candidate",
+    "redundant-allowed-original-tag",
 )
 _PROMOTED_ERRORS = (
     "missing-decision-log",
@@ -4084,12 +4339,6 @@ def test_target_non_existing_needs_a_target_list(tmp_path, body, reported):
 
 
 _DECISIONS_FILE = "common/decisions/ser.txt"
-_VOJ_PREFIX_ROW = (
-    "decision-prefix-owner",
-    "Decision VOJ_integrate has the VOJ prefix but allowed admits SER",
-    _DECISIONS_FILE,
-    2,
-)
 # case: (category, category allowed, decision, decision allowed, rows as
 #        (category, message, file, line))
 _NAMING_CASES = {
@@ -4130,27 +4379,6 @@ _NAMING_CASES = {
             )
         ],
     ),
-    "decision allowed names another country": (
-        "SER_main",
-        "",
-        "VOJ_integrate",
-        "original_tag = SER",
-        [_VOJ_PREFIX_ROW],
-    ),
-    "category lock names another country": (
-        "SER_main",
-        "original_tag = SER",
-        "VOJ_integrate",
-        "",
-        [_VOJ_PREFIX_ROW],
-    ),
-    "prefix that is not a country": (
-        "SER_main",
-        "",
-        "SUB_annex",
-        "original_tag = SER",
-        [],
-    ),
 }
 
 
@@ -4178,7 +4406,6 @@ def test_naming_style(tmp_path, category, category_allowed, token, allowed, rows
     )
 
     validator.validate_id_case()
-    validator.validate_prefix_owner()
 
     assert issue_rows(validator) == rows
     assert validator.warnings_found == len(rows)
@@ -4221,6 +4448,9 @@ _TARGET_NAMING_CASES = {
         ("export_SER_VOJ_TV", False),
         ("review_PQA_QFORGE", False),
         ("convene_QXZ_JZF", False),
+        ("SER_QXY_review", False),
+        ("VOJ_QXY_review", True),
+        ("SER_QXY_Unexpected", True),
         ("review_QxZ_QZX_CP", False),
         ("support_NEXUS", False),
         ("review_QXZExtra", True),
@@ -4228,7 +4458,16 @@ _TARGET_NAMING_CASES = {
         ("review_QZX", True),
     ],
 )
-def test_decision_id_case_abbreviations(tmp_path, name, warns):
+def test_decision_id_case_abbreviations(tmp_path, monkeypatch, name, warns):
+    read_config = id_case.validation_config
+
+    def config(validator, key):
+        entries = read_config(validator, key)
+        if key == "id_case_abbreviations":
+            return {**entries, "SER_QXY": "Synthetic scoped abbreviation"}
+        return entries
+
+    monkeypatch.setattr(id_case, "validation_config", config)
     validator = _mod(
         tmp_path,
         {
@@ -4291,3 +4530,217 @@ def test_missing_bop_directory_is_reported(tmp_path):
     validator.validate_unused_categories()
 
     assert any("No BOP files found" in line for line in validator.output_lines)
+
+
+@pytest.mark.parametrize(
+    "body, flagged",
+    [
+        (
+            "visible = { NOT = { OR = { original_tag = AAA original_tag = BBB } } }",
+            True,
+        ),
+        ("visible = { NOT = { OR = { original_tag = AAA } } has_idea = active }", True),
+        ("allowed = { NOT = { OR = { original_tag = AAA } } }", False),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA has_country_flag = active } } }",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA regional_trigger = yes } } }",
+            False,
+        ),
+        ("visible = { NOT = { OR = { tag = AAA } } }", False),
+        ("visible = { NOT = { OR = { original_tag = FROM } } }", False),
+        ("visible = { 123 = { NOT = { OR = { original_tag = AAA } } } }", False),
+        ("visible = { OR = { NOT = { OR = { original_tag = AAA } } } }", False),
+        (
+            'visible = { custom_trigger_tooltip = { tooltip = "NOT = { OR = { original_tag = AAA } }" } }',
+            False,
+        ),
+        ("visible = { # NOT = { OR = { original_tag = AAA } }\n always = yes }", False),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttargets = { BBB }",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttarget_array=subjects",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttarget_trigger = { always = yes }",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttarget_root_trigger = { always = yes }",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\tstate_target = yes",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\tcancel_if_not_visible = yes",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\tdays_mission_timeout = 10",
+            False,
+        ),
+        (
+            "allowed = { always = no }\n\t\tvisible = { NOT = { OR = { original_tag = AAA } } }",
+            False,
+        ),
+    ],
+)
+def test_static_visible_exclusions(tmp_path, body, flagged):
+    validator = _mod(
+        tmp_path,
+        {
+            "common/decisions/Example.txt": "example_category = {\n"
+            + _nested("example_decision", "\t\t" + body + "\n")
+            + "}\n",
+        },
+    )
+    validator.validate_static_visible_exclusions()
+
+    expected = [
+        (
+            "decision-static-visible-exclusion",
+            "example_decision - move the original-tag exclusion from visible to allowed",
+            "common/decisions/Example.txt",
+            2,
+        )
+    ]
+    assert issue_rows(validator) == (expected if flagged else [])
+    if flagged:
+        assert {issue.severity for issue in validator._issues} == {V.Severity.WARNING}
+
+
+_GAME_RULE = "has_game_rule = { rule = example_rule option = yes }"
+
+
+@pytest.mark.parametrize("category", [False, True], ids=["decision", "category"])
+@pytest.mark.parametrize(
+    "gate, reason",
+    [
+        (f"allowed = {{ NOT = {{ {_GAME_RULE} }} }}", "reads has_game_rule"),
+        (
+            "allowed = { OR = { is_ai = no outer_gate = no } }",
+            "calls outer_gate, which reads has_game_rule",
+        ),
+        (
+            f"visible = {{ is_ai = no }} allowed = {{ {_GAME_RULE} }}",
+            "reads has_game_rule",
+        ),
+        (f"allowed = {{ {_GAME_RULE} is_ai = no }}", "reads has_game_rule"),
+        (f"allowed = {{ is_ai = no {_GAME_RULE} }}", None),
+        ("allowed = { is_ai = no outer_gate = yes }", None),
+        (f"visible = {{ {_GAME_RULE} }} available = {{ outer_gate = yes }}", None),
+        ('allowed = { has_dlc = "outer_gate = yes" } # outer_gate = yes\n', None),
+    ],
+)
+def test_allowed_game_rule(tmp_path, category, gate, reason):
+    folder = "common/decisions/categories" if category else "common/decisions"
+    path = f"{folder}/Example.txt"
+    owner = f"example-entry = {{ {gate} }}\n"
+    content = owner if category else f"example_category = {{\n\t{owner}}}\n"
+    validator = _mod(
+        tmp_path / "decisions" / "categories" / "mod",
+        {
+            path: content,
+            "common/scripted_triggers/Example.txt": "outer_gate = { inner_gate = no }\n"
+            f"inner_gate = {{ {_GAME_RULE} }}\n",
+        },
+    )
+
+    validator.validate_allowed_game_rule()
+
+    expected = [
+        (
+            "decision-allowed-game-rule",
+            f"example-entry - allowed {reason}; move the rule check to visible",
+            path,
+            1 if category else 2,
+        )
+    ]
+    assert issue_rows(validator) == (expected if reason else [])
+
+
+@pytest.mark.parametrize(
+    "visible, available, trigger",
+    [
+        ("has_idea = x is_ai = no", "has_idea = x", "has_idea = x"),
+        ("has_idea = x", "has_idea = x is_ai = no", "has_idea = x"),
+        ("has_idea = x", "has_idea = x", None),
+        ("has_idea = x", "has_idea = y", None),
+        ("has_war = no is_ai = no", "has_war=no", "has_war = no"),
+        (
+            "has_country_flag = x",
+            "has_country_flag = x is_ai = no",
+            "has_country_flag = x",
+        ),
+        ("stability > 0.5 is_ai = no", "stability >= 0.5", None),
+        (
+            "set_temp_variable = { x = 1 } check_variable = { x > 0 }",
+            "set_temp_variable = { x = 0 } check_variable = { x > 0 }",
+            None,
+        ),
+        (
+            "check_variable = { x > 0 }",
+            "prepare_gate = yes check_variable = { x > 0 }",
+            None,
+        ),
+        (
+            "clear_temp_array = items check_variable = { items^num = 0 }",
+            "check_variable = { items^num = 0 }",
+            None,
+        ),
+        (
+            'has_dlc = "No Step Back" is_ai = no',
+            'has_dlc="No Step Back"',
+            'has_dlc = "No Step Back"',
+        ),
+        ('has_dlc = "No Step Back" is_ai = no', 'has_dlc="No  Step Back"', None),
+        ("OR = { has_idea = x }", "has_idea = x", None),
+        ("has_idea = x", "FROM = { has_idea = x }", None),
+        ("ROOT = { has_idea = x } is_ai = no", "FROM = { has_idea = x }", None),
+        (
+            "FROM = { has_idea = x } is_ai = no",
+            "FROM={has_idea=x}",
+            "FROM = { has_idea = x }",
+        ),
+        ("has_idea = x", "NOT = { has_idea = x }", None),
+        ("has_idea = x", "hidden_trigger = { has_idea = x }", None),
+        ("123 = { has_idea = x }", "has_idea = x", None),
+        ("trigger_if = { limit = { is_ai = no } has_idea = x }", "has_idea = x", None),
+    ],
+)
+def test_available_repeats_visible_trigger(tmp_path, visible, available, trigger):
+    body = _block("visible", visible) + _block("available", available)
+    validator = _mod(
+        tmp_path,
+        {
+            "common/decisions/Example.txt": "example_category = {\n"
+            + _nested("example_decision", body)
+            + "}\n",
+            "common/scripted_triggers/example.txt": "prepare_gate = { calculate_gate = yes }\n"
+            "calculate_gate = { set_temp_variable = { x = 0 } }\n",
+        },
+    )
+
+    validator.validate_visible_equals_available()
+
+    rows = [
+        row
+        for row in issue_rows(validator)
+        if row[0] == "decision-available-repeats-visible"
+    ]
+    expected = [
+        (
+            "decision-available-repeats-visible",
+            f"example_decision - remove from available (already in visible): {trigger}",
+            "common/decisions/Example.txt",
+            2,
+        )
+    ]
+    assert rows == (expected if trigger else [])

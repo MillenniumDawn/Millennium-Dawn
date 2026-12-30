@@ -1,6 +1,6 @@
 ---
 name: test-plan
-description: Generate an approximate playthrough test plan for the current branch. Run after /open-pr to attach a test plan, or standalone to draft test steps for a diff.
+description: Draft playthrough steps for a branch or add a test plan to its PR on request.
 allowed-tools:
   - Bash
   - Read
@@ -8,7 +8,7 @@ allowed-tools:
   - Glob
 ---
 
-Generate an approximate playthrough test plan for the current branch. The model cannot run the game, so the output is a draft the human verifies and trims.
+Draft the plan for human review. Do not claim the steps were run.
 
 Arguments (optional, space-separated):
 

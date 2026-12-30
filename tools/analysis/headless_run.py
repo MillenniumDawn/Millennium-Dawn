@@ -17,15 +17,23 @@ logs once every 12 months instead of monthly. All three write untracked, gitigno
 zz_md_run_* on_actions files, so no tracked file changes between runs; `off` and
 `remove` delete them. `save` copies game.log, error.log, and the newest save from
 the HOI4 user folder into a run folder for benchmark_report.py and inspect_save.py.
+Automatic selection skips `TEST_FAIL*` saves. Pass `--save-file PATH` to select
+one exact .hoi4 file, including a failure snapshot. Missing explicit inputs
+never fall back. Use a run-specific profile and fresh destination. The newest
+logs/tests report and later crashes are selected independently of the save.
+`save_source.json` records the selected input and profile; `commit.txt` records
+the mod checkout at collection time, not necessarily the launch revision.
 """
 
 from __future__ import annotations
 
 import argparse
 import glob
+import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -122,25 +130,89 @@ def probe(root: str, action: str, tag: str | None, every: str, kinds: list[str])
     return 0
 
 
-def save(user_dir: str, destination: str) -> int:
-    saves = glob.glob(os.path.join(user_dir, "save games", "*.hoi4"))
+def _stamp(name: str) -> str:
+    """YYYYMMDDhhmmss from a tests report or crash folder name (hoi4_ has a digit)."""
+    return "".join(char for char in name if char.isdigit())[-14:]
+
+
+def save(
+    user_dir: str, destination: str, mod_root: str, save_file: str | None = None
+) -> int:
+    if save_file is not None:
+        selected = os.path.abspath(os.path.expanduser(save_file))
+        if not os.path.isfile(selected):
+            print(f"missing --save-file: {selected}", file=sys.stderr)
+            return 1
+        if not selected.lower().endswith(".hoi4"):
+            print(f"--save-file must be a .hoi4 file: {selected}", file=sys.stderr)
+            return 1
+    else:
+        saves = [
+            path
+            for path in glob.glob(os.path.join(user_dir, "save games", "*.hoi4"))
+            if not os.path.basename(path).startswith("TEST_FAIL")
+        ]
+        if not saves:
+            print("missing: a save in save games/", file=sys.stderr)
+            return 1
+        selected = max(saves, key=os.path.getmtime)
     sources = [
         os.path.join(user_dir, "logs", name) for name in ("game.log", "error.log")
     ]
-    if saves:
-        sources.append(max(saves, key=os.path.getmtime))
+    sources.append(selected)
     missing = [path for path in sources if not os.path.isfile(path)]
-    if missing or not saves:
-        print(
-            "missing: " + ", ".join(missing or ["a save in save games/"]),
-            file=sys.stderr,
-        )
+    if missing:
+        print("missing: " + ", ".join(missing), file=sys.stderr)
         return 1
+    # --exclude=* skips tags, so the result is the full SHA, plus -dirty when edited.
+    describe = ["describe", "--always", "--dirty", "--abbrev=40", "--exclude=*"]
+    commit = subprocess.run(
+        ["git", "-C", mod_root, *describe],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if commit.returncode:
+        print(f"no commit for {mod_root}: {commit.stderr.strip()}", file=sys.stderr)
+        return 1
+    # HOI4 starts one tests report per launch; a crash after it belongs to this run.
+    reports = glob.glob(os.path.join(user_dir, "logs", "tests", "tests_*.log"))
+    crashes = []
+    if reports:
+        report = max(reports, key=lambda path: _stamp(os.path.basename(path)))
+        sources.append(report)
+        crashes = [
+            path
+            for path in glob.glob(os.path.join(user_dir, "crashes", "hoi4_*"))
+            if _stamp(os.path.basename(path)) >= _stamp(os.path.basename(report))
+        ]
+    else:
+        print("no logs/tests report, so no crash folders were copied", file=sys.stderr)
     os.makedirs(destination, exist_ok=True)
     for source in sources:
         target = os.path.join(destination, os.path.basename(source))
         shutil.copyfile(source, target)
         print(f"{target}: {os.path.getsize(target):,} bytes")
+    for crash in crashes:
+        target = os.path.join(destination, "crashes", os.path.basename(crash))
+        shutil.copytree(crash, target, dirs_exist_ok=True)
+        print(f"{target}/")
+    target = os.path.join(destination, "save_source.json")
+    with open(target, "w", encoding="utf-8", newline="") as handle:
+        json.dump(
+            {
+                "save_file": os.path.abspath(selected),
+                "selection": "explicit" if save_file is not None else "newest",
+                "user_dir": os.path.abspath(user_dir),
+            },
+            handle,
+            indent=2,
+        )
+        handle.write("\n")
+    target = os.path.join(destination, "commit.txt")
+    with open(target, "w", encoding="utf-8", newline="") as handle:
+        handle.write(commit.stdout)
+    print(f"{target}: {commit.stdout.strip()}")
     return 0
 
 
@@ -164,10 +236,15 @@ def main() -> int:
     probe_parser.add_argument(
         "--kind", nargs="+", choices=tuple(PROBE_KINDS), default=["stats"]
     )
-    save_parser = commands.add_parser("save", help="copy a run's logs and newest save")
+    save_parser = commands.add_parser(
+        "save", help="copy a run's logs, selected save, test report, crashes and commit"
+    )
     save_parser.add_argument("destination", help="run folder to create")
     save_parser.add_argument(
         "--user-dir", default=default_user_dir(), help="HOI4 user folder"
+    )
+    save_parser.add_argument(
+        "--save-file", help="exact .hoi4 path (default: newest non-failure save)"
     )
     args = parser.parse_args()
     if args.command == "bench":
@@ -176,7 +253,7 @@ def main() -> int:
         return war(args.path, args.action, args.pairs)
     if args.command == "probe":
         return probe(args.path, args.action, args.tag, args.every, args.kind)
-    return save(args.user_dir, args.destination)
+    return save(args.user_dir, args.destination, args.path, args.save_file)
 
 
 if __name__ == "__main__":

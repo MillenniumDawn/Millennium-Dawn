@@ -6,4 +6,4 @@ Millennium Dawn uses generic portraits from all over the world of real people. T
 
 When defining additional portraits such as new generic portraits for anything that is not a politician, you need to define a spriteType in [interface/MD_portraits.gfx](../interface/MD_portraits.gfx) for whatever type of character.
 
-All portraits must be 156x210 pixels.
+Portraits are 156x210 pixels. Every generic general and admiral also needs a 38x51 small version: add a `<name>_small` sprite whose texture sits in a `small/` folder next to the large one, as the existing generic generals do. `validate_gfx_references.py` reports any that are missing.

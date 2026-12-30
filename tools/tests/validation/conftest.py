@@ -1,6 +1,23 @@
 """Shared fixtures for validator unit tests."""
 
 import pytest
+import shared_utils
+import validator_batches
+
+
+@pytest.fixture(scope="module", autouse=True)
+def no_local_game():
+    # Install paths are expanded at import, before the session redirects HOME.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.delenv("HOI4_PATH", raising=False)
+        patch.setattr(shared_utils, "HOI4_DISCOVERY_SOURCES", [])
+        patch.setattr(shared_utils, "HOI4_INSTALL_PATHS", [])
+        yield
+
+
+@pytest.fixture(scope="session")
+def repository_import_graph():
+    return validator_batches._build_import_graph()
 
 
 @pytest.fixture

@@ -229,15 +229,40 @@ def test_directory_case_collision_is_an_error(tmp_path, monkeypatch):
     assert "directory differs only in case" in validator._issues[0].message
 
 
-def test_internal_case_collision_is_an_error(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "paths, expected",
+    [
+        (
+            ["gfx/ideas/example/Foo.dds", "gfx/ideas/example/foo.dds"],
+            ("gfx/ideas/example/Foo.dds", "tracked paths"),
+        ),
+        (
+            ["gfx/ideas/Example/air/a.dds", "gfx/ideas/example/army/b.dds"],
+            ("gfx/ideas/Example", "tracked directories"),
+        ),
+        (
+            ["gfx/ideas/example/air/a.dds", "gfx/ideas/example/army/b.dds"],
+            None,
+        ),
+    ],
+)
+def test_internal_case_collisions(tmp_path, monkeypatch, paths, expected):
     validator = _validator(
         tmp_path,
-        ["gfx/leaders/GER/Foo.dds", "gfx/leaders/GER/foo.dds"],
+        paths,
         ["common/dynamic_modifiers/wuw_dynamic_modifiers.txt"],
         monkeypatch,
     )
-    assert validator.errors_found == 1
-    assert validator._issues[0].category == "internal-path-case"
+    issues = [i for i in validator._issues if i.category == "internal-path-case"]
+    if expected is None:
+        assert validator.errors_found == 0
+        assert not issues
+    else:
+        filepath, message_prefix = expected
+        assert validator.errors_found == 1
+        assert len(issues) == 1
+        assert issues[0].file == filepath
+        assert issues[0].message.startswith(message_prefix)
 
 
 def test_missing_descriptor_fails_setup(tmp_path, monkeypatch):

@@ -17,7 +17,7 @@ disk_cache.aggregate_cached(mod_path, key, tracked_files, factory_fn)
 | Function                     | Key                                      | Use when                                               |
 | ---------------------------- | ---------------------------------------- | ------------------------------------------------------ |
 | `per_file_cached`            | `(filename, mtime_ns, size)` + namespace | One result per source file (mtime-based)               |
-| `per_file_cached_by_content` | `(len, sha1(content))` + namespace       | One result per source file, keyed on content not mtime |
+| `per_file_cached_by_content` | `(len, sha256(content))` + namespace     | One result per source file, keyed on content not mtime |
 | `aggregate_cached`           | `(mtime_ns, size)` of every tracked file | Merged result that depends on the whole tree           |
 
 Row keys are checkout-relative when the file lives under `mod_path`. Vanilla
@@ -39,17 +39,20 @@ loading a stale or corrupt cache fall back to recomputing.
 
 ```
 .validation_cache/
-  v10/
+  v11/
     cache.db        # single SQLite db: one row per (namespace, key)
     cache.db-wal
     cache.db-shm
 ```
 
-Every entry is a row `(namespace, key, tag, value)` — `tag` is the stat/content
-signature used to detect staleness, `value` is the pickled result. Re-writing an
-entry does `INSERT OR REPLACE`, overwriting the row in place, so the file count
-stays at one no matter how many entries accumulate. (The pre-v5 layout wrote one
-pickle file per entry, which ballooned to 100k+ files.)
+Each row has `(namespace, key, tag, value)`. The tag detects stale input and
+validator changes. The value is UTF-8 JSON with explicit container types for
+lists, tuples, sets, frozen sets, dictionaries and exact decimals. Store custom records as plain
+data and rebuild them in the validator. Old pickle rows are never loaded.
+
+The database limits rows to 32 MiB. Invalid records are cache misses. The cache
+is not authenticated: restore it only from trusted sources. Use `--no-cache`
+when checking an unfamiliar workspace.
 
 Bumping `disk_cache.CACHE_VERSION` invalidates every entry — use that when
 changing the on-disk schema. The previous version's `v<N>/` tree is orphaned by
@@ -92,9 +95,7 @@ python3 -c "import sys; sys.path.insert(0,'tools/validation'); import disk_cache
 
 ## Bypassing for one run
 
-When iterating on a validator's internal logic, the cache keys on file
-stat (not validator source), so behavior changes are invisible until
-`CACHE_VERSION` bumps. Use `--no-cache` to skip every read and write for a
+Use `--no-cache` to skip every read and write for a
 single run without touching the on-disk cache:
 
 ```bash

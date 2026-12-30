@@ -38,10 +38,12 @@ minimum_pre_commit_version: "3.2.0"
 default_install_hook_types: [pre-commit, pre-push]
 default_stages: [pre-commit]
 
+# Concurrent file batches would each spend the full worker budget.
 repos:
   - repo: local
     hooks:
       - id: md-trailing-whitespace
+        require_serial: true
         name: Trim trailing whitespace on staged-diff lines
         entry: python3 tools/linting/fix_styling.py --trailing-whitespace-only
         language: system
@@ -49,12 +51,14 @@ repos:
         exclude: '\.mod$|^(gfx|map|interface|music|sound)/'
       # Localisation fixers run before check-yaml below.
       - id: fix-localization-encoding
+        require_serial: true
         name: Validate and fix HOI4 localization UTF-8 BOM
         entry: python3 tools/linting/validate_localization_encoding.py --fix
         language: system
         files: 'localisation/english/.*\.yml$|localisation/.*_l_english\.yml$'
         pass_filenames: true
       - id: fix-loc-yaml
+        require_serial: true
         name: Fix localisation YAML issues (quotes, tabs, colon-space, key:0)
         entry: python3 tools/linting/fix_loc_yaml.py --fix
         language: system
@@ -69,46 +73,64 @@ repos:
       # Hooks with `stages: [pre-commit]` declare push stages upstream; pin
       # them to commit so the pre-push hook only runs the pytest hooks.
       - id: end-of-file-fixer
+        require_serial: true
         exclude: '\.mod$|^(gfx|map|interface|music|sound)/'
         stages: [pre-commit]
       - id: mixed-line-ending
+        require_serial: true
         args: [--fix=lf]
         exclude: '\.mod$|^(gfx|map|interface|music|sound)/'
       - id: check-yaml
+        require_serial: true
         files: 'localisation/english/.*\.yml$'
       - id: check-yaml
+        require_serial: true
         name: check github yaml
         files: '^\.github/.*\.ya?ml$'
       - id: check-toml
+        require_serial: true
       - id: check-json
+        require_serial: true
         files: '\.json$'
       - id: check-merge-conflict
+        require_serial: true
       - id: check-added-large-files
+        require_serial: true
         args: ["--maxkb=100000"] # Prevent files larger than 100MB
         stages: [pre-commit]
       - id: check-case-conflict
+        require_serial: true
       - id: check-illegal-windows-names
+        require_serial: true
       - id: check-executables-have-shebangs
+        require_serial: true
         files: "^tools/"
         stages: [pre-commit]
       - id: check-shebang-scripts-are-executable
+        require_serial: true
         files: "^tools/"
         stages: [pre-commit]
       - id: fix-byte-order-marker
+        require_serial: true
         exclude: 'localisation/.*\.yml$|^(gfx|map|interface|music|sound)/'
       - id: check-ast
+        require_serial: true
         files: '\.py$'
       - id: debug-statements
+        require_serial: true
         files: '\.py$'
       - id: name-tests-test
+        require_serial: true
         files: 'tools/.*test.*\.py$'
   # Ruff owns lint (E/F) and import order (I). Config (select, ignores,
   # per-file-ignores, and isort) lives in pyproject.toml.
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.5
+    rev: v0.17.7
     hooks:
       - id: ruff
         name: Lint Python (ruff)
+        entry: python tools/run_quality.py ruff check --force-exclude
+        require_serial: true
         files: '^tools/.*\.py$'
         args: [--fix]
   # Black is the single canonical formatter. It runs after Ruff so a commit
@@ -117,16 +139,17 @@ repos:
     hooks:
       - id: black-tools
         name: Format Python (black)
-        entry: black
+        entry: python tools/run_quality.py black
+        require_serial: true
         language: python
-        additional_dependencies: [black==26.10.1]
+        additional_dependencies: [black==26.12.0]
         files: '^tools/.*\.py$'
       - id: pylint-tools
         name: Check Python correctness (pylint)
         # Staged files only. CI's tools-quality job lints the whole tree.
-        entry: pylint -j 0 --reports=no --score=no
+        entry: python tools/run_quality.py pylint --reports=no --score=no
         language: python
-        additional_dependencies: [pylint==4.1.4]
+        additional_dependencies: [pylint==4.2.0]
         files: '^tools/.*\.py$'
         require_serial: true
       - id: mypy-tools
@@ -146,6 +169,7 @@ repos:
     hooks:
       - id: prettier
         name: Format Markdown files
+        require_serial: true
         files: '\.md$'
         args: [--prose-wrap=preserve, --print-width=120]
         additional_dependencies:
@@ -153,6 +177,7 @@ repos:
           - prettier-plugin-astro@0.14.1
       - id: prettier
         name: Format docs content YAML (Astro)
+        require_serial: true
         types: [yaml]
         files: '^docs/.*\.yml$'
         args: [--print-width=120]
@@ -162,23 +187,35 @@ repos:
   - repo: local
     hooks:
       - id: check-mod-file-encoding
+        require_serial: true
         name: Check .mod file UTF-8 encoding
         entry: python3 tools/linting/validate_mod_encoding.py
         language: system
         files: '\.mod$'
         pass_filenames: true
       - id: docs-link-syntax
+        require_serial: true
         name: Check docs Markdown link syntax (no unclosed links)
         entry: python3 tools/docs_checks/check_link_syntax.py
         language: system
         files: '^docs/src/content/.*\.(md|mdx)$'
         pass_filenames: true
       - id: check-changelog
+        require_serial: true
         name: Check Changelog.txt entry ordering
         entry: python3 tools/linting/check_changelog.py
         language: system
         files: '^Changelog\.txt$'
         pass_filenames: true
+      - id: fix-changelog
+        name: Clean and sort Changelog.txt (manual)
+        # Opt-in: run after merging main into your branch.
+        #   pre-commit run fix-changelog --hook-stage manual
+        entry: python3 tools/merge_changelog.py --fix
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [manual]
       # Runs the full tools test suite (about a minute) on push, only when
       # tools or config files changed. run_suite.py prefers the repo .venv.
       - id: tools-pytest-config

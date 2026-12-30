@@ -33,169 +33,90 @@ put_the_largest_opposition_party_in_power = {
 	}
 	set_temp_variable = { rul_party_temp = opposition_party_index }
 	change_ruling_party_effect = yes
-	hidden_effect = {
-		set_variable = { current_term = 0 } #not a full term
+	set_variable = { current_term = 0 } #not a full term
+}
+
+# Effect: start_civil_war_for_party
+# Purpose: Start a revolt in an eligible country with the party's outlook and twice its popularity.
+# Parameters:
+# - rebel_party_index: rebel party slot (0-23)
+# - rebel_party_popularity: rebel party's share before the split (0-1)
+start_civil_war_for_party = {
+	set_temp_variable = { outlook_party_index = rebel_party_index }
+	set_outlook_from_party_index = yes
+	set_temp_variable = { revolt_size = { value = rebel_party_popularity multiply = 2 clamp = { min = 0 max = 1 } } }
+	if = {
+		limit = { check_variable = { outlook_id = 0 } }
+		start_civil_war = { ideology = democratic size = revolt_size }
 	}
+	else_if = {
+		limit = { check_variable = { outlook_id = 1 } }
+		start_civil_war = { ideology = communism size = revolt_size }
+	}
+	else_if = {
+		limit = { check_variable = { outlook_id = 2 } }
+		start_civil_war = { ideology = fascism size = revolt_size }
+	}
+	else_if = {
+		limit = { check_variable = { outlook_id = 3 } }
+		start_civil_war = { ideology = neutrality size = revolt_size }
+	}
+	else = { start_civil_war = { ideology = nationalist size = revolt_size } }
 }
 
 start_civil_war_against_the_strongest_opposition = {
-	#Find the strongest non-government party
-	set_temp_variable = { opposition_party_index = 0 }
-	set_temp_variable = { opposition_party_popularity = 0 }
-	for_each_loop = {
-		array = party_pop_array
-		value = v
-		index = i
-		break = break
-		if = {
-			limit = {
-				check_variable = { v > opposition_party_popularity }
-				NOT = { AND = { has_variable = ruling_party check_variable = { ruling_party = i } } }
-				NOT = { is_in_array = { gov_coalition_array = i } }
+	if = {
+		limit = { can_start_civil_war = yes }
+		custom_effect_tooltip = start_civil_war_against_the_strongest_opposition_tt
+		hidden_effect = {
+			set_temp_variable = { opposition_party_index = 0 }
+			set_temp_variable = { opposition_party_popularity = 0 }
+			for_each_loop = {
+				array = party_pop_array
+				value = v
+				index = i
+				break = break
+				if = {
+					limit = {
+						check_variable = { v > opposition_party_popularity }
+						NOT = { AND = { has_variable = ruling_party check_variable = { ruling_party = i } } }
+						NOT = { is_in_array = { gov_coalition_array = i } }
+					}
+					set_temp_variable = { opposition_party_index = i }
+					set_temp_variable = { opposition_party_popularity = v }
+				}
 			}
-			set_temp_variable = { opposition_party_index = i }
-			set_temp_variable = { opposition_party_popularity = v }
-		}
-	}
-
-	#Set size for the civil war (2xpopularity)
-	multiply_temp_variable = { opposition_party_popularity = 2 }
-	clamp_temp_variable = {
-		var = opposition_party_popularity
-		min = 0
-		max = 1
-	}
-	custom_effect_tooltip = start_civil_war_against_the_strongest_opposition_tt
-
-	hidden_effect = {
-		#Start the civil war
-		set_temp_variable = { outlook_party_index = opposition_party_index }
-		set_outlook_from_party_index = yes
-		if = {
-			limit = {
-				check_variable = { outlook_id = 0 }
-			}
-			start_civil_war = {
-				ideology = democratic
-				size = opposition_party_popularity
-			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 1 }
-			}
-			start_civil_war = {
-				ideology = communism
-				size = opposition_party_popularity
-			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 2 }
-			}
-			start_civil_war = {
-				ideology = fascism
-				size = opposition_party_popularity
-			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 3 }
-			}
-			start_civil_war = {
-				ideology = neutrality
-				size = opposition_party_popularity
-			}
-		}
-		else = {
-			start_civil_war = {
-				ideology = nationalist
-				size = opposition_party_popularity
-			}
-		}
-
-		#Set the revolting side correctly
-		random_enemy_country = {
-			limit = { original_tag = ROOT }
-			set_temp_variable = { rul_party_temp = opposition_party_index }
-			change_ruling_party_effect = yes
-			hidden_effect = {
-				set_variable = { current_term = 0 } #not a full term
+			set_temp_variable = { rebel_party_index = opposition_party_index }
+			set_temp_variable = { rebel_party_popularity = opposition_party_popularity }
+			start_civil_war_for_party = yes
+			random_enemy_country = {
+				limit = { original_tag = PREV }
+				set_temp_variable = { rul_party_temp = opposition_party_index }
+				change_ruling_party_effect = yes
+				set_variable = { current_term = 0 }
 			}
 		}
 	}
-
 }
 
 start_civil_war_as_the_strongest_opposition = {
-
-	hidden_effect = { put_the_largest_opposition_party_in_power = yes }
-
-	#Set size for the civil war (2xpopularity)
-	multiply_temp_variable = { current_ruling_popularity = 2 }
-	clamp_temp_variable = {
-		var = current_ruling_popularity
-		min = 0
-		max = 1
+	if = {
+		limit = { can_start_civil_war = yes }
+		custom_effect_tooltip = start_civil_war_as_the_strongest_opposition_tt
+		hidden_effect = {
+			put_the_largest_opposition_party_in_power = yes
+			set_country_flag = no_leader_change
+			set_temp_variable = { rebel_party_index = party_index }
+			set_temp_variable = { rebel_party_popularity = current_ruling_popularity }
+			start_civil_war_for_party = yes
+			random_enemy_country = {
+				limit = { original_tag = PREV }
+				set_temp_variable = { rul_party_temp = party_index }
+				change_ruling_party_effect = yes
+			}
+			clr_country_flag = no_leader_change
+		}
 	}
-
-	custom_effect_tooltip = start_civil_war_as_the_strongest_opposition_tt
-
-	hidden_effect = {
-		#Start the civil war
-		set_country_flag = no_leader_change
-		set_temp_variable = { outlook_party_index = party_index }
-		set_outlook_from_party_index = yes
-		if = {
-			limit = {
-				check_variable = { outlook_id = 0 }
-			}
-			start_civil_war = {
-				ideology = democratic
-				size = current_ruling_popularity
-			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 1 }
-			}
-			start_civil_war = {
-				ideology = communism
-				size = current_ruling_popularity
-			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 2 }
-			}
-			start_civil_war = {
-				ideology = fascism
-				size = current_ruling_popularity
-			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 3 }
-			}
-			start_civil_war = {
-				ideology = neutrality
-				size = current_ruling_popularity
-			}
-		}
-		else = {
-			start_civil_war = {
-				ideology = nationalist
-				size = current_ruling_popularity
-			}
-		}
-		random_enemy_country = {
-			limit = { original_tag = ROOT }
-			set_temp_variable = { rul_party_temp = party_index }
-			change_ruling_party_effect = yes
-		}
-		clr_country_flag = no_leader_change
-	}
-
 }
 
 add_civil_war_debuff = {
@@ -843,14 +764,22 @@ civil_war_cleanup_mali = {
 civil_war_cleanup_second_libya_war = {
 	if = {
 		limit = {
+			has_global_flag = LBA_second_civil_war_started
 			NOT = { has_global_flag = GLOBAL_libyan_civil_war_over }
-			OR = { original_tag = HOR original_tag = GNA original_tag = GNC }
+			OR = { tag = HOR tag = GNA tag = GNC }
 			exists = yes
-			NOT = { has_war_with = HOR }
-			NOT = { has_war_with = GNA }
-			NOT = { has_war_with = GNC }
-			NOT = { has_cosmetic_tag = GNA_NTC }
+			NOT = { any_enemy_country = { original_tag = LBA } }
 		}
+		# The cleanup clears the side flags, so LibyaNews.1 reads the winner from a global flag
+		if = {
+			limit = { tag = GNA }
+			set_global_flag = LBA_second_civil_war_won_by_gna
+		}
+		else_if = {
+			limit = { tag = GNC }
+			set_global_flag = LBA_second_civil_war_won_by_gnc
+		}
+		else = { set_global_flag = LBA_second_civil_war_won_by_hor }
 		LBA_civil_war_cleanup_effect = yes
 	}
 }
@@ -873,8 +802,8 @@ nep_kings_death_effect = {
 		}
 		NEP = {
 			swap_ideas = {
-				remove_idea = NEP_National_Unity_Campaign
-				add_idea = NEP_The_National_vendetta
+				remove_idea = NEP_national_unity_campaign
+				add_idea = NEP_the_national_vendetta
 			}
 			kill_country_leader = yes
 		}
@@ -897,14 +826,14 @@ civil_war_cleanup_nepal_truth_ending = {
 		set_global_flag = GLOBAL_nepal_civil_war_over
 		nep_remove_guerrilla_effect = yes
 		NPM = {
-			remove_ideas = NEP_Himalayan_Rebellion_Struggle
+			remove_ideas = NEP_himalayan_rebellion_struggle
 			remove_ideas = non_state_actor
 		}
 		NEP = {
 			country_event = { id = nepal.1 days = 511 }
 			annex_country = { target = NPM transfer_troops = no }
-			remove_ideas = NEP_National_Unity_Campaign
-			remove_ideas = NEP_The_National_vendetta
+			remove_ideas = NEP_national_unity_campaign
+			remove_ideas = NEP_the_national_vendetta
 		}
 		485 = { remove_core_of = NPM }
 		489 = { remove_core_of = NPM }
@@ -924,11 +853,11 @@ civil_war_cleanup_nepal_kings_victory = {
 		news_event = { id = news.89 random_days = 3 }
 		nep_remove_guerrilla_effect = yes
 		NEP = {
-			remove_ideas = NEP_National_Unity_Campaign
-			remove_ideas = NEP_The_National_vendetta
+			remove_ideas = NEP_national_unity_campaign
+			remove_ideas = NEP_the_national_vendetta
 		}
 		NPM = {
-			remove_ideas = NEP_Himalayan_Rebellion_Struggle
+			remove_ideas = NEP_himalayan_rebellion_struggle
 			remove_ideas = non_state_actor
 		}
 		485 = { remove_core_of = NPM }
@@ -948,13 +877,13 @@ civil_war_cleanup_nepal_reds_victory = {
 		news_event = { id = news.88 random_days = 3 }
 		nep_remove_guerrilla_effect = yes
 		NPM = {
-			remove_ideas = NEP_Himalayan_Rebellion_Struggle
+			remove_ideas = NEP_himalayan_rebellion_struggle
 			remove_ideas = non_state_actor
 			set_cosmetic_tag = NEP
 		}
 		NEP = {
-			remove_ideas = NEP_National_Unity_Campaign
-			remove_ideas = NEP_The_National_vendetta
+			remove_ideas = NEP_national_unity_campaign
+			remove_ideas = NEP_the_national_vendetta
 		}
 		485 = { remove_core_of = NEP }
 		489 = { remove_core_of = NEP }
@@ -976,10 +905,10 @@ civil_war_cleanup_nepal_peace = {
 		set_global_flag = GLOBAL_nepal_civil_war_over
 		nep_remove_guerrilla_effect = yes
 		NEP = {
-			remove_ideas = NEP_National_Unity_Campaign
-			remove_ideas = NEP_The_National_vendetta
+			remove_ideas = NEP_national_unity_campaign
+			remove_ideas = NEP_the_national_vendetta
 		}
-		NPM = { remove_ideas = NEP_Himalayan_Rebellion_Struggle }
+		NPM = { remove_ideas = NEP_himalayan_rebellion_struggle }
 	}
 }
 
@@ -993,11 +922,11 @@ civil_war_cleanup_nepal_no_survivor = {
 		set_global_flag = GLOBAL_nepal_civil_war_over
 		nep_remove_guerrilla_effect = yes
 		NEP = {
-			remove_ideas = NEP_National_Unity_Campaign
-			remove_ideas = NEP_The_National_vendetta
+			remove_ideas = NEP_national_unity_campaign
+			remove_ideas = NEP_the_national_vendetta
 		}
 		NPM = {
-			remove_ideas = NEP_Himalayan_Rebellion_Struggle
+			remove_ideas = NEP_himalayan_rebellion_struggle
 			remove_ideas = non_state_actor
 		}
 		485 = { remove_core_of = NEP remove_core_of = NPM }
@@ -1061,9 +990,15 @@ civil_war_cleanup_hooks = {
 	LGN = { civil_war_cleanup_car_phase_two = yes }
 	SEL = { civil_war_cleanup_car_phase_two = yes }
 	BAL = { civil_war_cleanup_car_phase_two = yes }
-	HOR = { civil_war_cleanup_second_libya_war = yes }
-	GNA = { civil_war_cleanup_second_libya_war = yes }
-	GNC = { civil_war_cleanup_second_libya_war = yes }
+	if = { limit = { country_exists = HOR }
+		HOR = { civil_war_cleanup_second_libya_war = yes }
+	}
+	if = { limit = { country_exists = GNA }
+		GNA = { civil_war_cleanup_second_libya_war = yes }
+	}
+	if = { limit = { country_exists = GNC }
+		GNC = { civil_war_cleanup_second_libya_war = yes }
+	}
 	NEP = { civil_war_cleanup_nepal = yes }
 	NPM = { civil_war_cleanup_nepal = yes }
 }

@@ -211,6 +211,20 @@ def test_weighted_empty_bucket_computes_chance():
     assert _random(text) == [30]
 
 
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ("seed = random 40 = { add_stability = 0.1 } 60 = { }", []),
+        ("40 = { add_stability = 0.1 } seed = var:draw_seed 60 = { }", []),
+        ("40 = { add_stability = 0.1 } 60 = { } seed = 7", []),
+        ("40 = { set_variable = { seed = 1 } } 60 = { }", [40]),
+        ("# seed = random\n40 = { add_stability = 0.1 } 60 = { }", [40]),
+    ],
+)
+def test_only_direct_random_list_seed_blocks_simplification(body, expected):
+    assert _random(f"random_list = {{ {body} }}") == expected
+
+
 def test_both_buckets_nonempty_not_flagged():
     text = "random_list = { 50 = { add_stability = 0.1 } 50 = { add_war_support = 0.1 } }\n"
     assert _random(text) == []
@@ -405,11 +419,10 @@ def test_extra_clause_gate_not_flagged():
 @pytest.mark.parametrize(
     "scoped_template",
     [
-        "has_war = yes  {t} = {{ has_government = {i} }}",
         "GER = {{ exists = yes }}  {t} = {{ has_government = {i} }}",
         "{t} = {{ NOT = {{ has_war = yes }} has_government = {i} }}",
     ],
-    ids=["bare-condition", "extra-scope", "unrelated-not-in-scope"],
+    ids=["extra-scope", "unrelated-not-in-scope"],
 )
 def test_extra_conditions_in_government_match_not_flagged(scoped_template):
     assert _gov(_all_five("FROM", scoped_template)) == []
@@ -978,6 +991,16 @@ _IDEA_LADDER_CASES = {
     "one idea sets no variable": (
         _ideas(*_SETS_TIER[:2], ""),
         _ladder(*_ADDS_BONUS),
+        [],
+    ),
+    "unreferenced idea sets another variable": (
+        _ideas(*_SETS_TIER, "on_add = { set_variable = { other = 4 } }"),
+        _ladder(*_ADDS_BONUS),
+        [],
+    ),
+    "last branch has no matching idea": (
+        _ideas(*_SETS_TIER),
+        _ladder(*_ADDS_BONUS, "add_to_temp_variable = { bonus = 4 }"),
         [],
     ),
     "ladder writes that variable": (

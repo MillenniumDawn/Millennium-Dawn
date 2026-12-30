@@ -857,10 +857,11 @@ focus_tree = {
 					country_event = { id = subject_rus.100 days = 1 }
 				}
 				if = {
-					limit = { nationalist_military_junta_are_in_power = yes }
-					set_cosmetic_tag = TAT_REB_S_nationalist
-					set_variable = { dynamic_flag_variant = 8 }
-					clr_country_flag = dynamic_flag
+					limit = {
+						has_cosmetic_tag = TAT_communism
+						nationalist_military_junta_are_in_power = yes
+					}
+					drop_cosmetic_tag = yes
 				}
 			}
 		}
@@ -1090,7 +1091,7 @@ focus_tree = {
 				}
 				661 = {
 					create_unit = {
-						division = "name = \"Territorial Defense Brigade\" division_template = \"Territorial Defense Brigade\" start_experience_factor = 0.1"
+						division = "name = \"Territorial Defense Brigade\" division_template = \"Territorial Defense Brigade\" start_experience_factor = 0.1 start_equipment_factor = 1"
 						prioritize_location = 6338
 						owner = TAT
 					}
@@ -2185,10 +2186,13 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus TAT_weaken_the_banks"
 			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.01 } }
-			modify_treasury_effect = yes
 			set_temp_variable = { int_investment_change = { value = treasury_change multiply = -1.25 } }
 			modify_international_investment_effect = yes
+			set_temp_variable = { skip_payment = 1 }
 			one_random_fossil_fuel_powerplant = yes
+			set_temp_variable = { skip_payment = 0 }
+			subtract_from_temp_variable = { treasury_change = 3.25 }
+			modify_treasury_effect = yes
 			random_owned_controlled_state = {
 				limit = { free_shared_building_slots = yes }
 				add_extra_state_shared_building_slots = 1
@@ -2242,8 +2246,12 @@ focus_tree = {
 			change_domestic_influence_percentage = yes
 			set_temp_variable = { temp_opinion = 4 }
 			change_communist_cadres_opinion = yes
+			set_temp_variable = { skip_payment = 1 }
 			one_random_industrial_complex = yes
 			one_random_fossil_fuel_powerplant = yes
+			set_temp_variable = { skip_payment = 0 }
+			set_temp_variable = { treasury_change = -10.75 }
+			modify_treasury_effect = yes
 			if = { limit = { SUB_is_a_non_rebelling_russian_national_republic = yes }
 				set_temp_variable = { modify_subjectinped = 6 }
 				modify_subjectinped_support = yes
@@ -2477,15 +2485,17 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus TAT_reestablish_the_military_industrial_complex"
+			set_temp_variable = { skip_payment = 1 }
 			one_random_arms_factory = yes
+			set_temp_variable = { skip_payment = 0 }
+			set_temp_variable = { treasury_change = -10 }
+			modify_treasury_effect = yes
 			set_temp_variable = { temp_opinion = 10 }
 			change_communist_cadres_opinion = yes
 			add_timed_idea = {
 				idea = SUB_reestablish_the_military_industrial_complex_idea
 				days = 720
 			}
-			set_temp_variable = { treasury_change = -2.5 }
-			modify_treasury_effect = yes
 			if = { limit = { SUB_is_a_non_rebelling_russian_national_republic = yes }
 				set_temp_variable = { modify_subjectinped = 3 }
 				modify_subjectinped_support = yes
@@ -3256,8 +3266,12 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus TAT_Opening_garment"
+			set_temp_variable = { skip_payment = 1 }
 			one_random_industrial_complex = yes
 			one_random_fossil_fuel_powerplant = yes
+			set_temp_variable = { skip_payment = 0 }
+			set_temp_variable = { treasury_change = -10.75 }
+			modify_treasury_effect = yes
 			if = { limit = { SUB_is_a_non_rebelling_russian_national_republic = yes }
 				set_temp_variable = { modify_subjectinped = 6 }
 				modify_subjectinped_support = yes
@@ -3901,11 +3915,11 @@ focus_tree = {
 				limit = { ROOT = { has_full_control_of_state = PREV } }
 				prioritize = { 661 }
 				create_unit = {
-					division = "name = \"Alga Battalion\" division_template = \"National Battalion\" start_experience_factor = 0.1"
+					division = "name = \"Alga Battalion\" division_template = \"National Battalion\" start_experience_factor = 0.1 start_equipment_factor = 1"
 					owner = TAT
 				}
 				create_unit = {
-					division = "name = \"Timer Battalion\" division_template = \"National Battalion\" start_experience_factor = 0.1"
+					division = "name = \"Timer Battalion\" division_template = \"National Battalion\" start_experience_factor = 0.1 start_equipment_factor = 1"
 					owner = TAT
 				}
 			}
@@ -3955,7 +3969,7 @@ focus_tree = {
 				limit = { ROOT = { has_full_control_of_state = PREV } }
 				prioritize = { 661 }
 				create_unit = {
-					division = "name = \"Tank Battalion Damir Islamov\" division_template = \"Tank Battalion\" start_experience_factor = 0.1"
+					division = "name = \"Tank Battalion Damir Islamov\" division_template = \"Tank Battalion\" start_experience_factor = 0.1 start_equipment_factor = 1"
 					owner = TAT
 				}
 			}
@@ -3982,41 +3996,20 @@ focus_tree = {
 
 		prerequisite = { focus = TAT_natbat_tatar }
 
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+		search_filters = { FOCUS_FILTER_EQUIPMENT }
 
 		available = {
 			TAT = { is_subject_of = SOV }
 			has_war = yes
-			has_manpower > 800
 		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus TAT_boris_kuznetsov"
-			division_template = {
-				name = "Artillery Battalion"
-				regiments = {
-					Arty_Bat = { x = 0 y = 0 }
-				}
-			}
-			add_manpower = -800
-			set_temp_variable = { treasury_change = -3 }
-			modify_treasury_effect = yes
-			random_owned_controlled_state = {
-				limit = { ROOT = { has_full_control_of_state = PREV } }
-				prioritize = { 661 }
-				create_unit = {
-					division = "name = \"Artillery Battalion Boris Kuznetsov\" division_template = \"Artillery Battalion\" start_experience_factor = 0.1"
-					owner = TAT
-				}
-			}
+			add_equipment_to_stockpile = { type = artillery_type amount = 12 }
 		}
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
 		}
 	}
 
@@ -4055,7 +4048,7 @@ focus_tree = {
 				limit = { ROOT = { has_full_control_of_state = PREV } }
 				prioritize = { 661 }
 				create_unit = {
-					division = "name = \"Motorized Rifle Battalion Sabir Ahtyamov\" division_template = \"Motorized Rifle Battalion\" start_experience_factor = 0.1"
+					division = "name = \"Motorized Rifle Battalion Sabir Ahtyamov\" division_template = \"Motorized Rifle Battalion\" start_experience_factor = 0.1 start_equipment_factor = 1"
 					owner = TAT
 				}
 			}
@@ -4243,9 +4236,11 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus TAT_alabuga_aurus"
-			set_temp_variable = { treasury_change = -10 }
-			modify_treasury_effect = yes
+			set_temp_variable = { skip_payment = 1 }
 			one_random_fossil_fuel_powerplant = yes
+			set_temp_variable = { skip_payment = 0 }
+			set_temp_variable = { treasury_change = -13.25 }
+			modify_treasury_effect = yes
 			661 = {
 				add_extra_state_shared_building_slots = 1
 				add_building_construction = {
@@ -4689,8 +4684,12 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus TAT_promka"
+			set_temp_variable = { skip_payment = 1 }
 			one_random_industrial_complex = yes
 			one_random_fossil_fuel_powerplant = yes
+			set_temp_variable = { skip_payment = 0 }
+			set_temp_variable = { treasury_change = -10.75 }
+			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {

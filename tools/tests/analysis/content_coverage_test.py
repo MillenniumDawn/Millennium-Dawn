@@ -93,23 +93,23 @@ _LOG_LINES = [
     "[17:40:44] engine startup without a scripted payload\n",
     # The two bracketed dates differ: the later one is the real time.
     "[17:40:45][2001.03.04.23]: [17:40:45][2001.03.05.01]:  1:00, 5 March, 2001: "
-    "Test Land: Focus TST_first\n",
-    _line("2001-06-01", "Test Land: Focus TST_undefined_focus"),
-    _line("2001-06-02", "Test Land: Focus OTH_first"),
-    _line("2001-04-09", "Test Land: Decision TST_fired_decision target: Elsewhere"),
-    _line("2001-04-01", "Test Land: Decision TST_fired_decision"),
-    _line("2001-04-02", "Test Land: Decision remove TST_fired_decision"),
-    _line("2001-04-03", "Test Land: Decision Remove TST_fired_decision"),
-    _line("2001-04-04", "Test Land: dEcIsIoN cOmPlEtE TST_fired_decision"),
-    _line("2001-04-05", "Test Land: Focus complete TST_first"),
-    _line("2001-07-01", "Test Land: Decision TST_undefined_decision"),
-    _line("2000-06-02", "Other Land: tst.1.a executed"),
-    _line("2000-01-15", "Test Land: tst.1.a executed   "),
-    _line("2000-01-16", "Test Land: tst.1.b executed"),
-    _line("2000-09-09", "Test Land: tst.3 reviewed after a government change"),
-    _line("2000-10-10", "Test Land: tst.404.a executed"),
-    _line("2000-11-11", "Test Land: shared.1.a executed"),
-    _line("2000-12-12", "Test Land: Weekly Economic Update: Treasury: 1"),
+    "TST: Focus TST_first\n",
+    _line("2001-06-01", "TST: Focus TST_undefined_focus"),
+    _line("2001-06-02", "TST: Focus OTH_first"),
+    _line("2001-04-09", "TST: Decision TST_fired_decision target: ELS"),
+    _line("2001-04-01", "TST: Decision TST_fired_decision"),
+    _line("2001-04-02", "TST: Decision remove TST_fired_decision"),
+    _line("2001-04-03", "TST: Decision Remove TST_fired_decision"),
+    _line("2001-04-04", "TST: dEcIsIoN cOmPlEtE TST_fired_decision"),
+    _line("2001-04-05", "TST: Focus complete TST_first"),
+    _line("2001-07-01", "TST: Decision TST_undefined_decision"),
+    _line("2000-06-02", "OTH: tst.1.a executed"),
+    _line("2000-01-15", "TST: tst.1.a executed   "),
+    _line("2000-01-16", "TST: tst.1.b executed"),
+    _line("2000-09-09", "TST: tst.3 reviewed after a government change"),
+    _line("2000-10-10", "TST: tst.404.a executed"),
+    _line("2000-11-11", "TST: shared.1.a executed"),
+    _line("2000-12-12", "TST: Weekly Economic Update: Treasury: 1"),
 ]
 
 # kind: (fired ids by first date, never fired, fired but not found, percent)
@@ -211,28 +211,28 @@ def test_split_block_returns_the_nested_blocks(text, blocks):
     assert C.split_block(text)[1] == blocks
 
 
-# case: (kind, {id: (first date, count, options)})
+# case: (kind, {id: (first date, count, options, subjects)})
 _HITS_CASES = {
     "focuses: later of two bracketed dates, other prefix ignored": (
         "focuses",
         {
-            "TST_first": ("2001-03-05", 1, {}),
-            "TST_undefined_focus": ("2001-06-01", 1, {}),
+            "TST_first": ("2001-03-05", 1, {}, {"TST": 1}),
+            "TST_undefined_focus": ("2001-06-01", 1, {}, {"TST": 1}),
         },
     ),
     "decisions: target text and removals do not count": (
         "decisions",
         {
-            "TST_fired_decision": ("2001-04-01", 3, {}),
-            "TST_undefined_decision": ("2001-07-01", 1, {}),
+            "TST_fired_decision": ("2001-04-01", 3, {}, {"TST": 3}),
+            "TST_undefined_decision": ("2001-07-01", 1, {}, {"TST": 1}),
         },
     ),
-    "events: options group under the event, earliest line wins": (
+    "events: options and subjects group under the event, earliest line wins": (
         "events",
         {
-            "tst.1": ("2000-01-15", 3, {"a": 2, "b": 1}),
-            "tst.3": ("2000-09-09", 1, {}),
-            "tst.404": ("2000-10-10", 1, {"a": 1}),
+            "tst.1": ("2000-01-15", 3, {"a": 2, "b": 1}, {"OTH": 1, "TST": 2}),
+            "tst.3": ("2000-09-09", 1, {}, {"TST": 1}),
+            "tst.404": ("2000-10-10", 1, {"a": 1}, {"TST": 1}),
         },
     ),
 }
@@ -243,7 +243,8 @@ def test_log_scan_counts_each_id_once_per_line(log, kind, expected):
     hits = C.scan_log(log, "TST", ["tst"])[kind]
 
     assert {
-        key: (hit.first, hit.count, dict(hit.options)) for key, hit in hits.items()
+        key: (hit.first, hit.count, dict(hit.options), dict(hit.by))
+        for key, hit in hits.items()
     } == expected
 
 
@@ -278,7 +279,7 @@ def test_text_report_opens_with_the_counts_then_lists_each_section(report):
         "  events     2/3  66.7%",
         "  event namespaces: tst",
     ]
-    assert "  2000-01-15      3x  tst.1  [a x2, b]" in lines
+    assert "  2000-01-15      3x  tst.1  [a x2, b]  by OTH" in lines
     assert "== events: never fired (1) ==" in lines
     assert "== focuses: fired but not found in the scan (1) ==" in lines
 
@@ -373,15 +374,15 @@ def test_cli_mixed_case_keywords_keep_ids_and_events_case_sensitive(root, tmp_pa
         "".join(
             _line("2001-01-01", payload)
             for payload in [
-                "Test Land: FoCuS TST_first executed",
-                "Test Land: focus TST_first",
-                "Test Land: focus TST_First executed",
-                "Test Land: focus tst_second executed",
-                "Test Land: dEcIsIoN TST_fired_decision",
-                "Test Land: decision ReMoVe TST_fired_decision",
-                "Test Land: DECISION remove TST_idle_decision",
-                "Test Land: tst.1.a executed",
-                "Test Land: TST.1.a executed",
+                "TST: FoCuS TST_first executed",
+                "TST: focus TST_first",
+                "TST: focus TST_First executed",
+                "TST: focus tst_second executed",
+                "TST: dEcIsIoN TST_fired_decision",
+                "TST: decision ReMoVe TST_fired_decision",
+                "TST: DECISION remove TST_idle_decision",
+                "TST: tst.1.a executed",
+                "TST: TST.1.a executed",
             ]
         ),
     )

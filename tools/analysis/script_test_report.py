@@ -15,10 +15,10 @@ Per test the report gives OK and FAIL counts, the fail rate (fails over resoluti
 acceptable rate from the last CONFIG line, the bundle, the dates of failures and any
 logger values. Tests over their acceptable rate come first. Tests that never resolved
 (a game killed before a bundle's last_date, or a bundle that ended before the start) are
-only counted per bundle in the footer.
+counted per bundle in the footer. Use --min-runs N to require N resolutions per test.
 
 Exit code: 1 if any test's fail rate is above its acceptable rate, 0 if none is, 2 for
-a usage error, an unreadable file or no reports found.
+an inconclusive sample, a usage error, an unreadable file or no reports found.
 """
 
 from __future__ import annotations
@@ -63,6 +63,11 @@ class Outcome:
     failures: list[Failure] = field(default_factory=list)
     acceptable_fail_rate: float = 0.0
     bundle: str | None = None
+    min_runs: int = 1
+
+    @property
+    def conclusive(self) -> bool:
+        return self.ok + self.fail >= self.min_runs
 
     @property
     def fail(self) -> int:
@@ -74,7 +79,7 @@ class Outcome:
 
     @property
     def over_threshold(self) -> bool:
-        return self.fail_rate > self.acceptable_fail_rate
+        return self.conclusive and self.fail_rate > self.acceptable_fail_rate
 
 
 @dataclass
@@ -82,6 +87,15 @@ class Summary:
     reports: list[str]
     outcomes: list[Outcome]
     didnt_run: dict[str, list[str]]
+    inconclusive: list[str] = field(default_factory=list)
+
+    @property
+    def verdict(self) -> str:
+        if self.over_threshold:
+            return "fail"
+        if self.inconclusive or not self.outcomes:
+            return "inconclusive"
+        return "pass"
 
     @property
     def over_threshold(self) -> int:
@@ -135,7 +149,9 @@ def _sort_key(outcome: Outcome) -> tuple[bool, bool, float, str]:
     )
 
 
-def summarize(reports: Sequence[ParsedReport], names: Sequence[str]) -> Summary:
+def summarize(
+    reports: Sequence[ParsedReport], names: Sequence[str], min_runs: int = 1
+) -> Summary:
     """Merge reports given oldest first, so the last CONFIG and RESULTS win."""
     outcomes: dict[str, Outcome] = {}
     rates: dict[str, float] = {}
@@ -153,12 +169,17 @@ def summarize(reports: Sequence[ParsedReport], names: Sequence[str]) -> Summary:
     for name, outcome in outcomes.items():
         outcome.acceptable_fail_rate = rates.get(name, 0.0)
         outcome.bundle = bundles.get(name)
+        outcome.min_runs = min_runs
     # A test that did not run in one launch may have run in another.
     never_ran = {
         bundle: sorted(tests - outcomes.keys()) for bundle, tests in didnt_run.items()
     }
     return Summary(
         reports=list(names),
+        inconclusive=sorted(
+            (rates.keys() | bundles.keys() | outcomes.keys())
+            - {name for name, outcome in outcomes.items() if outcome.conclusive}
+        ),
         outcomes=sorted(outcomes.values(), key=_sort_key),
         didnt_run={bundle: tests for bundle, tests in never_ran.items() if tests},
     )
@@ -175,7 +196,9 @@ def _dates(outcome: Outcome) -> str:
 
 
 def _row(outcome: Outcome) -> list[str]:
-    if outcome.over_threshold:
+    if not outcome.conclusive:
+        status = "inconclusive"
+    elif outcome.over_threshold:
         status = "OVER"
     else:
         status = "failed" if outcome.fail else "ok"
@@ -219,6 +242,10 @@ def format_text(summary: Summary) -> str:
         f"Reports read: {len(summary.reports)} "
         f"(newest {Path(summary.reports[-1]).name}).",
     ]
+    if summary.inconclusive:
+        lines.append("Inconclusive: " + ", ".join(summary.inconclusive))
+    elif not summary.outcomes:
+        lines.append("Inconclusive: no resolved tests.")
     if summary.didnt_run:
         total = sum(len(tests) for tests in summary.didnt_run.values())
         counts = [
@@ -233,6 +260,8 @@ def format_text(summary: Summary) -> str:
 def to_json(summary: Summary) -> dict:
     return {
         "reports": summary.reports,
+        "inconclusive": summary.inconclusive,
+        "verdict": summary.verdict,
         "over_threshold": summary.over_threshold,
         "tests": [
             {
@@ -286,6 +315,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="read only the newest N reports (default: 1 for a directory, all for files)",
     )
     parser.add_argument("--json", action="store_true", help="print JSON, not a table")
+    parser.add_argument(
+        "--min-runs", type=_positive_int, default=1, help="minimum resolutions per test"
+    )
     args = parser.parse_args(argv)
 
     paths = args.paths or [Path(default_user_dir()) / "logs" / "tests"]
@@ -307,9 +339,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 2
 
-    summary = summarize(parsed, [str(file) for file in files])
+    summary = summarize(parsed, [str(file) for file in files], args.min_runs)
     print(json.dumps(to_json(summary), indent=2) if args.json else format_text(summary))
-    return 1 if summary.over_threshold else 0
+    return {"pass": 0, "fail": 1, "inconclusive": 2}[summary.verdict]
 
 
 if __name__ == "__main__":

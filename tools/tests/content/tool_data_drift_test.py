@@ -9,15 +9,10 @@ import validate_scripted_params
 from shared.paths import REPO_ROOT
 from shared_utils import PARTY_SLOT_NAMES, iter_statements, strip_comments
 from standardize_api import standardize_text
-from validate_focus_tree import _PP_MALUS_EXEMPT_FOCUS_IDS
-from validate_modifiers import _harvest_doctrine_folder_cost_factors
 from validate_tech_categories import _LEGACY_CATEGORIES, load_known_categories
 from validator_common import MONEY_MODIFIER_RE, money_modifier_raises_cost
 
 from tools.publishing import publish_workshop as pw
-
-_BUDGET = "common/scripted_effects/00_budget_effects.txt"
-_POLITICS = "common/scripted_effects/00_MD_politicsview_scripted_effects.txt"
 
 
 def test_party_indices_match_the_runtime_party_localisation():
@@ -33,7 +28,7 @@ def test_party_indices_match_the_runtime_party_localisation():
     )
     runtime_names = {int(slot): name for slot, name in pairs}
 
-    assert len(pairs) == 24
+    assert len(pairs) == len(PARTY_SLOT_NAMES)
     assert runtime_names == PARTY_SLOT_NAMES
 
 
@@ -57,69 +52,24 @@ def test_real_frontend_files_match_the_fixed_production_locale_contract():
             ), f"{rel}: {key} must follow its version with a dev marker"
 
 
-def _focus_ids_with_pp_malus():
-    """Focus ids in the real tree that still carry a literal negative
-    add_political_power, found by walking back to the nearest preceding id."""
-    id_or_malus = re.compile(
-        r"^\s*(?:id\s*=\s*(\S+)|(add_political_power\s*=\s*-\d))", re.MULTILINE
-    )
-    found = set()
-    for path in sorted((REPO_ROOT / "common" / "national_focus").glob("*.txt")):
-        current = None
-        for m in id_or_malus.finditer(
-            path.read_text(encoding="utf-8-sig", errors="replace")
-        ):
-            if m.group(1):
-                current = m.group(1)
-            elif current:
-                found.add(current)
-    return found
-
-
-def test_pp_malus_exemptions_are_still_live():
-    stale = sorted(_PP_MALUS_EXEMPT_FOCUS_IDS - _focus_ids_with_pp_malus())
-    assert not stale, (
-        "_PP_MALUS_EXEMPT_FOCUS_IDS names focuses that no longer apply a PP "
-        f"malus: {stale}. Remove them from the exemption set."
-    )
-
-
-@pytest.mark.parametrize(
-    "rel, effect, required, optional",
-    [
-        (_BUDGET, "modify_treasury_effect", ["treasury_change"], []),
-        (_BUDGET, "modify_debt_effect", ["debt_change"], []),
-        (
-            _BUDGET,
-            "modify_international_investment_effect",
-            ["int_investment_change"],
-            [],
-        ),
-        (
-            _POLITICS,
-            "change_relative_party_popularity",
-            [],
-            ["party_index", "party_popularity_increase", "temp_outlook_increase"],
-        ),
-    ],
+_CONTRACT_HEADER_RE = re.compile(
+    r"^#\s*Parameters?\s*:.*\n(?:#.*\n)*\s*^(\w+)\s*=\s*\{", re.M | re.I
 )
-def test_game_file_still_declares_the_contract(rel, effect, required, optional):
-    # the contract is a comment block, so a stray edit can switch the check off
-    contracts = validate_scripted_params._parse_effect_contracts_from_file(
-        str(REPO_ROOT / rel)
-    )
-    assert contracts[effect] == {"required": required, "optional": optional}
 
 
-def test_startup_politics_still_declares_its_party_inputs():
-    contracts = validate_scripted_params._parse_effect_contracts_from_file(
-        str(REPO_ROOT / _POLITICS)
-    )
-    assert contracts["startup_politics"]["variables"] == [
-        "party_pop_array",
-        "ruling_party",
-        "gov_coalition_array",
-    ]
+def test_every_parameters_header_is_readable():
+    # The contract is a comment block, so a stray edit can switch the check off.
+    unread = []
+    for path in sorted((REPO_ROOT / "common/scripted_effects").glob("*.txt")):
+        documented = _CONTRACT_HEADER_RE.findall(path.read_text(encoding="utf-8-sig"))
+        contracts = {
+            *validate_scripted_params._parse_effect_contracts_from_file(str(path)),
+            *validate_scripted_params.HARDCODED_CONTRACTS,
+        }
+        unread += [
+            f"{path.name}: {name}" for name in documented if name not in contracts
+        ]
+    assert not unread, unread
 
 
 def test_money_modifier_direction_matches_its_color_type():
@@ -139,9 +89,8 @@ def test_money_modifier_direction_matches_its_color_type():
 
 
 def test_legacy_table_targets_exist_and_keys_do_not():
-    known = load_known_categories(
-        sorted((REPO_ROOT / "common" / "technology_tags").glob("*.txt"))
-    )
+    paths = (REPO_ROOT / "common" / "technology_tags").glob("*.txt")
+    known = load_known_categories(sorted(map(str, paths)))
     known_lower = {k.lower() for k in known}
     assert set(_LEGACY_CATEGORIES.values()) <= known
     assert not set(_LEGACY_CATEGORIES) & known_lower
@@ -157,11 +106,9 @@ def test_unannounced_category_exemptions_are_still_live():
 
 
 def test_decision_cost_exemptions_are_still_live():
-    tokens = {
-        d.token for d in validate_decisions.parse_all_decision_factories(str(REPO_ROOT))
-    }
+    names, _ = validate_decisions.parse_all_decision_names(str(REPO_ROOT))
     exempt = validate_decisions._AI_COST_EXEMPT | validate_decisions._LATE_CHARGE_EXEMPT
-    stale = sorted(exempt - tokens)
+    stale = sorted(exempt.difference(names))
     assert not stale, (
         "ai_cost_exempt or late_charge_exempt names decisions that no longer "
         f"exist: {stale}. Remove them from validation_config.json."
@@ -192,12 +139,3 @@ def test_real_technology_files_round_trip(path):
     assert first.count("{") == first.count("}")
     assert _tech_ids(first) == _tech_ids(text)
     assert standardize_text("technology", first) == first
-
-
-def test_shipped_doctrine_folders_cover_the_netherlands_ideas():
-    """The five folders MD ships are exactly the five modifiers in use."""
-    shipped = REPO_ROOT / "common" / "doctrines" / "folders" / "doctrine_folders.txt"
-    harvested = _harvest_doctrine_folder_cost_factors([str(shipped)])
-    assert "equipment_doctrine_cost_factor" in harvested
-    for vanilla in ("air", "land", "naval", "special_forces"):
-        assert f"{vanilla}_doctrine_cost_factor" in harvested

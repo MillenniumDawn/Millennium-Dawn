@@ -9,12 +9,12 @@ the AI can reach is exempt.
 
 import pytest
 import validate_variables as V
-from shared.suite import variable_scan
+from shared.suite import build_validator, variable_scan
 from shared.suite import write_under as _write
 
 
 def _validator(tmp_path, **kwargs):
-    return V.Validator(str(tmp_path), use_colors=False, workers=1, **kwargs)
+    return build_validator(V.Validator, tmp_path, **kwargs)
 
 
 # --- available blocks -------------------------------------------------------

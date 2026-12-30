@@ -8,7 +8,7 @@ import argparse
 
 import pytest
 import validate_modifiers as vm
-from shared.suite import assert_findings, checks_called_by_run
+from shared.suite import assert_findings
 from shared.suite import write_under as _write
 from validate_modifiers import Validator, _scan_numeric_modifier_entries
 from validator_common import Severity
@@ -125,13 +125,14 @@ def test_productivity_variants_end_to_end(tmp_path):
         "common/dynamic_modifiers/test.txt",
         "good = {\n\tstate_productivity_growth_modifier = 0.25\n}\n"
         "bad_country = {\n\tcountry_productivity_growth_modifier = 0.30\n}\n"
-        "bad_plain = {\n\tproductivity_growth_modifier = 0.50\n}\n"
+        "flat_amount = {\n\tproductivity_growth_modifier = 0.50\n}\n"
         "penalty = {\n\tstate_productivity_growth_modifier = -0.25\n}\n",
     )
     validator = _validator(tmp_path)
     validator.validate_modifier_caps()
     prod = [i for i in validator._issues if i.category == "unbalanced-productivity"]
-    assert len(prod) == 2
+    assert len(prod) == 1
+    assert "country_productivity_growth_modifier" in prod[0].message
     assert "excessive-modifier-over-30-percent" not in _categories(validator)
 
 
@@ -373,12 +374,6 @@ def test_income_exception_skips_only_its_owner(tmp_path, monkeypatch):
     assert [i.line for i in validator._issues] == [2]
 
 
-def test_modifier_run_calls_every_check(tmp_path, monkeypatch):
-    validator = _validator(tmp_path, enabled=False)
-    called, checks = checks_called_by_run(validator, monkeypatch)
-    assert called == checks
-
-
 def _idea(name, key, value):
     block = f"{name} = {{ modifier = {{ {key} = {value} }} }}"
     return f"ideas = {{ country = {{ {block} }} }}\n"
@@ -427,7 +422,12 @@ _EXCESSIVE_CASES = {
     "ai weight": ("ai_focus_aggressive_factor", "5", 0),
     "income key": (_TAX, "0.5", 0),
     "weekly key": ("stability_weekly_factor", "0.5", 0),
-    "productivity key, opt-in check off": ("productivity_growth_modifier", "0.5", 1),
+    "productivity key, opt-in check off": (
+        "country_productivity_growth_modifier",
+        "0.5",
+        1,
+    ),
+    "flat productivity amount": ("productivity_growth_modifier", "60", 0),
 }
 
 

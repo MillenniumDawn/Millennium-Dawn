@@ -74,7 +74,6 @@ def _issues(caller_body, contracts, mod_path, valid_tags=_TEST_VALID_TAGS):
             str(mod_path),
             frozenset(valid_tags),
             frozenset(),
-            frozenset(),
         )
     )
     out = []
@@ -1067,7 +1066,7 @@ def test_unreadable_caller_file_is_reported(tmp_path, cip_contract):
     path.mkdir(parents=True)
 
     results = _validate_call_sites_in_file(
-        (str(path), cip_contract, str(tmp_path), frozenset(), frozenset(), frozenset())
+        (str(path), cip_contract, str(tmp_path), frozenset(), frozenset())
     )
 
     assert [category for category, _message, _line in results] == ["unreadable-input"]
@@ -1272,6 +1271,32 @@ _SEMANTIC_FIXTURES = {
         "test_effect = yes hidden_effect = { }\n",
         [(_SHARED, 1), (_MISSING, 1)],
     ),
+    "loop_value": (
+        "option = {\n\tfor_each_loop = {\n\t\tarray = global.list\n"
+        "\t\tvalue = amount\n\t\ttest_effect = yes\n\t}\n}\n",
+        [],
+    ),
+    "loop_index": (
+        "option = {\n\tfor_each_loop = {\n\t\tarray = global.list\n"
+        "\t\tindex = amount\n\t\ttest_effect = yes\n\t}\n}\n",
+        [],
+    ),
+    "for_loop_value": (
+        "option = {\n\tfor_loop_effect = {\n\t\tend = 3\n"
+        "\t\tvalue = amount\n\t\ttest_effect = yes\n\t}\n}\n",
+        [],
+    ),
+    "loop_value_ends_with_loop": (
+        "option = {\n\tfor_each_loop = {\n\t\tarray = global.list\n"
+        "\t\tvalue = amount\n\t}\n\ttest_effect = yes\n}\n",
+        [(_MISSING, 6)],
+    ),
+    "nested_value_is_not_a_loop_name": (
+        "option = {\n\tfor_each_loop = {\n\t\tarray = global.list\n"
+        "\t\tadd_to_array = { array = global.out value = amount }\n"
+        "\t\ttest_effect = yes\n\t}\n}\n",
+        [(_MISSING, 5)],
+    ),
 }
 
 
@@ -1284,7 +1309,6 @@ def test_semantic_fixture_agrees_uncached_cold_and_warm(tmp_path, monkeypatch, f
         str(path),
         _AMOUNT_CONTRACT,
         str(tmp_path),
-        frozenset(),
         frozenset(),
         frozenset(),
     )
@@ -1301,8 +1325,38 @@ def test_semantic_fixture_agrees_uncached_cold_and_warm(tmp_path, monkeypatch, f
     assert [(category, line) for category, _message, line in uncached] == expected
 
 
-@pytest.mark.parametrize("audit", [False, True])
-def test_shared_line_calls_gate_and_audit_additions_only_warn(tmp_path, audit):
+def test_packed_loop_keeps_token_priority_and_all_closing_braces():
+    script = "for_each_loop = { 25 = { run = yes }}\nignored = no\nnext_call = yes"
+    assert vsp._tokenize(script) == [
+        ("scope_open", 1, "for_each_loop", ""),
+        ("set_temp", 1, "i", ""),
+        ("set_temp", 1, "v", ""),
+        ("plain_open", 1, "25", ""),
+        ("call", 1, "run", ""),
+        ("close", 1, "", ""),
+        ("close", 1, "", ""),
+        ("call", 3, "next_call", ""),
+    ]
+
+
+def test_loop_default_names_supply_v_and_i_inside_the_loop_only(tmp_path):
+    path = tmp_path / "events" / "fixture.txt"
+    _write(
+        path,
+        "option = {\n\tfor_each_loop = {\n\t\tarray = global.list\n"
+        "\t\tloop_effect = yes\n\t}\n\tloop_effect = yes\n}\n",
+    )
+    contracts = {"loop_effect": {"required": ["v", "i"], "optional": []}}
+    findings = _validate_call_sites_in_file(
+        (str(path), contracts, str(tmp_path), frozenset(), frozenset())
+    )
+    assert [(category, line) for category, _message, line in findings] == [
+        (_MISSING, 6),
+        (_MISSING, 6),
+    ]
+
+
+def test_only_contracted_calls_sharing_a_line_are_errors(tmp_path):
     _write(
         tmp_path / "common" / "scripted_effects" / "effects.txt",
         "# Parameters:\n# - amount: how much\ntest_effect = {\n}\nplain_effect = {\n}\n",
@@ -1316,19 +1370,14 @@ def test_shared_line_calls_gate_and_audit_additions_only_warn(tmp_path, audit):
         "}\n",
     )
 
-    validator = vsp.Validator(
-        str(tmp_path), use_colors=False, workers=1, audit_shared_lines=audit
-    )
+    validator = vsp.Validator(str(tmp_path), use_colors=False, workers=1)
     validator.run_validations()
 
-    expected = [(_SHARED, vsp.Severity.ERROR, 2)]
-    if audit:
-        expected.append(("audit-call-shares-line", vsp.Severity.WARNING, 3))
+    assert validator.errors_found == 1
+    assert validator.warnings_found == 0
     assert [
         (issue.category, issue.severity, issue.line) for issue in validator._issues
-    ] == expected
-    assert validator.errors_found == 1
-    assert validator.warnings_found == int(audit)
+    ] == [(_SHARED, vsp.Severity.ERROR, 2)]
 
 
 @pytest.mark.parametrize(
@@ -1339,7 +1388,7 @@ def test_shared_line_calls_gate_and_audit_additions_only_warn(tmp_path, audit):
         "test_effect = yes test_effect = yes",
     ],
 )
-def test_contracted_call_owns_a_mixed_audit_line(tmp_path, calls):
+def test_a_shared_line_is_reported_once_for_its_contracted_call(tmp_path, calls):
     path = tmp_path / "mixed.txt"
     _write(path, "set_temp_variable = { amount = 1 }\n" + calls + "\n")
     findings = _validate_call_sites_in_file(
@@ -1348,7 +1397,6 @@ def test_contracted_call_owns_a_mixed_audit_line(tmp_path, calls):
             _AMOUNT_CONTRACT,
             str(tmp_path),
             frozenset(),
-            frozenset({"plain_effect"}),
             frozenset(),
         )
     )
@@ -1370,7 +1418,6 @@ def test_single_leaf_formatter_output_passes_the_call_rule(tmp_path, wrapper):
                 str(path),
                 _AMOUNT_CONTRACT,
                 str(tmp_path),
-                frozenset(),
                 frozenset(),
                 frozenset(),
             )
@@ -1415,7 +1462,6 @@ def test_splitting_statements_preserves_influence_values_and_errors(
                 str(tmp_path),
                 _TEST_VALID_TAGS,
                 frozenset(),
-                frozenset(),
             )
         )
         assert [
@@ -1427,7 +1473,6 @@ def test_splitting_statements_preserves_influence_values_and_errors(
     assert token_sequences[0] == token_sequences[1]
 
 
-@pytest.mark.parametrize("audit", [False, True])
 @pytest.mark.parametrize("strict", [False, True])
 @pytest.mark.parametrize(
     "script, fails",
@@ -1446,8 +1491,8 @@ def test_splitting_statements_preserves_influence_values_and_errors(
         ("plain_effect = { TARGET = FRA }", False),
     ],
 )
-def test_cli_keeps_audit_advisory_without_weakening_errors(
-    tmp_path, monkeypatch, audit, strict, script, fails
+def test_cli_fails_only_strict_runs_with_contracted_shared_lines(
+    tmp_path, monkeypatch, strict, script, fails
 ):
     _write(
         tmp_path / "common" / "scripted_effects" / "contracts.txt",
@@ -1455,8 +1500,6 @@ def test_cli_keeps_audit_advisory_without_weakening_errors(
     )
     _write(tmp_path / "events" / "calls.txt", script + "\n")
     argv = [vsp.__file__, "--path", str(tmp_path), "--workers", "1", "--no-color"]
-    if audit:
-        argv.append("--audit-shared-lines")
     if strict:
         argv.append("--strict")
     monkeypatch.setattr(sys, "argv", argv)

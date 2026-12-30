@@ -14,6 +14,9 @@ relevant to the effects and triggers you are changing.
 - `threat` uses a 0.0 to 1.0 scale. Write `threat > 0.40`, not `threat > 40`.
 - `is_in_faction` accepts `yes` or `no`. Membership with a country uses
   `is_in_faction_with = TAG`. `add_to_faction = TAG` takes a country, not a faction name.
+- `on_declare_war` runs inside `declare_war_on`, before the new war exists. A
+  `has_war_with` check for that war can still fail in the hook. Run effects that
+  need the war after `declare_war_on` returns.
 - `puppet` and `annex_country` destroy the target's faction when it is the leader. Call
   `pass_faction_leadership = yes` in the target's scope first. See "Losing the leader"
   in `faction-rules.md`.
@@ -22,6 +25,24 @@ relevant to the effects and triggers you are changing.
   `investment_treaty_partners`. Add to both sides only when the partner is not there yet,
   and remove from both. Count agreements with `trade_agreement_partners^num`; there is
   no separate counter. `has_trade_agreement_with` is not a valid trigger.
+- Write the `value`, `index` and `break` names of `for_each_loop`, `for_loop_effect`,
+  `find_highest_in_array` and similar effects in lowercase. With an uppercase letter the
+  value and index always read 0 and the break never stops the loop, with no error in the
+  log. `any_of` and `all_of` accept either case.
+- `for_each_scope_loop` gives each entry a fixed random seed. A plain roll or pick inside it,
+  or in an effect it calls, gives the same result every time the loop runs: `random`,
+  `random_list`, `randomize_temp_variable`, `random_neighbor_state`, `random_scope_in_array`.
+  Loop with `for_each_loop` and enter `var:my_value = { }` instead. Its results change each
+  time the effect runs. Entering the same scope twice in one run still repeats them.
+- `random_list` with `seed = random` and `set_temp_variable_to_random` vary in every loop. A
+  seeded list does not cover a plain roll or pick nested inside it.
+- `on_startup` has no scope. A scripted effect called there directly errors with
+  "provided: None" and does nothing. Wrap the call in `random_country = { }`.
+- `clamp_variable` on an unset variable is a runtime error. Set the variable first, even
+  to 0.
+- A saved event target lasts for the whole effect chain. In a loop, the value from one
+  pass is still set on the next. A fired event keeps its own copy, so name the subject in
+  event text with `[my_target.GetName]`. A global variable shows whichever event wrote last.
 - There is no `has_idea = democratic_*`. Check the ruling subideology through the
   matching scripted trigger: `western_conservatism_are_in_power`,
   `western_liberals_are_in_power`, `western_social_democrats_are_in_power`, or
@@ -50,6 +71,13 @@ Read the backing entry in `common/dynamic_modifiers/` before changing a penalty
 variable. Cost-shaped keys get worse as the variable rises, so relief subtracts.
 Bonus-shaped keys get worse as it falls, so relief adds. Do not copy one sign across
 a mixed block of cost and bonus modifiers.
+
+## Stockpile Counts
+
+`num_equipment@<subtype>` reads zero. Use the archetype ID, such as the chassis or
+airframe, not the individual model. For example, `num_equipment@medium_tank_chassis`
+counts the whole family, not just `medium_tank_chassis_0`. Registering the subtype
+as a synchronized token does not change what the engine counts.
 
 ## Transfer Equipment Without Duplicating the Stockpile Writes
 
@@ -163,6 +191,20 @@ available = {
 
 Mirror the vacant case in the tooltip. Guard a `var:`-stored country with
 `check_variable = { var:holder > 0 }` before scoping in, since an unset holder reads 0.
+
+## Flag Names With a Scope
+
+The engine swaps a scope keyword that ends a flag name for that country's tag.
+`flag_@ROOT` set by France is stored as `flag_FRA`, and `flag_@PREV` reads it. Checked in
+game for `@ROOT`, `@THIS`, `@FROM`, and `@PREV` on country flags, and for global and state
+flags. Other forms do not work this way:
+
+- `flag_@FRA` stays as written, so it never matches `flag_@ROOT`. Name the country
+  directly: `has_country_flag = flag_FRA`.
+- `flag_@ROOT_left` stays as written for every country. Put the scope last:
+  `flag_left_@ROOT`.
+- Without an underscore the tag joins the name: `flag@ROOT` is `flagFRA`.
+- Flag names ignore case.
 
 ## Effect Scope Interpolation
 

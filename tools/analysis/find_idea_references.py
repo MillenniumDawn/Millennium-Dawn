@@ -3,8 +3,8 @@
 find_idea_references.py — Find unreferenced ideas from a given ideas file.
 
 Usage:
-    python3 tools/find_idea_references.py common/ideas/Greek.txt
-    python3 tools/find_idea_references.py common/ideas/American.txt --show-all
+    python3 tools/find_idea_references.py common/ideas/99_GRE_ideas.txt
+    python3 tools/find_idea_references.py common/ideas/99_USA_ideas.txt --show-all
 """
 
 import re

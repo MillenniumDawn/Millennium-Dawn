@@ -35,7 +35,7 @@ country_event = {
 	minor_flavor = yes
 	option = {
 		name = recognition.4.a
-		log = "[GetDateText]: [This.GetName]: recognition.4.a executed"
+		log = "[GetDateText]: [This.GetTag]: recognition.4.a executed"
 		apply_recognition_pp = yes
 	}
 }
@@ -53,7 +53,7 @@ country_event = {
 
 	option = {
 		name = recognition.71.a
-		log = "[GetDateText]: [This.GetName]: recognition.71.a executed"
+		log = "[GetDateText]: [This.GetTag]: recognition.71.a executed"
 		un_admit_member = yes
 	}
 }
@@ -69,7 +69,7 @@ country_event = {
 	minor_flavor = yes
 	option = {
 		name = recognition.72.a
-		log = "[GetDateText]: [This.GetName]: recognition.72.a executed"
+		log = "[GetDateText]: [This.GetTag]: recognition.72.a executed"
 		news_event = recognition.73
 	}
 }
@@ -108,7 +108,7 @@ country_event = {
 
 	option = {
 		name = recognition.8.a
-		log = "[GetDateText]: [This.GetName]: recognition.8.a executed"
+		log = "[GetDateText]: [This.GetTag]: recognition.8.a executed"
 		random_country = {
 			limit = { has_country_flag = pressured_to_recognize_@ROOT }
 			clr_country_flag = pressured_to_recognize_@ROOT
@@ -131,7 +131,7 @@ country_event = {
 
 	option = {
 		name = recognition.8.b
-		log = "[GetDateText]: [This.GetName]: recognition.8.b executed"
+		log = "[GetDateText]: [This.GetTag]: recognition.8.b executed"
 		hidden_effect = {
 			random_country = {
 				limit = { has_country_flag = pressured_to_recognize_@ROOT }
@@ -287,14 +287,7 @@ country_event = {
 	hidden = yes
 
 	immediate = {
-		random_scope_in_array = {
-			array = global.security_council_members
-			# Dead members cannot finish the mission, and the vote subject is recused.
-			limit = { is_eligible_current_sc_voter = yes }
-			set_global_flag = current_ongoing_sc_vote
-			set_country_flag = has_sc_mission
-			activate_mission = UN_SC_voting_mission
-		}
+		un_open_sc_vote = yes
 		for_each_loop = {
 			array = global.security_council_members
 			value = v
@@ -306,12 +299,6 @@ country_event = {
 						country_event = recognition.12
 					} else = {
 						process_auto_sc_vote = yes
-					}
-					if = {
-						limit = {
-							NOT = { has_country_flag = has_sc_mission }
-						}
-						activate_mission = UN_SC_voting_mission_result_timer
 					}
 				}
 			}
@@ -326,11 +313,35 @@ country_event = {
 	desc = recognition.12.d
 	picture = GFX_UN_gen_assembly
 	is_triggered_only = yes
+	timeout_days = 13
+
+	#Abstain
+	option = {
+		name = recognition.12.c
+		if = {
+			limit = { has_global_flag = current_ongoing_sc_vote }
+			add_to_array = { global.security_council_vote_abstain = THIS }
+		}
+		log = "[GetDateText]: [THIS.GetTag] has abstained from voting"
+		international_systems_update = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				FROM.FROM = {
+					OR = {
+						is_in_array = { recognised_by = PREV }
+						recog_prev_backs_original_owner = yes
+					}
+				}
+			}
+		}
+	}
 
 	#Yes
 	option = {
 		name = recognition.12.a
-		log = "[GetDateText]: [THIS.GetName] has voted yes"
+		log = "[GetDateText]: [THIS.GetTag] has voted yes"
 		if = {
 			limit = { has_global_flag = current_ongoing_sc_vote }
 			add_to_array = { global.security_council_vote_yes = THIS }
@@ -358,6 +369,10 @@ country_event = {
 				add = 50
 				is_ally_with = FROM.FROM
 			}
+			modifier = {
+				factor = 0
+				FROM.FROM = { recog_prev_backs_original_owner = yes }
+			}
 		}
 	}
 
@@ -372,7 +387,7 @@ country_event = {
 				set_global_flag = security_council_veto
 			}
 		}
-		log = "[GetDateText]: [THIS.GetName] has voted no"
+		log = "[GetDateText]: [THIS.GetTag] has voted no"
 		international_systems_update = yes
 		ai_chance = {
 			base = 1
@@ -392,24 +407,6 @@ country_event = {
 				add = 50
 				is_ally_with = FROM
 			}
-			modifier = {
-				factor = 0
-				FROM.FROM = { is_in_array = { recognised_by = PREV } }
-			}
-		}
-	}
-
-	#Abstain
-	option = {
-		name = recognition.12.c
-		if = {
-			limit = { has_global_flag = current_ongoing_sc_vote }
-			add_to_array = { global.security_council_vote_abstain = THIS }
-		}
-		log = "[GetDateText]: [THIS.GetName] has abstained from voting"
-		international_systems_update = yes
-		ai_chance = {
-			base = 1
 			modifier = {
 				factor = 0
 				FROM.FROM = { is_in_array = { recognised_by = PREV } }
@@ -498,7 +495,7 @@ country_event = {
 	#Recognize option
 	option = {
 		name = recognition.31.b
-		log = "[GetDateText]: [This.GetName]: recognition.31.b"
+		log = "[GetDateText]: [This.GetTag]: recognition.31.b"
 		FROM = {
 			if = {
 				limit = { NOT = { is_in_array = { recognised_by = PREV } } }
@@ -588,7 +585,7 @@ country_event = {
 	#Recognize option
 	option = {
 		name = recognition.16.b
-		log = "[GetDateText]: [This.GetName]: recognition.16.b executed"
+		log = "[GetDateText]: [This.GetTag]: recognition.16.b executed"
 		add_political_power = -25
 		custom_effect_tooltip = TT_ALL_UN_MEMBERS
 		every_collection_element = {
@@ -725,21 +722,14 @@ country_event = {
 	option = {
 		name = recognition.18.a
 		ai_chance = {
-			base = 0
-			modifier = {
-				add = 100
-				is_in_array = { FROM.original_owners = THIS }
-			}
-			modifier = {
-				add = 25
-				is_in_array = { FROM.original_owner_supporters = THIS }
-			}
+			# Neutral nations should not rubber-stamp every recognition campaign.
+			base = 10
 		}
 	}
 
 	option = {
 		name = recognition.18.b
-		log = "[GetDateText]: [This.GetName]: recognition.18.b"
+		log = "[GetDateText]: [This.GetTag]: recognition.18.b"
 		random_scope_in_array = {
 			array = FROM.original_owners
 			limit = {
@@ -786,11 +776,16 @@ country_event = {
 			}
 			modifier = {
 				factor = 0
-				is_in_array = { FROM.original_owners = THIS }
+				FROM = { recog_prev_backs_original_owner = yes }
 			}
 			modifier = {
 				factor = 0
-				is_in_array = { FROM.original_owner_supporters = THIS }
+				FROM = { recog_prev_deterred_by_owner_power = yes }
+			}
+			# Only nations that actually like the breakaway recognise it.
+			modifier = {
+				factor = 0
+				NOT = { has_opinion = { target = FROM value > 30 } }
 			}
 		}
 	}
@@ -879,14 +874,7 @@ country_event = {
 	hidden = yes
 
 	immediate = {
-		random_scope_in_array = {
-			array = global.UN_general_assembly
-			# A dead holder never completes the mission, so the ongoing flag leaks and voting stalls forever.
-			limit = { exists = yes }
-			set_global_flag = current_ongoing_ga_vote
-			set_country_flag = has_ga_mission
-			activate_mission = UN_GA_voting_mission
-		}
+		un_open_ga_vote = yes
 		for_each_scope_loop = {
 			array = global.UN_general_assembly
 			if = {
@@ -894,12 +882,6 @@ country_event = {
 				country_event = recognition.15
 			} else = {
 				process_auto_ga_vote = yes
-			}
-			if = {
-				limit = {
-					NOT = { has_country_flag = has_ga_mission }
-				}
-				activate_mission = UN_GA_voting_mission_result_timer
 			}
 		}
 	}
@@ -911,11 +893,35 @@ country_event = {
 	desc = recognition.15.d
 	picture = GFX_UN_gen_assembly
 	is_triggered_only = yes
+	timeout_days = 13
+
+	#Abstain
+	option = {
+		name = recognition.15.c
+		if = {
+			limit = { has_global_flag = current_ongoing_ga_vote }
+			add_to_array = { global.general_assembly_vote_abstain = THIS }
+		}
+		log = "[GetDateText]: [THIS.GetTag] has abstained from voting"
+		international_systems_update = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				FROM.FROM = {
+					OR = {
+						is_in_array = { recognised_by = PREV }
+						recog_prev_backs_original_owner = yes
+					}
+				}
+			}
+		}
+	}
 
 	#Yes
 	option = {
 		name = recognition.15.a
-		log = "[GetDateText]: [THIS.GetName] has voted yes"
+		log = "[GetDateText]: [THIS.GetTag] has voted yes"
 		if = {
 			limit = { has_global_flag = current_ongoing_ga_vote }
 			add_to_array = { global.general_assembly_vote_yes = THIS }
@@ -943,6 +949,10 @@ country_event = {
 				add = 50
 				is_ally_with = FROM.FROM
 			}
+			modifier = {
+				factor = 0
+				FROM.FROM = { recog_prev_backs_original_owner = yes }
+			}
 		}
 	}
 
@@ -953,7 +963,7 @@ country_event = {
 			limit = { has_global_flag = current_ongoing_ga_vote }
 			add_to_array = { global.general_assembly_vote_no = THIS }
 		}
-		log = "[GetDateText]: [THIS.GetName] has voted no"
+		log = "[GetDateText]: [THIS.GetTag] has voted no"
 		international_systems_update = yes
 		ai_chance = {
 			base = 1
@@ -973,24 +983,6 @@ country_event = {
 				add = 50
 				is_ally_with = FROM
 			}
-			modifier = {
-				factor = 0
-				FROM.FROM = { is_in_array = { recognised_by = PREV } }
-			}
-		}
-	}
-
-	#Abstain
-	option = {
-		name = recognition.15.c
-		if = {
-			limit = { has_global_flag = current_ongoing_ga_vote }
-			add_to_array = { global.general_assembly_vote_abstain = THIS }
-		}
-		log = "[GetDateText]: [THIS.GetName] has abstained from voting"
-		international_systems_update = yes
-		ai_chance = {
-			base = 1
 			modifier = {
 				factor = 0
 				FROM.FROM = { is_in_array = { recognised_by = PREV } }

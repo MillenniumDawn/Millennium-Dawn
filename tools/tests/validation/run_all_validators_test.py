@@ -295,9 +295,12 @@ def test_batch_names_match_main_sidecar_names():
     ] == []
 
 
-def test_manual_texture_audit_is_not_auto_discovered():
+@pytest.mark.parametrize(
+    "script", ["validate_unused_textures.py", "validate_standardization.py"]
+)
+def test_manual_audits_are_not_auto_discovered(script):
     scripts = {script for _name, script, _label in runner.discover_validators()}
-    assert "validate_unused_textures.py" not in scripts
+    assert script not in scripts
 
 
 @pytest.mark.parametrize("staged", [False, True], ids=["full run", "staged run"])

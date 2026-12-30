@@ -157,7 +157,7 @@
 	NDefines.NMarket.LOW_PRICE_LEVEL_FACTOR = 0.90 -- 0.75
 	NDefines.NMarket.HIGH_PRICE_LEVEL_FACTOR = 1.10 -- 1.25
 	-- Market AI
-	NDefines.NAI.EQUIPMENT_MARKET_MAX_CIVS_FOR_PURCHASES_RATIO = 0.10 -- 0.1
+	NDefines.NAI.EQUIPMENT_MARKET_MAX_CIVS_FOR_PURCHASES_RATIO = 0.30 -- 0.1
 	NDefines.NAI.EQUIPMENT_MARKET_BASE_MARKET_RATIO = 0.1 -- 0.2
 	NDefines.NAI.EQUIPMENT_MARKET_NR_DELIVERIES_SOFT_MAX = 400 -- 10 -- this should get AI to never add more than one factory
 
@@ -250,7 +250,7 @@
 	NDefines.NProduction.EQUIPMENT_MODULE_ADD_XP_COST = 5.0					-- XP cost for adding a new equipment module in an empty slot when creating an equipment variant.
 	NDefines.NProduction.EQUIPMENT_MODULE_REPLACE_XP_COST = 6.0				-- XP cost for replacing one equipment module with an unrelated module when creating an equipment variant.
 	NDefines.NProduction.EQUIPMENT_MODULE_CONVERT_XP_COST = 3.0				-- XP cost for converting one equipment module to a related module when creating an equipment variant.
-	NDefines.NProduction.BASE_NAVAL_EQUIPMENT_CONVERSION_IC_COST_FACTOR  = 0.01
+	NDefines.NProduction.BASE_NAVAL_EQUIPMENT_CONVERSION_IC_COST_FACTOR  = 0.1
 	NDefines.NProduction.DEFAULT_MAX_NAV_FACTORIES_PER_LINE = 5
 	NDefines.NProduction.CONVOY_MAX_NAV_FACTORIES_PER_LINE = 15
 	NDefines.NProduction.CAPITAL_SHIP_MAX_NAV_FACTORIES_PER_LINE = 5
@@ -1228,11 +1228,11 @@
 
 	-- Set the powered and the base to the same to ensure we aren't buffing them since technically your economy is forever powered.
 	NDefines.NProduction.BASE_FACTORY_SPEED = 4
-	NDefines.NProduction.BASE_FACTORY_SPEED_MIL = 3
-	NDefines.NProduction.BASE_FACTORY_SPEED_NAV = 8
-	NDefines.NProduction.POWERED_FACTORY_SPEED = 4 					--Powered factory speed multiplier.
-	NDefines.NProduction.POWERED_FACTORY_SPEED_MIL = 3 			--Powered factory speed multiplier.
-	NDefines.NProduction.POWERED_FACTORY_SPEED_NAV = 8 			--Powered factory speed multiplier.
+	NDefines.NProduction.BASE_FACTORY_SPEED_MIL = 6
+	NDefines.NProduction.BASE_FACTORY_SPEED_NAV = 6
+	NDefines.NProduction.POWERED_FACTORY_SPEED = 4				--Powered factory speed multiplier.
+	NDefines.NProduction.POWERED_FACTORY_SPEED_MIL = 6			--Powered factory speed multiplier.
+	NDefines.NProduction.POWERED_FACTORY_SPEED_NAV = 6			--Powered factory speed multiplier.
 
 	NDefines.NDiplomacy.FACTION_POWER_RESOURCE_WEIGHT = 0.04			-- 0.05
 	NDefines.NDiplomacy.FACTION_POWER_INDUSTRY_WEIGHT = 0.4			-- 0.1
