@@ -60,6 +60,9 @@ category. Check the diff. Merge suggestions only when they describe the same
 change. Keep every affected tag and issue number. Resolve cross-category repeats
 in the best category and leave unrelated entries alone.
 
+During a changelog cleanup, replace a pile of small related entries with one summary
+line, such as one line for a country's fixes. Keep only its main issue numbers.
+
 ## Merge Conflicts
 
 If both branches changed `Changelog.txt`, check the merged file for both versions
