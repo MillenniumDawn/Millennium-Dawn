@@ -504,7 +504,7 @@ scripted_gui = {
 			some_power_restrictions_button_click = {
 				ai_will_do = {
 					base = 1
-					# Power has recovered, add up the restrictions
+					# Step down from heavy restrictions once supply has recovered.
 					modifier = {
 						add = 10
 						check_variable = { energy_balance_value_display > 1.05 }
@@ -529,14 +529,19 @@ scripted_gui = {
 					modifier = {
 						factor = 0
 						check_variable = { energy_balance_value_display > 0.95 }
+						NOT = { has_idea = heavy_power_restrictions_spirit }
 					}
 					modifier = {
 						factor = 0
-						has_idea = some_power_restrictions_spirit
+						OR = {
+							has_idea = some_power_restrictions_spirit
+							check_variable = { energy_balance_value_display < 0.75 }
+						}
 					}
 					modifier = {
 						factor = 0
 						has_idea = heavy_power_restrictions_spirit
+						NOT = { check_variable = { energy_balance_value_display > 1.05 } }
 					}
 				}
 			}
@@ -581,7 +586,13 @@ scripted_gui = {
 					}
 					modifier = {
 						factor = 0
-						original_tag = USA
+						has_idea = some_power_restrictions_spirit
+						check_variable = { energy_balance_value_display < 1.15 }
+					}
+					modifier = {
+						factor = 0
+						has_idea = heavy_power_restrictions_spirit
+						check_variable = { energy_balance_value_display < 1.25 }
 					}
 				}
 			}
@@ -591,24 +602,12 @@ scripted_gui = {
 					modifier = {
 						add = 5
 						check_variable = { energy_balance_value_display > 1.15 }
-						NOT = {
-							OR = {
-								has_idea = heavy_power_restrictions_spirit
-								has_idea = some_power_restrictions_spirit
-								has_idea = heavy_additional_consumption_spirit
-							}
-						}
+						NOT = { has_idea = heavy_additional_consumption_spirit }
 					}
 					modifier = {
 						add = 5
 						check_variable = { energy_balance_value_display < 0.90 }
 						has_idea = heavy_additional_consumption_spirit
-						NOT = {
-							OR = {
-								has_idea = heavy_power_restrictions_spirit
-								has_idea = some_power_restrictions_spirit
-							}
-						}
 					}
 					modifier = {
 						add = 100
@@ -618,12 +617,6 @@ scripted_gui = {
 						factor = 0
 						check_variable = { energy_balance_value_display > 1.15 }
 						has_idea = heavy_additional_consumption_spirit
-						NOT = {
-							OR = {
-								has_idea = heavy_power_restrictions_spirit
-								has_idea = some_power_restrictions_spirit
-							}
-						}
 					}
 					modifier = {
 						factor = 0
@@ -633,17 +626,15 @@ scripted_gui = {
 					modifier = {
 						factor = 0
 						check_variable = { energy_balance_value_display < 0.95 }
-						NOT = {
-							OR = {
-								has_idea = heavy_additional_consumption_spirit
-								has_idea = heavy_power_restrictions_spirit
-								has_idea = some_power_restrictions_spirit
-							}
-						}
+						NOT = { has_idea = heavy_additional_consumption_spirit }
 					}
 					modifier = {
 						factor = 0
-						has_idea = some_additional_consumption_spirit
+						OR = {
+							has_idea = some_additional_consumption_spirit
+							has_idea = heavy_power_restrictions_spirit
+							has_idea = some_power_restrictions_spirit
+						}
 					}
 				}
 			}
@@ -654,12 +645,6 @@ scripted_gui = {
 						add = 5
 						check_variable = { energy_balance_value_display > 1.15 }
 						has_idea = some_additional_consumption_spirit
-						NOT = {
-							OR = {
-								has_idea = heavy_power_restrictions_spirit
-								has_idea = some_power_restrictions_spirit
-							}
-						}
 					}
 					modifier = {
 						add = 100
@@ -676,7 +661,11 @@ scripted_gui = {
 					}
 					modifier = {
 						factor = 0
-						has_idea = heavy_additional_consumption_spirit
+						OR = {
+							has_idea = heavy_additional_consumption_spirit
+							has_idea = heavy_power_restrictions_spirit
+							has_idea = some_power_restrictions_spirit
+						}
 					}
 				}
 			}
