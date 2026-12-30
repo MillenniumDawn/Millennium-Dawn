@@ -849,11 +849,48 @@ class BindingResolver:
             "complete": not issues and motion != "unknown",
         }
 
-    def variants(self, entity, chain, fields, states, selectors, issues):
+    def event_meshes(self, staged):
+        """Yield effective state events on their owner's local mesh variants."""
+        for kind, name in self.index:
+            if kind != "entity":
+                continue
+            issues = []
+            chain = self.chain(name, issues)
+            if issues:
+                continue
+            fields = _effective_fields(chain)
+            locators = entity_locators(fields)
+            events = {}
+            for source, state in fields["state"]:
+                for event in _assignments(state, "event"):
+                    for node in _assignments(event, "node"):
+                        socket = _scalar(node)
+                        # A root reference alone does not prove an exported locator is required.
+                        if socket and socket != "root" and socket not in locators:
+                            events.setdefault(
+                                (source.path, source.name, socket), node.line
+                            )
+            if not events:
+                continue
+            selectors = _entity_selectors(chain, fields)
+            sources = list(self.variant_sources(name, selectors, issues))
+            changed = (
+                not staged
+                or any(d.path in staged for d in chain)
+                or any(d and d.path in staged for _, _, d, *_ in sources)
+            )
+            for selection, _, definition, path, _, _ in sources:
+                key = _file_context(path, definition or selection.definition).casefold()
+                paths = self.mod.paths.get(key, ())
+                if len(paths) == 1 and (changed or paths[0] in staged):
+                    yield chain[-1].name, events, paths[0]
+
+    def variant_sources(self, entity, selectors, issues):
+        """Resolve files and overrides without loading textures or animation clips."""
         pending = [(x, (), None, []) for x in reversed(list(selectors))]
-        variants = []
+        count = 0
         while pending:
-            if len(variants) + len(pending) > 512:
+            if count + len(pending) > 512:
                 issues.append(
                     {"kind": "lod_or_variant", "name": entity, "status": "work_limit"}
                 )
@@ -887,11 +924,8 @@ class BindingResolver:
                     }
                 )
                 continue
-            context = definition or selection.definition
-            mesh = self.file(path, context)
             style = definition or base
             nodes = _assignments(style.node) if style else []
-            entries = [(style, n) for n in nodes if n.key.casefold() == "meshsettings"]
             overrides = (
                 inherited
                 + [
@@ -901,6 +935,27 @@ class BindingResolver:
                 if selection.node
                 else inherited
             )
+            count += 1
+            yield selection, selector, definition, path, style, overrides
+            if definition:
+                pending.extend(
+                    (child, (*visited, name.casefold()), style, overrides)
+                    for child in reversed(list(_selectors(definition, nodes)))
+                )
+
+    def variants(self, entity, chain, fields, states, selectors, issues):
+        variants = []
+        for (
+            selection,
+            selector,
+            definition,
+            path,
+            style,
+            overrides,
+        ) in self.variant_sources(entity, selectors, issues):
+            mesh = self.file(path, definition or selection.definition)
+            nodes = _assignments(style.node) if style else []
+            entries = [(style, n) for n in nodes if n.key.casefold() == "meshsettings"]
             settings = list(_settings(entries + fields["meshsettings"] + overrides))
             materials, skinned, sockets = self.materials(mesh, settings, issues)
             selector_clips = (
@@ -911,7 +966,7 @@ class BindingResolver:
                 issues.append(
                     {
                         "kind": "assigned_animation",
-                        "name": name or path,
+                        "name": selector["name"] or selector["file"],
                         "status": "unknown",
                         "reason": "no assigned clip found for skinned mesh",
                     }
@@ -938,11 +993,6 @@ class BindingResolver:
                     "meshsettings": settings,
                 }
             )
-            if definition:
-                pending.extend(
-                    (child, (*visited, name.casefold()), style, overrides)
-                    for child in reversed(list(_selectors(definition, nodes)))
-                )
         return variants
 
     def variant_clips(self, nodes, fields, selector_clips, states, issues):
@@ -1059,14 +1109,18 @@ def _state_animations(start, by_name, issues):
     return list(dict.fromkeys(result))
 
 
-def _attachment_rows(entity, chain, fields, states, variants, issues):
-    rows = []
-    locators = {
+def entity_locators(fields):
+    return {
         name
         for key in ("locator", "node")
         for _, node in fields[key]
         if (name := _value(node, "name"))
     }
+
+
+def _attachment_rows(entity, chain, fields, states, variants, issues):
+    rows = []
+    locators = entity_locators(fields)
     for definition, node in fields["attach"]:
         sockets = set()
         for entry in _assignments(node):
