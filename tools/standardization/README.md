@@ -63,20 +63,28 @@ python3 standardize_events.py input.txt -o output.txt --backup --verbose
 
 ### Decisions (`standardize_decisions.py`)
 
-Standardizes decision files according to Millennium Dawn standards.
+Standardizes decision scripts and category definitions with the same command.
+See the [decision layout guide](../../docs/src/content/resources/code-stylization-guide.md#decisions).
 
 **Key features:**
 
-- Adds logging to complete/remove/timeout/cancel_effect blocks that run something; an empty or log-only block is removed
-- Enforces proper property ordering
-- Maintains consistent formatting
-- Preserves ai_will_do blocks
+- Keeps category, decision, and property order. Groups consecutive one-line properties, with a blank line between groups and multiline blocks. Category-level block properties and decisions form separate groups.
+- Adds a missing log to `complete_effect`, `remove_effect`, `timeout_effect`, and `cancel_effect` when they run an effect. Removes empty and log-only effect blocks.
+- Converts root `factor` to `base` in a multiline `ai_will_do` when there is no root `base`. Keeps nested modifier factors.
 
 **Usage:**
 
 ```bash
 python3 standardize_decisions.py input.txt -o output.txt --backup --verbose
 ```
+
+The standalone script also accepts `--logs-only`, `--strip-sole-allowed`, and
+`--ensure-ai-will-do` for targeted content edits without the layout pass.
+`--logs-only` adds missing logs and removes empty or log-only effect blocks.
+`--strip-sole-allowed` removes a one-line decision gate only when the category
+has the exact same `tag = TAG` or `original_tag = TAG` gate.
+`--ensure-ai-will-do` adds `ai_will_do = { base = 10 }` to decisions missing
+that block and skips timed missions.
 
 ### Ideas (`standardize_ideas.py`)
 
@@ -292,10 +300,10 @@ fixes them in any file the check reads.
 
 ### Decisions
 
-- Include logging in complete_effect only when the block runs an effect; a log-only block is removed
+- Log only effect blocks that run something
 - Use `fire_only_once` sparingly
-- Proper property ordering
-- Include ai_will_do
+- Keep existing property order
+- Include `ai_will_do` with `base` at the root
 
 ### Ideas
 
@@ -398,14 +406,14 @@ are working on, or run the report on your own schedule for a cleanup pass:
 python3 tools/validation/validate_standardization.py --all --no-color
 ```
 
-Each finding names the command that fixes it:
+Each formatting warning names the command that fixes it:
 
 ```
 events/Gulf.txt - not standardized - run: python3 tools/standardization/standardize.py event "events/Gulf.txt"
 ```
 
-Drop `--all` (and add `--staged`) for the changed-file scope. Use `--kind` to
-limit the scan to one standardizer:
+Use `--staged` in place of `--all` to check staged paths, and `--kind` to limit
+the scan to one standardizer:
 
 ```bash
 python3 tools/validation/validate_standardization.py --all --kind focus --no-color --strict
@@ -417,12 +425,27 @@ Every proposed rewrite must settle after one pass. Focus rewrites must also
 preserve IDs, block kinds, focus order, repeated-property order, and property
 contents, including effect order and scopes. Normal property reordering,
 logging cleanup, default/no-op removal, duplicate-block merging, and root AI
-`factor` to `base` conversion are allowed. This check does not inspect properties
-outside focus blocks or prove gameplay correctness.
+`factor` to `base` conversion are allowed for focuses. The focus check covers
+properties inside focus blocks.
 
-Drift remains a warning. A failed standardizer, unstable rewrite, or unexpected
-focus-content change is an error; `--strict` makes those errors fail the command.
-The check remains manual and is not wired into CI or hooks.
+For decisions and category definitions, the check compares the entire file's
+script tokens, quoted values, and comments in order, ignoring formatting
+whitespace. Before a formatting-only pass, run the read-only check against the
+original files. Use `--staged` if those paths already have staged edits, or
+`--all --kind decision` for a wider audit:
+
+```bash
+python3 tools/validation/validate_standardization.py --staged --kind decision --no-color --strict
+```
+
+The validator checks the proposed formatter output. If you already ran the
+formatter, review the actual diff against the original too. Preview with
+`standardize.py decision <file> --output <scratch-file>` and keep log additions,
+effect block removals, and AI weight edits out of formatting-only commits.
+
+Drift is a warning. Failed or unstable rewrites and unexpected focus or decision
+changes are errors. `--strict` fails on errors. Localisation is a CLI-only
+command and is outside this report's script routes.
 
 ### standardize_api.py
 
@@ -436,12 +459,13 @@ standardizer selection live in one place:
   `None` when the file holds no block of that kind.
 - `focus_content_changes(before, after)`: unexpected changes to focus IDs,
   kinds, order, or property contents, excluding the allowed normalizations above.
+- `decision_content_change(before, after)`: first source line where the script
+  tokens or comments differ, or `None` for a formatting-only diff.
 
-Neither reads or writes the file, so a checker can compare against disk without
-the risk of a half-written file.
+These helpers work on text in memory.
 
 ## Related Documentation
 
-- [Code Stylization Guide](../../docs/dev-resources/code-stylization-guide.md) - Complete coding standards
-- [Performance Guidelines](../../docs/dev-resources/code-stylization-guide.md#performance-tips) - Performance optimization tips
-- [Focus Tree Standards](../../docs/dev-resources/code-stylization-guide.md#focus-trees) - Focus-specific guidelines
+- [Code Stylization Guide](../../docs/src/content/resources/code-stylization-guide.md) - Complete coding standards
+- [Performance Guidelines](../../docs/src/content/resources/code-stylization-guide.md#performance-tips) - Performance optimization tips
+- [Focus Tree Standards](../../docs/src/content/resources/code-stylization-guide.md#focus-trees) - Focus-specific guidelines
