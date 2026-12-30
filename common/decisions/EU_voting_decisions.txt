@@ -1,42 +1,4 @@
 EU_voting_category = {
-	#############
-	### EUXXX ###
-	#############
-	EU_parliament_focus_EUXXX_approve = {
-		allowed = { always = yes }
-		available = { always = no }
-		activation = { always = no }
-		is_good = yes
-		days_mission_timeout = 14
-		selectable_mission = no
-		fire_only_once = yes
-
-		timeout_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EU_parliament_focus_EUXXX_approve"
-			if = {
-				limit = {
-					OR = {
-						var:global.eu_commission = { tag = ROOT }
-						AND = {
-							EU_is_commission_caretaker = yes
-							NOT = { has_global_flag = EU_vacant_agenda_finalized }
-						}
-					}
-				}
-				if = {
-					limit = { check_variable = { global.eu_commission = EUU.id } }
-					set_global_flag = { flag = EU_vacant_agenda_finalized value = 1 days = 2 }
-				}
-				# Only this single finalizer (commission president, or the caretaker during a vacancy) resolves the agenda
-				if = {
-					limit = { check_variable = { var = global.active_MEP_Support value = global.MEP_Majority compare = greater_than_or_equals } }
-					EU_finalize_passed_agenda = yes
-				}
-				else = { EU_drop_parliament_agenda = yes }
-			}
-		}
-	}
-
 	EU_council_determine_serious_breach_of_EU_values = {
 		target_trigger = {
 			FROM = {
@@ -261,40 +223,6 @@ EU_voting_category = {
 		ai_will_do = { base = 1 }
 	}
 
-	##################################
-	### 1.1.8 New Voting Decisions ###
-	##################################
-	### Unified Result Mission QMV ###
-	# Held by every member as a shared countdown; only the commission president applies the result, on timeout.
-	EU_voting_mission_focus_EUXXX_QMV_result = {
-		#icon = EU_voting_decision
-		allowed = { always = yes }
-		available = { always = no }
-		activation = { always = no }
-		is_good = yes
-		days_mission_timeout = 14
-		selectable_mission = yes
-		fire_only_once = yes
-
-		timeout_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EU_voting_mission_focus_EUXXX_QMV_result"
-			if = {
-				limit = { has_idea = EU_commission_office_idea }
-				apply_EU_QMV_result = yes
-			}
-			else_if = {
-				limit = {
-					EU_is_commission_caretaker = yes
-					NOT = { has_global_flag = EU_vacant_QMV_finalized }
-				}
-				set_global_flag = { flag = EU_vacant_QMV_finalized value = 1 days = 2 }
-				apply_EU_QMV_result = yes
-			}
-		}
-
-		ai_will_do = { base = -1000 }
-	}
-
 	### Budget and MFF missions
 	EU_budget_yearly_timer = {
 		allowed = { always = yes }
@@ -373,28 +301,17 @@ EU_voting_category = {
 				}
 				assess_MEP_support_party_x = yes
 				set_variable = { global.current_active_agenda_disp = 999 }
-				for_each_scope_loop = {
-					array = global.EU_member
-					activate_mission = EU_parliament_focus_EUXXX_approve
-				}
+				EU_open_parliament_vote = yes
 			}
-			else = {
+			else_if = {
+				limit = { NOT = { any_of_scopes = { array = global.EU_member has_idea = EU_ECB_office_idea } } }
+				# No member holds the ECB presidency: the draft cannot reach an EP vote.
+				# Restore the saved baseline so a half-edited proposal does not persist as live.
+				clr_global_flag = EU_budget_EP_block
 				if = {
-					limit = { any_of_scopes = { array = global.EU_member has_idea = EU_ECB_office_idea } }
-					for_each_scope_loop = {
-						array = global.EU_member
-						activate_mission = EU_parliament_focus_EUXXX_approve
-					}
-				}
-				else = {
-					# No member holds the ECB presidency: the draft cannot reach an EP vote.
-					# Restore the saved baseline so a half-edited proposal does not persist as live.
-					clr_global_flag = EU_budget_EP_block
-					if = {
-						limit = { NOT = { has_global_flag = EU_vacant_budget_rolled_back } }
-						set_global_flag = { flag = EU_vacant_budget_rolled_back value = 1 days = 2 }
-						EU_rollback_budget_values = yes
-					}
+					limit = { NOT = { has_global_flag = EU_vacant_budget_rolled_back } }
+					set_global_flag = { flag = EU_vacant_budget_rolled_back value = 1 days = 2 }
+					EU_rollback_budget_values = yes
 				}
 			}
 			clr_global_flag = EU_ongoing_budget_draft
@@ -480,28 +397,17 @@ EU_voting_category = {
 				}
 				assess_MEP_support_party_x = yes
 				set_variable = { global.current_active_agenda_disp = 998 }
-				for_each_scope_loop = {
-					array = global.EU_member
-					activate_mission = EU_parliament_focus_EUXXX_approve
-				}
+				EU_open_parliament_vote = yes
 			}
-			else = {
+			else_if = {
+				limit = { NOT = { any_of_scopes = { array = global.EU_member has_idea = EU_ECB_office_idea } } }
+				# No member holds the ECB presidency: the draft cannot reach an EP vote.
+				# Restore the saved baseline so a half-edited proposal does not persist as live.
+				clr_global_flag = EU_mff_EP_block
 				if = {
-					limit = { any_of_scopes = { array = global.EU_member has_idea = EU_ECB_office_idea } }
-					for_each_scope_loop = {
-						array = global.EU_member
-						activate_mission = EU_parliament_focus_EUXXX_approve
-					}
-				}
-				else = {
-					# No member holds the ECB presidency: the draft cannot reach an EP vote.
-					# Restore the saved baseline so a half-edited proposal does not persist as live.
-					clr_global_flag = EU_mff_EP_block
-					if = {
-						limit = { NOT = { has_global_flag = EU_vacant_mff_rolled_back } }
-						set_global_flag = { flag = EU_vacant_mff_rolled_back value = 1 days = 2 }
-						EU_rollback_mff_values = yes
-					}
+					limit = { NOT = { has_global_flag = EU_vacant_mff_rolled_back } }
+					set_global_flag = { flag = EU_vacant_mff_rolled_back value = 1 days = 2 }
+					EU_rollback_mff_values = yes
 				}
 			}
 			clr_global_flag = EU_ongoing_mff_draft
