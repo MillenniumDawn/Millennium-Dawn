@@ -68,36 +68,56 @@ CPD_AI_will_offer_peace = {
 		check_variable = { months_at_war > 18 }
 	}
 }
+CPD_calculate_recent_refusal = {
+	set_temp_variable = { CPD_refusal_temp = 0 }
+	if = {
+		limit = { has_country_flag = recently_refused_diplomatic_action@ROOT }
+		set_temp_variable = { CPD_refusal_temp = -25 }
+	}
+	always = yes
+}
+
+CPD_calculate_economic_acceptance = {
+	set_temp_variable = {
+		var = CPD_IR_temp
+		value = {
+			value = 0
+			if = {
+				limit = { check_variable = { interest_rate > 4.99 } }
+				add = 2
+			}
+			if = {
+				limit = { interest_rate_higher_than_8 = yes }
+				add = 2
+			}
+			if = {
+				limit = { check_variable = { interest_rate > 9.99 } }
+				add = 2
+			}
+			if = {
+				limit = { check_variable = { interest_rate > 12.99 } }
+				add = 2
+			}
+			if = {
+				limit = { check_variable = { interest_rate > 14.99 } }
+				add = 2
+			}
+			if = {
+				limit = { has_active_mission = debt_default_main_mission }
+				add = 15
+			}
+		}
+	}
+	always = yes
+}
+
 CPD_AI_will_accept_calculation = {
 	set_temp_variable = { var = CPD_acceptance_temp value = -100 }
 	set_temp_variable = { CPD_cost_raw_temp = ROOT.CPD_total_cost_of_built_peace_deal }
 
-	# ECONOMIC FACTORING
-	set_temp_variable = { CPD_IR_temp = var:THIS.interest_rate }
-	if = {
-		limit = { has_active_mission = debt_default_main_mission }
-		add_to_temp_variable = { CPD_IR_temp = 5 }
-	}
-	if = {
-		limit = { check_variable = { CPD_IR_temp > 14.99 } }
-		add_to_temp_variable = { CPD_IR_temp = 10 }
-	}
-	else_if = {
-		limit = { check_variable = { CPD_IR_temp > 12.99 } }
-		add_to_temp_variable = { CPD_IR_temp = 8 }
-	}
-	else_if = {
-		limit = { check_variable = { CPD_IR_temp > 9.99 } }
-		add_to_temp_variable = { CPD_IR_temp = 6 }
-	}
-	else_if = {
-		limit = { check_variable = { CPD_IR_temp > 7.99 } }
-		add_to_temp_variable = { CPD_IR_temp = 4 }
-	}
-	else_if = {
-		limit = { check_variable = { CPD_IR_temp > 4.99 } }
-		add_to_temp_variable = { CPD_IR_temp = 2 }
-	}
+	CPD_calculate_recent_refusal = yes
+	CPD_calculate_economic_acceptance = yes
+
 	# WAR SUPPORT
 	set_temp_variable = {
 		var = CPD_WS_temp
@@ -386,6 +406,7 @@ CPD_AI_will_accept_calculation = {
 		var = CPD_acceptance_temp
 		value = {
 			value = CPD_IR_temp
+			add = CPD_refusal_temp
 			add = CPD_WS_temp
 			add = CPD_RSB_temp
 			add = CPD_SP_temp
