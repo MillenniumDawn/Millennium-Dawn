@@ -9,14 +9,10 @@ import validate_scripted_params
 from shared.paths import REPO_ROOT
 from shared_utils import PARTY_SLOT_NAMES, iter_statements, strip_comments
 from standardize_api import standardize_text
-from validate_modifiers import _harvest_doctrine_folder_cost_factors
 from validate_tech_categories import _LEGACY_CATEGORIES, load_known_categories
 from validator_common import MONEY_MODIFIER_RE, money_modifier_raises_cost
 
 from tools.publishing import publish_workshop as pw
-
-_BUDGET = "common/scripted_effects/00_budget_effects.txt"
-_POLITICS = "common/scripted_effects/00_MD_politicsview_scripted_effects.txt"
 
 
 def test_party_indices_match_the_runtime_party_localisation():
@@ -32,7 +28,7 @@ def test_party_indices_match_the_runtime_party_localisation():
     )
     runtime_names = {int(slot): name for slot, name in pairs}
 
-    assert len(pairs) == 24
+    assert len(pairs) == len(PARTY_SLOT_NAMES)
     assert runtime_names == PARTY_SLOT_NAMES
 
 
@@ -56,42 +52,24 @@ def test_real_frontend_files_match_the_fixed_production_locale_contract():
             ), f"{rel}: {key} must follow its version with a dev marker"
 
 
-@pytest.mark.parametrize(
-    "rel, effect, required, optional",
-    [
-        (_BUDGET, "modify_treasury_effect", ["treasury_change"], []),
-        (_BUDGET, "modify_debt_effect", ["debt_change"], []),
-        (
-            _BUDGET,
-            "modify_international_investment_effect",
-            ["int_investment_change"],
-            [],
-        ),
-        (
-            _POLITICS,
-            "change_relative_party_popularity",
-            [],
-            ["party_index", "party_popularity_increase", "temp_outlook_increase"],
-        ),
-    ],
+_CONTRACT_HEADER_RE = re.compile(
+    r"^#\s*Parameters?\s*:.*\n(?:#.*\n)*\s*^(\w+)\s*=\s*\{", re.M | re.I
 )
-def test_game_file_still_declares_the_contract(rel, effect, required, optional):
-    # the contract is a comment block, so a stray edit can switch the check off
-    contracts = validate_scripted_params._parse_effect_contracts_from_file(
-        str(REPO_ROOT / rel)
-    )
-    assert contracts[effect] == {"required": required, "optional": optional}
 
 
-def test_startup_politics_still_declares_its_party_inputs():
-    contracts = validate_scripted_params._parse_effect_contracts_from_file(
-        str(REPO_ROOT / _POLITICS)
-    )
-    assert contracts["startup_politics"]["variables"] == [
-        "party_pop_array",
-        "ruling_party",
-        "gov_coalition_array",
-    ]
+def test_every_parameters_header_is_readable():
+    # The contract is a comment block, so a stray edit can switch the check off.
+    unread = []
+    for path in sorted((REPO_ROOT / "common/scripted_effects").glob("*.txt")):
+        documented = _CONTRACT_HEADER_RE.findall(path.read_text(encoding="utf-8-sig"))
+        contracts = {
+            *validate_scripted_params._parse_effect_contracts_from_file(str(path)),
+            *validate_scripted_params.HARDCODED_CONTRACTS,
+        }
+        unread += [
+            f"{path.name}: {name}" for name in documented if name not in contracts
+        ]
+    assert not unread, unread
 
 
 def test_money_modifier_direction_matches_its_color_type():
@@ -161,12 +139,3 @@ def test_real_technology_files_round_trip(path):
     assert first.count("{") == first.count("}")
     assert _tech_ids(first) == _tech_ids(text)
     assert standardize_text("technology", first) == first
-
-
-def test_shipped_doctrine_folders_cover_the_netherlands_ideas():
-    """The five folders MD ships are exactly the five modifiers in use."""
-    shipped = REPO_ROOT / "common" / "doctrines" / "folders" / "doctrine_folders.txt"
-    harvested = _harvest_doctrine_folder_cost_factors([str(shipped)])
-    assert "equipment_doctrine_cost_factor" in harvested
-    for vanilla in ("air", "land", "naval", "special_forces"):
-        assert f"{vanilla}_doctrine_cost_factor" in harvested

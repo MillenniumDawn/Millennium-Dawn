@@ -190,15 +190,17 @@ def test_odd_quote_inside_a_comment_not_flagged():
     assert _spacing('\ta = 1 # "note\n') == []
 
 
-def test_double_space_around_equals_flagged():
-    assert _spacing("\ta  = 1\n") == [
+@pytest.mark.parametrize("line", ["a  = 1", "a =  1"])
+def test_double_space_around_equals_flagged(line):
+    assert _spacing(f"\t{line}\n") == [
         ("Two spaces before or after '='", 1),
         ("Missing space before or after '='", 1),
     ]
 
 
-def test_missing_space_around_equals_flagged():
-    assert _spacing("\ta=1\n") == [("Missing space before or after '='", 1)]
+@pytest.mark.parametrize("line", ["a=1", "a = 1 b=2 # c = 3"])
+def test_missing_space_around_equals_flagged(line):
+    assert _spacing(f"\t{line}\n") == [("Missing space before or after '='", 1)]
 
 
 def test_running_brace_depth_going_negative_flagged():
