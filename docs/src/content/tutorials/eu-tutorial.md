@@ -150,7 +150,7 @@ The main EU shared focus tree is divided into multiple branches that govern EU l
 
 EU laws follow a two-stage process:
 
-1. **European Parliament Vote** -- A law is placed on the EP agenda. MEP (Member of European Parliament) support is calculated based on party group influence. The vote runs as a timed mission (14 days). If the EP approves (majority of MEP support), the law advances to the Council.
+1. **European Parliament Vote** -- A law is placed on the EP agenda. MEP (Member of European Parliament) support is calculated based on party group influence. The vote runs for 14 days, and the Parliament tab shows its closing date. If the EP approves (majority of MEP support), the law advances to the Council.
 2. **European Council Vote (QMV)** -- The law is then voted on by member states using Qualified Majority Voting. QMV requires 55% of member states representing at least 65% of the EU population to vote in favor. Each member state votes yes or no based on influence, euroscepticism, external power influence, and AI difficulty settings.
 
 If either vote fails, the law does not pass, and the parliamentary agenda resets after a delay.
@@ -409,7 +409,7 @@ Here is a summary of all EU decision categories available to member states:
 
 | Category                     | Description                                                                            |
 | ---------------------------- | -------------------------------------------------------------------------------------- |
-| EU Voting                    | Parliamentary and Council vote missions for EU laws                                    |
+| EU Voting                    | Breach of EU values measures, budget and MFF timers                                    |
 | EU Offices                   | Apply for and manage EU institutional positions                                        |
 | EU Fiscal                    | Single market investments, budget drafts, MFF drafts, Eurozone reforms, Troika reforms |
 | EU Defence                   | Frontex control, EuroArmy/EuroNavy control, EDU creation, military exercises           |
