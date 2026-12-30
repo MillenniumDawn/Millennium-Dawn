@@ -70,6 +70,22 @@ Reject local shading drift even if the silhouette matches. Record rejected trial
 and their worst local errors. In a fresh game verify close and map-scale views,
 lighting, mip transitions and motion before accepting either route.
 
+### Review UV translations on uniform maps separately
+
+UV or tangent changes fail `--exact-dedup`. For a static object, consider
+translating UV islands and sharing compatible corners only after resolving
+every consumer and decoding every stored mip of every effective map. Each
+level must be spatially constant in all channels. Hold on unresolved inputs,
+patterns or planned patterned replacements. Preserve ordered positions,
+normals, tangent handedness, UV edge vectors and signed orientation.
+
+Sample interpolated tangent frames and mapped normals **inside** changed
+triangles under multiple lights. Reject local shading defects. A corner-only
+test missed an 11° interior error in [#8078](https://github.com/MillenniumDawn/Millennium-Dawn/pull/8078).
+Levels can differ from one another even when each is uniform. Shrinking the
+diffuse can move the transition between colors. Compare the full zoom range
+in game for color shifts, shimmer and lighting before acceptance.
+
 ## Resolve each version independently
 
 ```bash
