@@ -287,14 +287,7 @@ country_event = {
 	hidden = yes
 
 	immediate = {
-		random_scope_in_array = {
-			array = global.security_council_members
-			# Dead members cannot finish the mission, and the vote subject is recused.
-			limit = { is_eligible_current_sc_voter = yes }
-			set_global_flag = current_ongoing_sc_vote
-			set_country_flag = has_sc_mission
-			activate_mission = UN_SC_voting_mission
-		}
+		un_open_sc_vote = yes
 		for_each_loop = {
 			array = global.security_council_members
 			value = v
@@ -306,12 +299,6 @@ country_event = {
 						country_event = recognition.12
 					} else = {
 						process_auto_sc_vote = yes
-					}
-					if = {
-						limit = {
-							NOT = { has_country_flag = has_sc_mission }
-						}
-						activate_mission = UN_SC_voting_mission_result_timer
 					}
 				}
 			}
@@ -326,6 +313,30 @@ country_event = {
 	desc = recognition.12.d
 	picture = GFX_UN_gen_assembly
 	is_triggered_only = yes
+	timeout_days = 13
+
+	#Abstain
+	option = {
+		name = recognition.12.c
+		if = {
+			limit = { has_global_flag = current_ongoing_sc_vote }
+			add_to_array = { global.security_council_vote_abstain = THIS }
+		}
+		log = "[GetDateText]: [THIS.GetTag] has abstained from voting"
+		international_systems_update = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				FROM.FROM = {
+					OR = {
+						is_in_array = { recognised_by = PREV }
+						recog_prev_backs_original_owner = yes
+					}
+				}
+			}
+		}
+	}
 
 	#Yes
 	option = {
@@ -399,29 +410,6 @@ country_event = {
 			modifier = {
 				factor = 0
 				FROM.FROM = { is_in_array = { recognised_by = PREV } }
-			}
-		}
-	}
-
-	#Abstain
-	option = {
-		name = recognition.12.c
-		if = {
-			limit = { has_global_flag = current_ongoing_sc_vote }
-			add_to_array = { global.security_council_vote_abstain = THIS }
-		}
-		log = "[GetDateText]: [THIS.GetTag] has abstained from voting"
-		international_systems_update = yes
-		ai_chance = {
-			base = 1
-			modifier = {
-				factor = 0
-				FROM.FROM = {
-					OR = {
-						is_in_array = { recognised_by = PREV }
-						recog_prev_backs_original_owner = yes
-					}
-				}
 			}
 		}
 	}
@@ -886,14 +874,7 @@ country_event = {
 	hidden = yes
 
 	immediate = {
-		random_scope_in_array = {
-			array = global.UN_general_assembly
-			# A dead holder never completes the mission, so the ongoing flag leaks and voting stalls forever.
-			limit = { exists = yes }
-			set_global_flag = current_ongoing_ga_vote
-			set_country_flag = has_ga_mission
-			activate_mission = UN_GA_voting_mission
-		}
+		un_open_ga_vote = yes
 		for_each_scope_loop = {
 			array = global.UN_general_assembly
 			if = {
@@ -901,12 +882,6 @@ country_event = {
 				country_event = recognition.15
 			} else = {
 				process_auto_ga_vote = yes
-			}
-			if = {
-				limit = {
-					NOT = { has_country_flag = has_ga_mission }
-				}
-				activate_mission = UN_GA_voting_mission_result_timer
 			}
 		}
 	}
@@ -918,6 +893,30 @@ country_event = {
 	desc = recognition.15.d
 	picture = GFX_UN_gen_assembly
 	is_triggered_only = yes
+	timeout_days = 13
+
+	#Abstain
+	option = {
+		name = recognition.15.c
+		if = {
+			limit = { has_global_flag = current_ongoing_ga_vote }
+			add_to_array = { global.general_assembly_vote_abstain = THIS }
+		}
+		log = "[GetDateText]: [THIS.GetTag] has abstained from voting"
+		international_systems_update = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				FROM.FROM = {
+					OR = {
+						is_in_array = { recognised_by = PREV }
+						recog_prev_backs_original_owner = yes
+					}
+				}
+			}
+		}
+	}
 
 	#Yes
 	option = {
@@ -987,29 +986,6 @@ country_event = {
 			modifier = {
 				factor = 0
 				FROM.FROM = { is_in_array = { recognised_by = PREV } }
-			}
-		}
-	}
-
-	#Abstain
-	option = {
-		name = recognition.15.c
-		if = {
-			limit = { has_global_flag = current_ongoing_ga_vote }
-			add_to_array = { global.general_assembly_vote_abstain = THIS }
-		}
-		log = "[GetDateText]: [THIS.GetTag] has abstained from voting"
-		international_systems_update = yes
-		ai_chance = {
-			base = 1
-			modifier = {
-				factor = 0
-				FROM.FROM = {
-					OR = {
-						is_in_array = { recognised_by = PREV }
-						recog_prev_backs_original_owner = yes
-					}
-				}
 			}
 		}
 	}

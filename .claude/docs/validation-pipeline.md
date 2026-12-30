@@ -59,7 +59,8 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   stages its output; stage the changed lines and retry when it makes a correction.
 - `git commit` runs only the fast subset: the `md-validate-content` dispatcher
   (`tools/precommit_validate.py`), `validate_defines.py`, `validate_mesh_textures.py`
-  on any staged `gfx/` path, and `validate_asset_data.py` on
+  on any staged `gfx/` path, `validate_entity_references.py` on staged `.asset`, `.gfx`
+  and `.mesh` files under `gfx/entities/` or `gfx/models/`, and `validate_asset_data.py` on
   staged `.dds` files under `gfx/` or `map/` and `.mesh` files under `gfx/models/`. In CI,
   the file-path job checks out only DDS additions, edits and rename destinations from
   the pinned PR head. The shared workspace stays sparse, and mesh audits remain local.
@@ -111,7 +112,12 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   entity definition files change. It looks in `gfx/entities/`, `gfx/models/`, and
   the lowercased base-game and DLC manifest. It does not check clone load order,
   cultural sprite tier coverage, cosmetic-tag fallback, or whether a mod override
-  hides a definition listed in the vanilla manifest.
+  hides a definition listed in the vanilla manifest. It also warns when a state event
+  names a `node` that one of the entity's own meshes lacks, or when such a mesh cannot be
+  read. CI ships no meshes, so this part runs only locally: in a full scan, or on commit
+  for entities that use a staged file. It skips `root`, nodes the entity declares itself,
+  meshes that are ambiguous or not in the mod, and entities with such a clone parent. An
+  attached entity is checked against its own mesh, not its parent's.
 - `validate_file_naming.py` warns on filename prefixes, suffixes, and country tags in
   `common/scripted_localisation/`, `common/opinion_modifiers/`,
   `common/dynamic_modifiers/`, and `common/ideas/`. In events and the opted-in country
