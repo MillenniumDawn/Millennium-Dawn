@@ -50,6 +50,21 @@ shape and index still draws its intended shader and maps. Compare the effective
 bindings and rendered outfits even if the byte savings are large. A clean
 report grants no approval to apply changes.
 
+### Verify a whole clothing map family
+
+Trace every variant, mesh, declaration, override and linked entity before
+selecting a family. Exclude the whole family if any consumer is unresolved
+or overlaps a pending change. Repeat the overlap check before publishing.
+Require one exact-case match for each texture in both trees. Independently
+decode and compare all RGBA channels at every mip, including alpha.
+
+For a filename-only change, restore just the original length-prefixed
+material strings in memory. Require every reconstructed mesh to match its
+source byte for byte. Compare effective bindings for every affected entity.
+A specular-only override must keep its distinct normal. Count all actual
+mesh and configuration growth. Longer names cost 1,294 mesh bytes and
+966 configuration bytes in [#8079](https://github.com/MillenniumDawn/Millennium-Dawn/pull/8079).
+
 ## Verify an exact static vertex weld
 
 ```bash
@@ -62,6 +77,12 @@ splitting. Every ordered triangle corner must retain its exact position, UV sets
 normal, tangent and handedness. Metadata and collision data must remain byte
 identical. Incomplete or unknown vertex layouts, unused vertices and rigs stop
 this check. Existing integrity and weight checks still apply.
+
+A weld that adjusts shading vectors also needs separate review. Expand
+indices within each draw and verify ordered positions, tiled UVs, handedness,
+bounds and component faces. Measure worst-case normal, tangent and mapped
+normal changes against agreed limits. Reject further cuts that lose face
+correspondence for negligible savings.
 
 A planar cut needs separate evidence. Compare oriented boundaries per plane and
 draw, then review coverage, depth, material ownership and mapped normals at low
@@ -155,6 +176,12 @@ return nonzero. A failed diagnostic or malformed input does not constitute a pas
   independently of vertex numbering. Sampled UV coverage can change with face
   order. Check transparency ordering separately. Only matched native profiling
   can establish frame time.
+
+When dropping a top mip, verify the retained blocks against the corresponding
+source levels. Perfect matches still allow detail loss at maximum zoom.
+Compare close crops and edge contrast across filtering and mip bias settings.
+Hold visible softening for native review. In [#8080](https://github.com/MillenniumDawn/Millennium-Dawn/pull/8080)
+a second level drop failed the close-view comparison.
 
 ## Inspect fine detail and layer order
 
