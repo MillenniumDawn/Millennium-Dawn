@@ -161,6 +161,46 @@ def test_event_nodes(tmp_path, fields, child, selector, missing, mesh):
         assert "child" in issue.message
 
 
+@pytest.mark.parametrize("staged", [_ENTITY, _PARENT], ids=["entity", "pdxmesh"])
+def test_staged_definition_checks_only_affected_events(tmp_path, monkeypatch, staged):
+    write_tree(
+        tmp_path,
+        {
+            _ENTITY: f"entity = {{ name = owner pdxmesh = model {_IDLE} }}",
+            _PARENT: 'objectTypes = { pdxmesh = { name = model file = "test.mesh" } }',
+            "gfx/entities/unrelated.asset": f"entity = {{ name = unrelated pdxmesh = {_OTHER} {_IDLE} }}",
+        },
+    )
+    for mesh in (_MESH, _OTHER):
+        (tmp_path / mesh).write_bytes(b"@@b@[locator\0[[another\0")
+    monkeypatch.setenv("MD_STAGED_FILES", staged)
+
+    (issue,) = run_validator(V.Validator, tmp_path, staged_only=True)._issues
+    assert (issue.category, issue.file, issue.severity) == (
+        "entity-missing-node",
+        _ENTITY,
+        "warning",
+    )
+    assert "'glow'" in issue.message and _MESH in issue.message
+
+
+def test_ambiguous_event_mesh_skips_missing_node(tmp_path):
+    mesh = "gfx/models/units/strasse.mesh"
+    write_tree(
+        tmp_path, {_ENTITY: f"entity = {{ name = owner pdxmesh = {mesh} {_IDLE} }}"}
+    )
+    path = tmp_path / mesh
+    path.parent.mkdir(parents=True)
+    data = b"@@b@[locator\0[[another\0"
+    path.write_bytes(data)
+    (issue,) = run_validator(V.Validator, tmp_path)._issues
+    assert issue.category == "entity-missing-node"
+
+    # These names casefold together even on systems that disallow case-only siblings.
+    path.with_name("straße.mesh").write_bytes(data)
+    assert not run_validator(V.Validator, tmp_path)._issues
+
+
 def test_staged_mesh_edit_rechecks_unchanged_event(tmp_path, monkeypatch):
     write_tree(
         tmp_path, {_ENTITY: f"entity = {{ name = owner pdxmesh = {_MESH} {_IDLE} }}"}
