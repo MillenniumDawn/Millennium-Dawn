@@ -37,7 +37,7 @@ Switch between them with the tabs at the top of the window.
 
 ## Demands vs Concessions
 
-**Demands** are terms you impose on the enemy. They cost VP. The more you demand, the less likely the AI is to accept. You need war contribution (VP earned from battles or months at war) to make demands.
+**Demands** are terms you impose on the enemy. They cost VP. The more you demand, the less likely the AI is to accept. To make demands, you need a positive victory point total against the enemy or more than three months at war.
 
 **Concessions** are terms you offer to the enemy. They give VP. Offering concessions makes the AI more likely to accept. You can only concede states you own and control (you cannot offer your subjects' or allies' territory).
 
@@ -86,8 +86,8 @@ Each state in the deal has a VP cost based on its **strategic value** (visible i
 
 Your **war contribution** is tracked through two mechanisms:
 
-- **VP from battles**: Earned by winning combats against the enemy. Visible as `CPD_VP@TAG` variables.
-- **Months at war**: Simply being at war for 3+ months counts as contribution.
+- **Victory points** come from captured states, capitulations, and nuclear strikes. They appear as `CPD_VP@TAG` variables.
+- **Months at war**: More than three months at war counts as contribution.
 
 You need war contribution to send a deal with demands. The send button shows a green check when the deal is sendable and a red X with tooltip breakdown when it isn't.
 
@@ -117,7 +117,7 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 | Weaker than sender                | Up to +1000 | Based on enemies_strength_ratio                   |
 | Close to surrender                | Up to +100  | At 50% surrender, +50; at 100%, +100              |
 | Desperation to end war            | Up to +50   | +25 above 50% surrender, +50 above 75%            |
-| Winning more battles than sender  | Up to +150  | Clamped to ±150                                   |
+| Sender has more victory points    | Up to +150  | Clamped to ±150                                   |
 | Long war duration                 | Up to +120  | 2 points per month, capped at 120                 |
 | Concessions offered               | Up to +50   | 5 points per VP of concessions                    |
 | Non-power ranking                 | +15         | Minor nations more willing to accept              |
