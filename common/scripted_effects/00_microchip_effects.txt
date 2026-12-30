@@ -97,10 +97,6 @@ microchip_update = {
 			add_dynamic_modifier = { modifier = advanced_production_modifier }
 		}
 
-		#Gather total resources remaining
-		set_temp_variable = { country_tech_remaining = resource@tungsten }
-		set_temp_variable = { country_rare_remaining = resource@chromium }
-
 		#Starting produced needs to be set manually, else math has a seizure. Math will never be perfect, because it ignores all the stacked modifiers
 		#But I just don't care anymore, because I just want this to work, damnit
 		set_temp_variable = {
@@ -113,47 +109,22 @@ microchip_update = {
 			}
 		}
 
-		set_temp_variable = { country_microchip_reducer = 0 }
-
-		#Gather overall production demand
-		#First, check if we even need to do all this. If there is a surplus of both tech and precious metals, there is no need to adjust production
+		# Reduce output only when at least one input is in deficit.
 		if = {
 			limit = {
 				OR = {
-					check_variable = { country_tech_remaining < 0 }
-					check_variable = { country_rare_remaining < 0 }
+					check_variable = { resource@tungsten < 0 }
+					check_variable = { resource@chromium < 0 }
 				}
 			}
-			#Invert the numbers here for a fast check. Surplus now can't be higher than demand, since it's negative
-			#Deficit now is positive, and can be used easily in the cost math since it's positive
-			multiply_temp_variable = { country_tech_remaining = -1 }
-			multiply_temp_variable = { country_rare_remaining = -1 }
-
-			set_temp_variable = {
-				country_microchip_reducer = {
-					value = 0
-					add = {
-						value = 0
-						max = {
-							value = 0
-							max = country_rare_remaining
-						}
-					}
-					add = {
-						value = 0
-						max = {
-							value = 0
-							max = {
-								value = country_tech_remaining
-								multiply = 1.25
-								round = yes
-							}
-						}
-					}
+			set_variable = {
+				country_microchip_production_var = {
+					value = resource@chromium
+					multiply = -1
+					max = 0
+					add = { value = resource@tungsten multiply = -1.25 round = yes max = 0 }
 				}
 			}
-
-			set_variable = { country_microchip_production_var = country_microchip_reducer }
 
 			set_temp_variable = {
 				country_microchip_reducer_max = {
@@ -253,10 +224,6 @@ composite_update = {
 			add_dynamic_modifier = { modifier = advanced_production_modifier }
 		}
 
-		#Gather total resources remaining
-		set_temp_variable = { country_rare_remaining = resource@chromium }
-		set_temp_variable = { country_rubber_remaining = resource@rubber }
-
 		set_temp_variable = {
 			country_composite_produced = {
 				value = composite_plant_total
@@ -267,48 +234,22 @@ composite_update = {
 			}
 		}
 
-		set_temp_variable = { country_composite_reducer = 0 }
-
-		#Gather overall production demand
-		#Math is here. Unless you know the math, PLEASE do not mess with these variables
-		#First, check if we even need to do all this. If there is a surplus of both tech and precious metals, there is no need to adjust production
+		# Reduce output only when at least one input is in deficit.
 		if = {
 			limit = {
 				OR = {
-					check_variable = { country_rare_remaining < 0 }
-					check_variable = { country_rubber_remaining < 0 }
+					check_variable = { resource@rubber < 0 }
+					check_variable = { resource@chromium < 0 }
 				}
 			}
-			#Invert the numbers here for a fast check. Surplus now can't be higher than demand, since it's negative
-			#Deficit now is positive, and can be used easily in the cost math since it's positive
-			multiply_temp_variable = { country_rare_remaining = -1 }
-			multiply_temp_variable = { country_rubber_remaining = -1 }
-
-			set_temp_variable = {
-				country_composite_reducer = {
-					value = 0
-					add = {
-						value = 0
-						max = {
-							value = 0
-							max = country_rare_remaining
-						}
-					}
-					add = {
-						value = 0
-						max = {
-							value = 0
-							max = {
-								value = country_rubber_remaining
-								multiply = 1.5
-								round = yes
-							}
-						}
-					}
+			set_variable = {
+				country_composite_production_var = {
+					value = resource@chromium
+					multiply = -1
+					max = 0
+					add = { value = resource@rubber multiply = -1.5 round = yes max = 0 }
 				}
 			}
-
-			set_variable = { country_composite_production_var = country_composite_reducer }
 
 			set_temp_variable = {
 				country_composite_reducer_max = {
@@ -381,9 +322,7 @@ civilian_microchip_consumption = {
 		}
 	}
 
-	#Check if at war. If at war, the military gets priority for the microchip demand
-	#If not at war, civs get priority
-	set_temp_variable = { base_stab_adjust = 0 }
+	# Military demand takes priority at war. Civilians take priority in peacetime.
 	if = {
 		limit = { has_war = yes }
 		set_temp_variable = {
@@ -395,51 +334,19 @@ civilian_microchip_consumption = {
 
 		if = {
 			limit = { check_variable = { total_microchips < 1 } }
-			#Nothing left for civilians, since there is military deficit and we at war, yo
-			set_temp_variable = {
-				base_chip_consumption = {
-					value = base_chip_consumption
-					multiply = -1
-				}
-			}
-			set_temp_variable = { base_stab_adjust = base_chip_consumption }
+			set_temp_variable = { base_stab_adjust = { value = base_chip_consumption multiply = -1 } }
 			set_temp_variable = { base_chip_consumption = 0 }
-		} else = {
-			set_temp_variable = {
-				total_chip_buffer = {
-					value = total_microchips
-					subtract = base_chip_consumption
-				}
-			}
-
+		}
+		else = {
+			set_temp_variable = { base_stab_adjust = { value = total_microchips subtract = base_chip_consumption } }
 			if = {
-				#total chip buffer here is how many in the hole we are
-				#this number now becomes the instability modifier, and add tos base_chip_consumption to remove the deficits
-				limit = { check_variable = { total_chip_buffer < 0 } }
-				#we have a deficit of chips after civ consumption, run the math
-				set_temp_variable = { base_stab_adjust = total_chip_buffer }
-				set_temp_variable = {
-					base_chip_consumption = {
-						value = base_chip_consumption
-						add = total_chip_buffer
-					}
-				}
-
-			} else = {
-				#we have enough chips!
-				set_temp_variable = { base_stab_adjust = total_chip_buffer }
+				limit = { check_variable = { base_stab_adjust < 0 } }
+				add_to_temp_variable = { base_chip_consumption = base_stab_adjust }
 			}
 		}
-	} else = {
-		#Civis get their chips first here, so we will allow a deficit during peacetime for mil production
-		#This can still lead to instability, if civ demand is not met, but if it is met, hey, we're happy!
-		set_temp_variable = {
-			total_microchips = {
-				value = total_microchips
-				subtract = base_chip_consumption
-			}
-		}
-		set_temp_variable = { base_stab_adjust = total_microchips }
+	}
+	else = {
+		set_temp_variable = { base_stab_adjust = { value = total_microchips subtract = base_chip_consumption } }
 	}
 
 	set_temp_variable = {

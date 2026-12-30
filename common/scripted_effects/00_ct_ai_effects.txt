@@ -50,45 +50,43 @@ ct_ai_select_target_org = {
 
 			if = {
 				limit = { check_variable = { org_reach = 2 } }
-				set_temp_variable = { threat_weight = { value = org_threat multiply = 1.5 } }
+				set_temp_variable = { ct_ai_org_score = { value = org_threat multiply = 1.5 } }
 			}
 			else_if = {
 				limit = { check_variable = { org_reach = 1 } }
-				set_temp_variable = { threat_weight = { value = org_threat multiply = 0.8 } }
+				set_temp_variable = { ct_ai_org_score = { value = org_threat multiply = 0.8 } }
 			}
 			else = {
-				set_temp_variable = { threat_weight = { value = org_threat multiply = 0.3 } }
+				set_temp_variable = { ct_ai_org_score = { value = org_threat multiply = 0.3 } }
 			}
 		}
 		else_if = {
 			limit = { is_ct_regional_power = yes }
 			if = {
 				limit = { check_variable = { org_reach = 0 } }
-				set_temp_variable = { threat_weight = { value = org_threat multiply = 1.2 } }
+				set_temp_variable = { ct_ai_org_score = { value = org_threat multiply = 1.2 } }
 			}
 			else_if = {
 				limit = { check_variable = { org_reach = 1 } }
-				set_temp_variable = { threat_weight = { value = org_threat multiply = 1.0 } }
+				set_temp_variable = { ct_ai_org_score = org_threat }
 			}
 			else = {
-				set_temp_variable = { threat_weight = { value = org_threat multiply = 0.4 } }
+				set_temp_variable = { ct_ai_org_score = { value = org_threat multiply = 0.4 } }
 			}
 		}
 		else = {
 			if = {
 				limit = { check_variable = { org_reach = 0 } }
-				set_temp_variable = { threat_weight = { value = org_threat multiply = 1.5 } }
+				set_temp_variable = { ct_ai_org_score = { value = org_threat multiply = 1.5 } }
 			}
 			else_if = {
 				limit = { check_variable = { org_reach = 1 } }
-				set_temp_variable = { threat_weight = { value = org_threat multiply = 0.6 } }
+				set_temp_variable = { ct_ai_org_score = { value = org_threat multiply = 0.6 } }
 			}
 			else = {
-				set_temp_variable = { threat_weight = { value = org_threat multiply = 0.1 } }
+				set_temp_variable = { ct_ai_org_score = { value = org_threat multiply = 0.1 } }
 			}
 		}
-
-		set_temp_variable = { ct_ai_org_score = threat_weight }
 
 		set_temp_variable = { ct_ai_hq_country = global.active_terror_hq_country^i }
 
@@ -344,11 +342,8 @@ ct_ai_infiltrate_agent = {
 		set_temp_variable = { ct_infil_org_id = global.active_terror_orgs^selected_org }
 	}
 
-	set_temp_variable = { success_chance = { value = international_terror_org_intel^selected_org add = ct_intel_agency_value } }
+	set_temp_variable = { success_chance = { value = international_terror_org_intel^selected_org add = ct_intel_agency_value clamp = { min = 5 max = 95 } } }
 	set_temp_variable = { fail_chance = { value = 100 subtract = success_chance } }
-
-	clamp_temp_variable = { var = success_chance min = 5 max = 95 }
-	clamp_temp_variable = { var = fail_chance min = 5 max = 95 }
 
 	random_list = {
 		success_chance = {

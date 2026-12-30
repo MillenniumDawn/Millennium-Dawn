@@ -77,7 +77,7 @@ Edit `.claude/skills/<name>/SKILL.md`, not a client copy. Keep descriptions shor
 clients may load them before you choose a task. Put examples the whole team can
 use in contributor guides. Link to the relevant section from the skill and keep
 assistant-specific checks in `.claude/docs/`. Run `python3 .claude/check_skills.py`
-from the repository root to check names, descriptions and local file references.
+from the repository root to check names, descriptions, local file references and unlisted docs.
 
 ---
 
