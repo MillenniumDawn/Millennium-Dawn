@@ -97,10 +97,6 @@ microchip_update = {
 			add_dynamic_modifier = { modifier = advanced_production_modifier }
 		}
 
-		#Gather total resources remaining
-		set_temp_variable = { country_tech_remaining = resource@tungsten }
-		set_temp_variable = { country_rare_remaining = resource@chromium }
-
 		#Starting produced needs to be set manually, else math has a seizure. Math will never be perfect, because it ignores all the stacked modifiers
 		#But I just don't care anymore, because I just want this to work, damnit
 		set_temp_variable = {
@@ -113,47 +109,22 @@ microchip_update = {
 			}
 		}
 
-		set_temp_variable = { country_microchip_reducer = 0 }
-
-		#Gather overall production demand
-		#First, check if we even need to do all this. If there is a surplus of both tech and precious metals, there is no need to adjust production
+		# Reduce output only when at least one input is in deficit.
 		if = {
 			limit = {
 				OR = {
-					check_variable = { country_tech_remaining < 0 }
-					check_variable = { country_rare_remaining < 0 }
+					check_variable = { resource@tungsten < 0 }
+					check_variable = { resource@chromium < 0 }
 				}
 			}
-			#Invert the numbers here for a fast check. Surplus now can't be higher than demand, since it's negative
-			#Deficit now is positive, and can be used easily in the cost math since it's positive
-			multiply_temp_variable = { country_tech_remaining = -1 }
-			multiply_temp_variable = { country_rare_remaining = -1 }
-
-			set_temp_variable = {
-				country_microchip_reducer = {
-					value = 0
-					add = {
-						value = 0
-						max = {
-							value = 0
-							max = country_rare_remaining
-						}
-					}
-					add = {
-						value = 0
-						max = {
-							value = 0
-							max = {
-								value = country_tech_remaining
-								multiply = 1.25
-								round = yes
-							}
-						}
-					}
+			set_variable = {
+				country_microchip_production_var = {
+					value = resource@chromium
+					multiply = -1
+					max = 0
+					add = { value = resource@tungsten multiply = -1.25 round = yes max = 0 }
 				}
 			}
-
-			set_variable = { country_microchip_production_var = country_microchip_reducer }
 
 			set_temp_variable = {
 				country_microchip_reducer_max = {
@@ -253,10 +224,6 @@ composite_update = {
 			add_dynamic_modifier = { modifier = advanced_production_modifier }
 		}
 
-		#Gather total resources remaining
-		set_temp_variable = { country_rare_remaining = resource@chromium }
-		set_temp_variable = { country_rubber_remaining = resource@rubber }
-
 		set_temp_variable = {
 			country_composite_produced = {
 				value = composite_plant_total
@@ -267,48 +234,22 @@ composite_update = {
 			}
 		}
 
-		set_temp_variable = { country_composite_reducer = 0 }
-
-		#Gather overall production demand
-		#Math is here. Unless you know the math, PLEASE do not mess with these variables
-		#First, check if we even need to do all this. If there is a surplus of both tech and precious metals, there is no need to adjust production
+		# Reduce output only when at least one input is in deficit.
 		if = {
 			limit = {
 				OR = {
-					check_variable = { country_rare_remaining < 0 }
-					check_variable = { country_rubber_remaining < 0 }
+					check_variable = { resource@rubber < 0 }
+					check_variable = { resource@chromium < 0 }
 				}
 			}
-			#Invert the numbers here for a fast check. Surplus now can't be higher than demand, since it's negative
-			#Deficit now is positive, and can be used easily in the cost math since it's positive
-			multiply_temp_variable = { country_rare_remaining = -1 }
-			multiply_temp_variable = { country_rubber_remaining = -1 }
-
-			set_temp_variable = {
-				country_composite_reducer = {
-					value = 0
-					add = {
-						value = 0
-						max = {
-							value = 0
-							max = country_rare_remaining
-						}
-					}
-					add = {
-						value = 0
-						max = {
-							value = 0
-							max = {
-								value = country_rubber_remaining
-								multiply = 1.5
-								round = yes
-							}
-						}
-					}
+			set_variable = {
+				country_composite_production_var = {
+					value = resource@chromium
+					multiply = -1
+					max = 0
+					add = { value = resource@rubber multiply = -1.5 round = yes max = 0 }
 				}
 			}
-
-			set_variable = { country_composite_production_var = country_composite_reducer }
 
 			set_temp_variable = {
 				country_composite_reducer_max = {
