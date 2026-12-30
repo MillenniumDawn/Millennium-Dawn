@@ -106,6 +106,7 @@ _VARIANT_SOURCE_PATTERNS = [
     "common/decisions/*.txt",
     "common/special_projects/*.txt",
     "common/scripted_effects/*.txt",
+    "common/military_industrial_organization/**/*.txt",
 ]
 _NAMED_VARIANT_CONSUMER_PATTERNS = _VARIANT_SOURCE_PATTERNS + [
     "history/units/*.txt",
@@ -114,7 +115,6 @@ _NAMED_VARIANT_CONSUMER_PATTERNS = _VARIANT_SOURCE_PATTERNS + [
     "common/resistance_compliance_modifiers/*.txt",
     "common/scripted_guis/**/*.txt",
     "common/ideas/**/*.txt",
-    "common/military_industrial_organization/**/*.txt",
 ]
 _VARIANT_SOURCE_ROOTS = (
     "history/countries/",
@@ -123,6 +123,7 @@ _VARIANT_SOURCE_ROOTS = (
     "common/decisions/",
     "common/special_projects/",
     "common/scripted_effects/",
+    "common/military_industrial_organization/",
 )
 _DLC_PATH_CONSTRAINTS = (
     ("_bba.txt", "By Blood Alone", True),
