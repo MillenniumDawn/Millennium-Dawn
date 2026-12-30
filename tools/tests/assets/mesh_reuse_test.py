@@ -67,3 +67,68 @@ def test_welding_is_not_pure_reordering():
     report = mesh_reuse.compare(source, welded, [8])
     assert report["same_oriented_corners"] and not report["reorder_only"]
     assert report["geometry_delta"]["referenced_vertices"] == -2
+
+
+@pytest.mark.parametrize(
+    "change,reason",
+    [
+        ("weld", None),
+        ("same", "fewer vertices"),
+        ("rigged", "static"),
+        ("uv", "ordered corner"),
+        ("handedness", "ordered corner"),
+        ("normal", "ordered corner"),
+        ("winding", "ordered corner"),
+        ("order", "ordered corner"),
+        ("material", "non-vertex"),
+        ("missing", "incomplete vertex"),
+        ("loose", "unreferenced"),
+    ],
+)
+def test_exact_dedup_gate(tmp_path, monkeypatch, capsys, change, reason):
+    monkeypatch.setattr(optimise_models, "REPO_ROOT", tmp_path)
+    original = tmp_path / "split.mesh"
+    result = tmp_path / "welded.mesh"
+    part = {key: np.array(rows) for key, rows in MESH_QUAD.items()}
+    split = {key: rows[part["tri"]] for key, rows in part.items() if key != "tri"}
+    split["tri"] = np.arange(6)
+    joints = 1 if change == "rigged" else 0
+    original.write_bytes(mesh_bytes(split, joints=joints))
+    if change == "same":
+        part = split
+    elif change == "uv":
+        part["u0"][0, 0] = 1
+    elif change == "normal":
+        part["n"][0] = [0, 1, 0]
+    elif change == "handedness":
+        part["ta"][0, 3] = -1
+    elif change == "order":
+        part["tri"] = np.roll(part["tri"], 3)
+    elif change == "winding":
+        part["tri"] = part["tri"][::-1]
+    elif change == "material":
+        part["shader"] = "Glass"
+    elif change == "missing":
+        del part["ta"]
+    elif change == "loose":
+        part = {**split, "tri": [0, 1, 2, 0, 2, 5]}
+    result.write_bytes(mesh_bytes(part, joints=joints))
+    args = ["check", str(original), str(result), "--exact-dedup", "--json"]
+    assert optimise_models.main(args) == int(bool(reason))
+    report = json.loads(capsys.readouterr().out)
+    if reason:
+        assert any(reason in failure for failure in report["failures"])
+    else:
+        assert report["exact_dedup"] == {"saved_bytes": 96, "saved": "96 B"}
+        assert report["before"]["gpu_vertices"] == 6
+        assert report["after"]["gpu_vertices"] == 4
+
+
+def test_merge_with_a_hidden_split_is_not_a_weld():
+    def plate(points, tri):
+        attrs = {k: np.asarray(v)[points] for k, v in MESH_QUAD.items() if k != "tri"}
+        return mesh_root({**attrs, "tri": tri})
+
+    old = plate([0, 1, 2, 3, 2], [0, 1, 2, 0, 4, 3])
+    new = plate([0, 1, 2, 3, 0], [0, 1, 2, 4, 2, 3])
+    assert "split" in mesh_reuse.dedup_failures(old, new)[0]
