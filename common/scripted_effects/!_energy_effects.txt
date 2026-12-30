@@ -168,29 +168,18 @@ automation_energy_consumption_policy_weekly = {
 }
 
 # Effect: energy_calc_consumption
-# Purpose: Population, building, and static energy consumption, computed straight into the per-type display vars
-# Produces (temp): temp_total_energy_use (consumed by energy_calc_balance)
+# Purpose: Compute consumption by source and store the total in energy_consumption
 energy_calc_consumption = {
-	# Set temp vars for each multiplier and add 1 to the multipliers (which are percentages).
-	# IE: if energy_use_multiplier is modified to 40% (.4) it will be treated as a 140% (1.4) multiplication on its correlating modifier
-	set_temp_variable = { temp_pop_use_m = { value = 1 add = modifier@pop_energy_use_multiplier } }
-	set_temp_variable = { temp_energy_use_m = { value = 1 add = modifier@energy_use_multiplier } }
+	# The balance multiplier scales overall consumption without changing the ratio of its sources.
+	set_temp_variable = { display_multiplier = { value = 1 add = modifier@energy_use_multiplier multiply = @energy_use_balance_multiplier } }
 
-	# Display multiplier folded into every consumption source: temp_energy_use_m * @energy_use_balance_multiplier
-	# The balance multiplier scales overall consumption without touching the ratio of its sources
-	set_temp_variable = { display_multiplier = { value = temp_energy_use_m multiply = @energy_use_balance_multiplier } }
-
-	# GDP/c scaling factor (40k GDP/c is considered the middle ground)
-	set_temp_variable = { temp_gdp_per_capita = { value = gdp_per_capita clamp = { min = 1 max = 999999999 } multiply = 0.025 } }
-
-	# Population Energy Use, computed straight into its display var with the display multiplier folded in
-	# Base formula: population_total * 0.001 * temp_pop_use_m * max(gdp_per_capita, 1) * 0.025 * @population_energy_use_balance_value * display_multiplier
+	# At $40,000 GDP per capita, the GDP multiplier is 1.
 	set_variable = {
 		population_energy_use_display_var = {
 			value = population_total
 			multiply = 0.001
-			multiply = temp_pop_use_m
-			multiply = temp_gdp_per_capita
+			multiply = { value = 1 add = modifier@pop_energy_use_multiplier }
+			multiply = { value = gdp_per_capita clamp = { min = 1 max = 999999999 } multiply = 0.025 }
 			multiply = @population_energy_use_balance_value
 			multiply = display_multiplier
 			multiply = { value = 1 add = energy_seasonal_population_demand_factor }
@@ -293,8 +282,8 @@ energy_calc_consumption = {
 	}
 
 	# Total internal energy consumption: sum of every scaled source, clamped
-	set_temp_variable = {
-		temp_total_energy_use = {
+	set_variable = {
+		energy_consumption = {
 			value = population_energy_use_display_var
 			add = energy_use_buildings_total_display_var
 			add = other_energy_use_display_var
@@ -321,7 +310,7 @@ energy_calc_generation = {
 	}
 
 	set_variable = { energy_sum = { value = state_renewable_energy_var multiply = temp_renewable_energy_gain_m } }
-	set_variable = { minimum_renewable_energy_var = { value = minimum_renewable_energy_var_base multiply = temp_renewable_energy_gain_m } }
+	set_variable = { minimum_renewable_energy_var = 0 }
 	set_variable = { maximum_renewable_energy_var = { value = maximum_renewable_energy_var_base multiply = temp_renewable_energy_gain_m } }
 
 	set_variable = { renewable_energy_display_var = energy_sum }
@@ -533,10 +522,7 @@ energy_calc_generation = {
 
 # Effect: energy_calc_balance
 # Purpose: Energy balance, storage withdrawal, fossil fuel-saving, fulfillment ratio, and unfulfilled-demand penalties
-# Parameters:
-# - temp_total_energy_use (set by energy_calc_consumption): total energy demand
 energy_calc_balance = {
-	set_variable = { energy_consumption = temp_total_energy_use }
 	set_variable = { energy_balance = { value = energy_sum subtract = energy_consumption } }
 
 	set_temp_variable = { energy_fulfillment = energy_sum }
@@ -564,20 +550,11 @@ energy_calc_balance = {
 		set_temp_variable = { saved_fuel = { value = energy_balance max = 0 min = fossil_pp_energy_generation } }
 		set_variable = { free_fossil_powerplants_power = saved_fuel }
 
-		# Calculate fuel savings proportionally: fraction of generation shut down = fraction of fuel saved
-		# This is always correct regardless of energy_gain_m, manpower, or other multiplier combinations
-		set_temp_variable = {
-			fuel_saved = {
-				value = saved_fuel
-				divide = fossil_pp_energy_generation
-				multiply = fossil_pp_fuel_consumption
-				multiply = -1
-			}
-		}
+		# Calculate fuel savings against generation before shutting down plants.
+		add_to_variable = { fossil_pp_fuel_consumption = { value = saved_fuel divide = fossil_pp_energy_generation multiply = fossil_pp_fuel_consumption multiply = -1 } }
 
 		subtract_from_variable = { fossil_pp_energy_generation = saved_fuel }
 		subtract_from_variable = { energy_sum = saved_fuel }
-		add_to_variable = { fossil_pp_fuel_consumption = fuel_saved }
 	}
 
 	divide_temp_variable = { energy_fulfillment = energy_consumption }
@@ -694,8 +671,7 @@ calculate_energy_load_sharing = {
 				array = energy_load_sharing_nations
 				var:v = {
 					# Only share if recipient has a deficit; ignore surplus
-					set_temp_variable = { energy_lack = { value = energy_difference_variable min = 0 } }
-					set_variable = { energy_load_sharing_gain_var = { value = energy_lack multiply = -1 } }
+					set_variable = { energy_load_sharing_gain_var = { value = energy_difference_variable min = 0 multiply = -1 } }
 				}
 			}
 			# Every recipient deficit was already summed by the pre-pass
