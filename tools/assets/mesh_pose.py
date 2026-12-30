@@ -5,6 +5,7 @@ from pathlib import Path
 import mesh_interiors
 import mesh_pack
 import mesh_review
+import mesh_seams
 import numpy as np
 import pdx_mesh
 from scipy import ndimage
@@ -40,10 +41,9 @@ def transforms(clip, sample):
     return result
 
 
-def deform(part, local):
-    points, _, skin = part.arrays()
+def _deformation(part, points, skin, local):
     skeleton = part.shape.child("skeleton")
-    if skeleton is None or not skin:
+    if skeleton is None or not {"ix", "w"} <= skin.keys():
         raise ValueError("expected skinned render parts with a skeleton")
     world, matrices, names = [], [], []
     for index, bone in enumerate(skeleton.children):
@@ -76,7 +76,32 @@ def deform(part, local):
     moved = np.einsum("ijk,ik->ij", blend[:, :3, :3], points) + blend[:, :3, 3]
     if not np.isfinite(moved).all():
         raise ValueError("nonfinite posed vertex")
-    return moved, np.asarray(names)[indices[np.arange(len(points)), weights.argmax(1)]]
+    labels = np.asarray(names)[indices[np.arange(len(points)), weights.argmax(1)]]
+    return moved, labels, blend[:, :3, :3]
+
+
+def deform(part, local):
+    points, _, skin = part.arrays()
+    moved, labels, _ = _deformation(part, points, skin, local)
+    return moved, labels
+
+
+def surface(part, local):
+    """Positions and preview normals for one drawn part at rest or a local pose."""
+    points, attrs, skin = part.arrays()
+    normals = attrs.get("n")
+    if local is None or part.skin is None:
+        return points, normals, attrs.get("u0")
+    moved, _, blend = _deformation(part, points, skin, local)
+    if normals is not None:
+        # Inverse transpose up to scale and sign, with zero for singular rows.
+        x, y, z = blend.transpose(2, 0, 1)
+        yz, zx, xy = np.cross(y, z), np.cross(z, x), np.cross(x, y)
+        det = (x * yz).sum(1)
+        sign = np.where(np.abs(det) > 1e-12, np.sign(det), 0)
+        normals = normals[:, 0:1] * yz + normals[:, 1:2] * zx + normals[:, 2:3] * xy
+        normals *= sign[:, None]
+    return moved, normals, attrs.get("u0")
 
 
 def strain(rest, moved, triangles, labels):
@@ -182,7 +207,8 @@ def review(paths, clip, sample, view_name, box):
     for path in paths:
         root = pdx_mesh.parse(Path(path).read_bytes())
         rest, triangles, _ = mesh_review.geometry(root)
-        parts = [deform(part, local) for _, part in mesh_pack.rendered_parts(root)]
+        draws = {i: deform(part, local) for i, part in mesh_pack.rendered_parts(root)}
+        parts = list(draws.values())
         points = np.vstack([p for p, _ in parts])
         labels = np.concatenate([b for _, b in parts])
         if baseline is None:
@@ -197,6 +223,9 @@ def review(paths, clip, sample, view_name, box):
             {
                 "path": str(path),
                 **strain(rest, points, triangles, labels),
+                "skin_seams": mesh_seams.posed(
+                    root, {i: p[0] for i, p in draws.items()}
+                ),
                 "covered": int(mask.sum()),
                 "lost": int(lost.sum()),
                 "gained": int((mask & ~baseline).sum()),

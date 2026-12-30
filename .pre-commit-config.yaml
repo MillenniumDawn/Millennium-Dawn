@@ -10,7 +10,7 @@
 #   pre-commit run --files path/to/file1 path/to/file2
 # The normal `git commit` flow already runs hooks against just the staged
 # files, which is what you want. Exception: md-fix-styling and the
-# md-validate-{defines,descriptors,mesh-textures,asset-data} hooks read the
+# md-validate-{defines,descriptors,entity-references,mesh-textures,asset-data} hooks read the
 # git index, so under --files they check what is staged, not the named files.
 #
 # `pre-commit install` installs both the pre-commit and pre-push hooks. Hooks
@@ -285,6 +285,14 @@ repos:
         language: system
         files: '\.mod$'
         pass_filenames: false
+      - id: md-validate-entity-references
+        name: MD Validate visual event nodes
+        # The hosted entity reference check has definitions but no mesh binaries.
+        entry: python3 tools/validation/validate_entity_references.py --staged --no-color
+        language: system
+        files: '^gfx/(entities|models)/.*\.(asset|gfx|mesh)$'
+        pass_filenames: false
+        verbose: true
       - id: md-validate-mesh-textures
         name: MD Validate 3D model textures
         # Commit-stage only: the CI workspace ships no gfx/models or

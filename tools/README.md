@@ -396,7 +396,7 @@ tools/
 ├── publishing/        Steam Workshop publishing
 ├── report_lib/        PR validation report renderer + GitHub Checks API client
 ├── shared/            Test harness helpers and repo-anchored paths
-├── standardization/   Auto-standardizers for focuses, events, decisions, ideas
+├── standardization/   Script and localisation formatters
 ├── tests/             All Python tests for tools/ (root scripts plus domain subdirs)
 ├── types/             Type definitions
 ├── validation/        Content validators (events, decisions, variables, etc.)
@@ -513,7 +513,9 @@ direct compatibility entry point.
 
 ### Standardization (`standardization/`)
 
-Auto-standardizers for focus trees, events, decisions, and ideas. See `standardization/README.md` for details.
+Format focus trees, events, decisions and categories, ideas, MIOs, technologies,
+history, and English localisation. The `indent` command fixes tabs and spacing on
+script paths without block layout rules. See the [standardization guide](standardization/README.md) for commands and review steps.
 
 ### Assets (`assets/`)
 
@@ -540,6 +542,9 @@ DDS conversion, GFX entry generation, texture and flag tools.
 | **pdx_mesh.py**                | Reader and writer for Paradox binary `.mesh` files                                |
 | **resize_decision_icons.py**   | Resizes wrong-slot decision icon art in place or as a sibling sprite              |
 | **state_gfx.py**               | Extracts province colors from state files and renders them on the map             |
+
+See the [model review CLI guide](assets/model-review.md) for binding manifests, pose coverage,
+protected detail, exported mesh and DDS comparisons, and the apply preflight.
 
 The model tools read their limits from `model_standards.py`, which mirrors the
 [3D Model Performance Guidelines](../docs/src/content/resources/3d-model-performance-guidelines.md).

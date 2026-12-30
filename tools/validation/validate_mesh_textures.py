@@ -52,8 +52,10 @@ class Material:
     textures: Dict[str, str] = field(default_factory=dict)
 
 
-def parse_mesh_materials(data: bytes) -> List[Material]:
-    """Walk a binary PDX mesh and return its materials in file order.
+def parse_mesh_materials(
+    data: bytes, *, sockets: Optional[Set[str]] = None
+) -> List[Material]:
+    """Return materials in file order and optionally collect skeleton and locator names.
 
     Objects are `[`-depth markers with a NUL-terminated name. Properties are
     `!`, a length-prefixed name, a type byte and a u32 count; `i` and `f` hold
@@ -64,6 +66,7 @@ def parse_mesh_materials(data: bytes) -> List[Material]:
     materials: List[Material] = []
     shape, mesh_index = "", -1
     current: Optional[Material] = None
+    parents: List[str] = []
     pos, end = 4, len(data)
     while pos < end:
         marker = data[pos]
@@ -78,6 +81,13 @@ def parse_mesh_materials(data: bytes) -> List[Material]:
             name = data[pos:stop].decode("latin-1")
             pos = stop + 1
             current = None
+            if sockets is not None:
+                if depth > len(parents) + 1:
+                    raise MeshParseError(f"invalid object depth at byte {stop}")
+                del parents[depth - 1 :]
+                if parents and parents[-1] in {"skeleton", "locator", "locators"}:
+                    sockets.add(name)
+                parents.append(name)
             if depth == 2:
                 shape, mesh_index = name, -1
             elif depth == 3 and name == "mesh":
@@ -111,6 +121,10 @@ def parse_mesh_materials(data: bytes) -> List[Material]:
                 current.textures[SLOTS[key]] = value
         else:
             raise MeshParseError(f"unexpected byte {marker:#x} at {pos}")
+    if sockets is not None and not parents:
+        raise MeshParseError("mesh has no objects")
+    if pos > end:
+        raise MeshParseError("truncated mesh property")
     return materials
 
 

@@ -106,23 +106,17 @@ display_election_campaign_status = {
 	custom_effect_tooltip = display_internal_faction_election_effects
 }
 
-# Generic election funding calculator
-# Maps opinion tiers to funding: <20 = -2, 20-39 = -1, 40-59 = 0, 60-79 = +1, >=80 = +2
 # Usage: set temp_faction_opinion before calling
 calculate_election_funding_from_opinion = {
-	if = { limit = { check_variable = { temp_faction_opinion < 20 } }
-		add_to_variable = { campaign_funding_count = -2 }
+	add_to_variable = {
+		campaign_funding_count = {
+			value = 0
+			subtract = { value = temp_faction_opinion less_than = 20 }
+			subtract = { value = temp_faction_opinion less_than = 40 }
+			add = { value = temp_faction_opinion greater_than = 59 }
+			add = { value = temp_faction_opinion greater_than = 79 }
+		}
 	}
-	else_if = { limit = { check_variable = { temp_faction_opinion < 40 } }
-		add_to_variable = { campaign_funding_count = -1 }
-	}
-	else_if = { limit = { check_variable = { temp_faction_opinion > 79 } }
-		add_to_variable = { campaign_funding_count = 2 }
-	}
-	else_if = { limit = { check_variable = { temp_faction_opinion > 59 } }
-		add_to_variable = { campaign_funding_count = 1 }
-	}
-	# 40-59 adds 0, no action needed
 }
 
 # Cleanup Function:
