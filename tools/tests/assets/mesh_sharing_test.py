@@ -209,6 +209,9 @@ def test_incomplete_inputs(tmp_path, capsys, path, data, reason):
     [
         ("exact", None),
         ("wrong_path", "unresolved path"),
+        ("absolute", "unresolved path"),
+        ("rooted_gfx", None),
+        ("variant_path", None),
         ("wrong_owner", "consumer references lost"),
         ("diffuse", "verify effective diffuse"),
     ],
@@ -224,13 +227,20 @@ def test_mesh_consumer_identity(tmp_path, capsys, change, reason):
         second = "display"
         if root == new and change == "wrong_path":
             first = "gfx/wrong/panel.mesh"
+        if root == new and change == "absolute":
+            first = "/panel.mesh"
+        if change == "rooted_gfx":
+            first = "/" + first
         if root == new and change == "wrong_owner":
             second = "window"
+        assignment = f'file = "{first}"'
+        if change == "variant_path":
+            assignment = f'variant = {{ pdxmesh = "{first}" }}'
         _put(
             root,
-            "gfx/entities/shop.gfx",
+            "gfx/models/shop.gfx",
             (
-                f'pdxmesh = {{ name = window file = "{first}" }}\n'
+                f"pdxmesh = {{ name = window {assignment} }}\n"
                 f'pdxmesh = {{ NAME = {second} file = "{target}" }}\n'
             ).encode(),
         )
@@ -248,6 +258,70 @@ def test_mesh_consumer_identity(tmp_path, capsys, change, reason):
         assert any(reason in hold for hold in report["holds"])
     else:
         assert report["net_bytes"] == len(mesh) + 1
+
+
+@pytest.mark.parametrize(
+    "before,after,lost",
+    [
+        (
+            "lod = { distance = 40 pdxmesh = low SLOT }",
+            "lod = { distance = 40 pdxmesh = low SLOT }",
+            False,
+        ),
+        (
+            "lod = { distance = 40 pdxmesh = low SLOT }",
+            "lod = { distance = 80 pdxmesh = low SLOT }",
+            True,
+        ),
+        (
+            "variant = { weight = 1 pdxmesh = left SLOT }",
+            "variant = { weight = 1 pdxmesh = right SLOT }",
+            True,
+        ),
+        (
+            "variant = { weight = 1 pdxmesh = left SLOT }",
+            "variant = { weight = 2 pdxmesh = left SLOT }",
+            True,
+        ),
+        ("lod1 = { distance = 40 SLOT }", "lod1 = { distance = 80 SLOT }", True),
+        ("lod_1 = { distance = 40 SLOT }", "lod_1 = { distance = 80 SLOT }", True),
+        (
+            "variant = { weight = 1 file = a.mesh SLOT } variant = { weight = 1 file = b.mesh }",
+            "variant = { weight = 1 file = b.mesh SLOT } variant = { weight = 1 file = a.mesh }",
+            True,
+        ),
+        (
+            "variant = { weight = 1 file = a.mesh SLOT } variant = { weight = 1 file = a.mesh }",
+            "variant = { weight = 1 file = a.mesh } variant = { weight = 1 file = a.mesh SLOT }",
+            True,
+        ),
+        ("variant = { mesh = a.mesh SLOT }", "variant = { mesh = b.mesh SLOT }", True),
+        (
+            "variant = { pdxmesh = a.mesh SLOT }",
+            "variant = { pdxmesh = b.mesh SLOT }",
+            True,
+        ),
+    ],
+)
+def test_selector_override_owner(tmp_path, capsys, before, after, lost):
+    old, new = tmp_path / "before", tmp_path / "after"
+    _put(old, SOURCE, CLOTH)
+    for root, selector, texture in (
+        (old, before, "silk.dds"),
+        (new, after, "blue.dds"),
+    ):
+        _put(root, TARGET, CLOTH)
+        setting = (
+            f"meshsettings = {{ name = pane index = 0 texture_diffuse = {texture} }}"
+        )
+        block = selector.replace("SLOT", setting)
+        _put(
+            root,
+            "gfx/entities/shop.gfx",
+            f"pdxmesh = {{ name = display {block} }}".encode(),
+        )
+    report = _run(old, capsys, *PAIR, "--after", str(new), code=int(lost))
+    assert report["holds"] == ([f"consumer references lost: {TARGET}"] if lost else [])
 
 
 @pytest.mark.parametrize("prop,kind", [("p", "i"), ("tri", "f"), ("tri", "i")])

@@ -2,6 +2,7 @@
 
 import json
 import posixpath
+import re
 import struct
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -135,19 +136,43 @@ def _raise(error):
     raise error
 
 
-def _config_refs(nodes, path, references, owner=()):
+def _reference_path(path, literal):
+    value = literal.replace("\\", "/")
+    if value.lstrip("/").casefold().startswith("gfx/"):
+        return posixpath.normpath(value.lstrip("/"))
+    return posixpath.normpath(posixpath.join(posixpath.dirname(path), value))
+
+
+def _owner_label(node, selectors, path, pairs):
+    key = node.key.casefold()
+    selector = key in {"lod", "variant"} or re.fullmatch(r"lod_?\d+", key)
+    fields = {"name", "index"}
+    if selector:
+        fields.update(("distance", "weight", "file", "mesh", "pdxmesh"))
+    label = (key,)
+    for child in node.children:
+        field = child.key.casefold()
+        if field not in fields or not child.value:
+            continue
+        value = child.value.strip('"')
+        # A selector keeps its identity when its own mesh is explicitly paired.
+        if field in {"file", "mesh", "pdxmesh"} and value.casefold().endswith(".mesh"):
+            resolved = _reference_path(path, value)
+            value = pairs.get(resolved, resolved)
+        label += ((field, value),)
+    if selector:
+        selectors[label] += 1
+        label += (("occurrence", selectors[label]),)
+    return label
+
+
+def _config_refs(nodes, path, references, pairs, owner=()):
+    selectors = Counter()
     for node in nodes:
         key = node.key.casefold()
         if node.value is None:
-            label = (
-                key,
-                *(
-                    (c.key.casefold(), c.value.strip('"'))
-                    for c in node.children
-                    if c.key.casefold() in {"name", "index"} and c.value
-                ),
-            )
-            _config_refs(node.children, path, references, (*owner, label))
+            label = _owner_label(node, selectors, path, pairs)
+            _config_refs(node.children, path, references, pairs, (*owner, label))
             continue
         literal = node.value.strip('"').replace("\\", "/")
         name = posixpath.basename(literal).casefold()
@@ -163,7 +188,7 @@ def _config_refs(nodes, path, references, owner=()):
             )
 
 
-def _scan(root, names):
+def _scan(root, names, pairs):
     """Conservative basename references, even outside the selected model folders."""
     sizes = {}
     references = {name: [] for name in names}
@@ -190,7 +215,7 @@ def _scan(root, names):
                     text = file.read_text(encoding="utf-8-sig")
                     folded = text.casefold()
                     if any(name in folded for name in names):
-                        _config_refs(script_nodes(text), path, references)
+                        _config_refs(script_nodes(text), path, references, pairs)
                 elif suffix == ".mesh" and scan_meshes:
                     try:
                         materials = mesh_bindings.parse_mesh_materials(
@@ -223,11 +248,9 @@ def _consumers(row, path, holds, removed=()):
     for ref in row["references"]:
         if ref["path"] in removed:
             continue
-        literal = ref["literal"].replace("\\", "/").lstrip("/")
+        literal = ref["literal"].replace("\\", "/")
         if "/" in literal or path.casefold().endswith(".mesh"):
-            if not literal.casefold().startswith("gfx/"):
-                literal = posixpath.join(posixpath.dirname(ref["path"]), literal)
-            if posixpath.normpath(literal) != path:
+            if _reference_path(ref["path"], literal) != path:
                 holds.append(f"unresolved path in {ref['path']}: {ref['literal']}")
         identities[
             (
@@ -248,7 +271,7 @@ def _measure(args, records, report):
     for source, target in pairs.items():
         if records[source]["match_sha256"] != records[target]["match_sha256"]:
             raise ValueError(f"not sharing candidates: {source} and {target}")
-    before, consumers = _scan(args.root, names)
+    before, consumers = _scan(args.root, names, pairs)
     holds = report["holds"]
     report["pairs"] = pairs
     report["consumers_before"] = consumers
@@ -273,7 +296,7 @@ def _measure(args, records, report):
     if not args.after:
         return
 
-    after, current = _scan(args.after, names)
+    after, current = _scan(args.after, names, pairs)
     report["consumers_after"] = current
     for source in pairs:
         removed = current[Path(source).name.casefold()]
