@@ -483,8 +483,10 @@ def test_idea_remove_reports_an_unreadable_entry(tmp_path, capsys):
             "GetTag",
         ),
         ("target_array = owned_states state_target = yes", "GetName"),
+        ("target_trigger = { } state_target = any_owned_state", "GetName"),
+        ("target_trigger = { } state_target = no", "GetTag"),
     ],
-    ids=["country", "quoted state target", "state"],
+    ids=["country", "quoted state target", "state", "owned states", "no states"],
 )
 def test_decision_add_then_remove_logs_each_effect_and_names_the_target(
     tmp_path, target, getter
