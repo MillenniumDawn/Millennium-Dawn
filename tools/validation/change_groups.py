@@ -66,6 +66,7 @@ GROUP_PATTERNS = {
         "common/ideas/**",
         "common/defines/**",
         "common/doctrines/**",
+        "common/military_industrial_organization/**",
     ],
     "entity-definitions": [
         "gfx/entities/**/*.asset",
