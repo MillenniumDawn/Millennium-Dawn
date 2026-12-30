@@ -4,6 +4,7 @@
 Run the steps in order. Work happens in
 .optimise-model/<run>/ and nothing in gfx/ changes until `apply`.
 
+    sharing PATH...          inventory duplicates and measure sharing pairs
     bindings ENTITY          resolve models, materials, states and animation clips
     coverage MANIFEST        screen samples from assigned clips
     detail SOURCE CANDIDATE  compare protected regions and visible layers
@@ -39,6 +40,7 @@ import mesh_detail
 import mesh_pack
 import mesh_reuse
 import mesh_review
+import mesh_sharing
 import mesh_snapshot
 import model_standards
 import numpy as np
@@ -1024,9 +1026,14 @@ def check(args):
     """Compare a mesh built outside this pipeline (Blender, a bake, a remodel)
     with its original: what the game relies on, and per-instance weight."""
     meshes = []
+    sizes = []
     for path in (args.original, args.result):
         try:
-            root = pdx_mesh.parse(Path(path).read_bytes())
+            data = Path(path).read_bytes()
+            sizes.append(len(data))
+            root = pdx_mesh.parse(data)
+            if args.exact_dedup:
+                mesh_sharing.validate_layout(root, data)
         except (OSError, pdx_mesh.MeshParseError) as exc:
             message = f"{path}: {exc}"
             print(
@@ -1078,6 +1085,15 @@ def check(args):
         subprocess.TimeoutExpired,
     ) as exc:
         raise SystemExit(f"Cannot run diagnostics: {exc}") from exc
+    if args.exact_dedup:
+        problems += mesh_reuse.dedup_failures(original, result)
+        saved = sizes[0] - sizes[1]
+        if saved <= 0:
+            problems.append("expected a smaller mesh file")
+        advisory["exact_dedup"] = {
+            "saved_bytes": saved,
+            "saved": mesh_sharing.size(saved),
+        }
     if args.json:
         print(
             json.dumps(
@@ -1134,6 +1150,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     mesh_bindings.register(commands, REPO_ROOT)
     mesh_detail.register(commands)
+    mesh_sharing.register(commands, REPO_ROOT)
     step = commands.add_parser("prepare")
     step.add_argument("inputs", nargs="+")
     step.add_argument("--run", help="run name (default: a timestamp)")
@@ -1158,6 +1175,11 @@ def main(argv=None):
     step = commands.add_parser("check")
     step.add_argument("original")
     step.add_argument("result")
+    step.add_argument(
+        "--exact-dedup",
+        action="store_true",
+        help="require an exact static vertex weld and smaller file",
+    )
     step.add_argument("--json", action="store_true", help="print a single JSON report")
     step.add_argument(
         "--preserve-charts",
