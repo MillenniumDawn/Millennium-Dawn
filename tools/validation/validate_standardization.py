@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "standardizatio
 
 from standardize_api import (
     ROUTES,
+    decision_content_change,
     focus_content_changes,
     kind_for_path,
     standardize_text,
@@ -50,6 +51,15 @@ def _scan_file(args) -> Optional[Tuple[str, str, str, int]]:
             if changes:
                 details = "; ".join(message for _, message in changes)
                 return (kind, rel, f"unsafe rewrite: {details}", changes[0][0])
+        elif kind == "decision":
+            line = decision_content_change(current, standardized)
+            if line is not None:
+                return (
+                    kind,
+                    rel,
+                    "unsafe rewrite: decision script tokens or comments changed",
+                    line,
+                )
     except Exception as exc:  # pylint: disable=broad-except
         # A standardizer raising means the file cannot be checked at all, and
         # running the formatter on it would leave it half-rewritten.

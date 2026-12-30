@@ -7,25 +7,30 @@ File: $ARGUMENTS
 
 Steps:
 
-1. Determine the file type from the path:
-   - `common/national_focus/` or filename contains "focus" → `focus`
-   - `events/` → `event`
-   - `common/decisions/` → `decision`
-   - `common/ideas/` → `idea`
-   - `common/military_industrial_organization/organizations/` → `mio`
-   - `common/technologies/` → `technology`
-   - `history/` → `history`. This also reorders each dated block, so it can change startup statement order.
-   - `common/ai_equipment/`, `common/characters/`, `common/scripted_effects/`, `common/scripted_triggers/` → `indent`
-     If the type cannot be determined, ask the user to clarify.
+1. Match `.txt` files by the path routes in [standardize_api.py](../../../tools/standardization/standardize_api.py).
 
-2. Run from the repo root:
+   | Command      | Path                                                                                                  |
+   | ------------ | ----------------------------------------------------------------------------------------------------- |
+   | `focus`      | `common/national_focus/`                                                                              |
+   | `event`      | `events/`                                                                                             |
+   | `decision`   | `common/decisions/`, including `categories/`                                                          |
+   | `idea`       | `common/ideas/`                                                                                       |
+   | `mio`        | `common/military_industrial_organization/`                                                            |
+   | `technology` | `common/technologies/`                                                                                |
+   | `history`    | `history/`                                                                                            |
+   | `indent`     | `common/ai_equipment/`, `common/characters/`, `common/scripted_effects/`, `common/scripted_triggers/` |
 
+   Use `localisation` explicitly for English `.yml` files under `localisation/english/`. The in-memory router and validator only cover script files. Ask for the type when the path is ambiguous.
+
+2. Preview from the repo root. The command overwrites the input when `-o` / `--output` is omitted. Use `-b` / `--backup` for an in-place backup or `-v` / `--verbose` for details.
+
+   ```bash
+   python3 tools/standardization/standardize.py decision "common/decisions/05_HKG_decisions.txt" --output /path/to/scratch/HKG.txt
+   python3 tools/standardization/standardize.py localisation localisation/english/example_l_english.yml --mod-root /path/to/mod --output /path/to/scratch/example_l_english.yml
    ```
-   python3 tools/standardization/standardize.py <type> <absolute_file_path> --backup --verbose
-   ```
 
-   For focus trees, add `--check-naming` to also enforce `TAG_snake_case` on country-specific `MODIFIER` names. It scans the whole file, so a tree carrying pre-existing violations will fail without writing anything — only use it when you intend to clean those up.
+   `--mod-root` overrides localisation's root detection. Use focus's `--check-naming` only when enforcing `TAG_snake_case` for country-specific `MODIFIER` names across the whole file.
 
-3. Report what changed: list each block that was reformatted and what was fixed (missing logging, property reordering, removed performance-hurting patterns, etc.)
+3. Review the preview before applying it. See the [decision layout and effect logging rules](../../../docs/src/content/resources/code-stylization-guide.md#decisions) and the [formatting-only review workflow](../../../tools/standardization/README.md#integration-with-development-workflow). History can reorder startup statements inside dated blocks. Decision standardization can add logs, remove empty or log-only blocks, and rewrite the root AI weight key. For a formatting-only change, keep script tokens, comments, and their order.
 
-4. If any issues were warned about but not auto-fixed, list them so the user can address them manually.
+4. Report formatting, content changes, and unresolved warnings.
