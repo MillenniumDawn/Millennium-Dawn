@@ -123,7 +123,12 @@ _HELPER_DEPENDENCIES = {
     ),
     "dlc_guards_scan": (*_CHECK_COMMON_MISTAKES, *_EQUIPMENT, "validate_history.py"),
     "dynamic_modifier_guards_scan_v1": ("guard_scan.py",),
-    "entity_references": (*_CHECK_COMMON_MISTAKES, *_EQUIPMENT),
+    "entity_references": (
+        *_CHECK_COMMON_MISTAKES,
+        *_EQUIPMENT,
+        "../assets/mesh_bindings.py",
+        "validate_mesh_textures.py",
+    ),
     "events": (*_CHECK_COMMON_MISTAKES, *_SPRITES),
     "focus_tree": (
         *_CHECK_COMMON_MISTAKES,
