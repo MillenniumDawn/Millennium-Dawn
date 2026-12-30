@@ -28623,6 +28623,30 @@ UKR_btr7_create_variant = {
 	}
 }
 
+# Effect: UKR_offer_line
+# Purpose: Queues a finished design on the shared series production event
+# Parameters:
+# - ukr_line: token of the design's production effect
+# - ukr_line_state: state of the plant
+UKR_offer_line = {
+	add_to_array = { UKR_line_offer = ukr_line }
+	add_to_array = { UKR_line_state = ukr_line_state }
+	if = {
+		limit = { check_variable = { UKR_line_offer^num = 1 } }
+		country_event = ukraine_production.1
+	}
+}
+
+# Drops the answered offer and shows the next one
+UKR_next_offer = {
+	remove_from_array = { array = UKR_line_offer index = 0 }
+	remove_from_array = { array = UKR_line_state index = 0 }
+	if = {
+		limit = { check_variable = { UKR_line_offer^num > 0 } }
+		country_event = ukraine_production.1
+	}
+}
+
 # BTR hulls by model: has_equipment counts the whole APC family, so take up to 40 by name and put them back
 UKR_count_btr70 = {
 	set_temp_variable = { ukr_hulls_before = num_equipment@medium_tank_amphibious_chassis }
