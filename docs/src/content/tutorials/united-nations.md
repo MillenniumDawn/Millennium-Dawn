@@ -65,7 +65,7 @@ You (or your government, if AI-controlled) submit the bid yourself from the UN s
 
 Both chambers can only run one live vote at a time; anything else proposed while a vote is already underway (or its cooldown is active) queues up and waits its turn. Cooldowns run from when the previous vote in that chamber finished: 50 days for the General Assembly, 20 days for the Security Council. Security Council seat-confirmation votes and raid-response sanction votes automatically jump to the front of the General Assembly queue ahead of everything else.
 
-Once a vote opens, every eligible member gets a voting event with **Yes**, **No**, and **Abstain**, with 4 days to respond. The vote officially closes 5 days after it opens, but it can resolve earlier than that if the passing threshold is already mathematically locked in before the window runs out.
+Once a vote opens, every eligible member gets a voting event with **Yes**, **No**, and **Abstain**, with 13 days to respond. The vote closes 14 days after it opens, even if enough votes are already in. The chamber's window shows the closing date.
 
 Passing thresholds depend on the chamber and vote type:
 

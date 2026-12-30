@@ -394,13 +394,23 @@ EU_any_nation_holds_council_president = {
 # True when the commission presidency is vacant (seat cleared to EUU) and ROOT is the member
 # that should act as caretaker finalizer for a vote concluding during the vacancy. Human players
 # take priority so an AI minor never forms the United States of Europe out from under a player;
-# in an all-AI union any member qualifies. Pair with a self-clearing claim flag so only one acts.
+# in an all-AI union any member qualifies. Pick one with random_scope_in_array so only one acts.
 EU_is_commission_caretaker = {
 	check_variable = { global.eu_commission = EUU.id }
 	OR = {
 		is_ai = no
 		NOT = { any_of_scopes = { array = global.EU_member is_ai = no } }
 	}
+}
+
+EU_council_vote_expired = {
+	check_variable = { global.current_active_vote_disp > 0 }
+	NOT = { check_variable = { global.num_days < global.EU_council_vote_end_day } }
+}
+
+EU_parliament_vote_expired = {
+	check_variable = { global.current_active_agenda_disp > 0 }
+	NOT = { check_variable = { global.num_days < global.EU_parliament_vote_end_day } }
 }
 
 # Reads FROM, so call it from target_trigger. The proposer is the commission president, or in every
