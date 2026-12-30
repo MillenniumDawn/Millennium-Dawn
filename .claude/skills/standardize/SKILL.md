@@ -25,7 +25,7 @@ Steps:
 2. Preview from the repo root. The command overwrites the input when `-o` / `--output` is omitted. Use `-b` / `--backup` for an in-place backup or `-v` / `--verbose` for details.
 
    ```bash
-   python3 tools/standardization/standardize.py decision "common/decisions/Hong Kong.txt" --output /path/to/scratch/HKG.txt
+   python3 tools/standardization/standardize.py decision "common/decisions/05_HKG_decisions.txt" --output /path/to/scratch/HKG.txt
    python3 tools/standardization/standardize.py localisation localisation/english/example_l_english.yml --mod-root /path/to/mod --output /path/to/scratch/example_l_english.yml
    ```
 

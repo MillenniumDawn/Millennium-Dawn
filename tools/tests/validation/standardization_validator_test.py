@@ -11,7 +11,7 @@ import pytest
 import standardize_api
 import validate_standardization
 from shared.suite import run_tool_script, write_under
-from validate_standardization import Validator
+from validate_standardization import Severity, Validator
 
 _MESSY_EVENT = """country_event = {
 \tid = test.1
@@ -89,6 +89,11 @@ def test_unstandardized_history_warns_with_the_fixing_command(tmp_path):
     [
         ("test.txt", '\ttest_decision = {\n\n\t\ticon = "A # icon"\n\t}\n'),
         ("categories/test.txt", "\tallowed = {\n\t\talways = yes\n\t}\n"),
+        pytest.param(
+            "test.txt",
+            "\ttest_decision = {\n\t\ticon = GFX_test #\tkeep   this.\n\t}\n",
+            id="inline-comment-spacing",
+        ),
     ],
 )
 def test_decision_whitespace_drift_warns(tmp_path, filename, body):
@@ -98,6 +103,50 @@ def test_decision_whitespace_drift_warns(tmp_path, filename, body):
     validator = _run(tmp_path, kind="decision")
 
     assert [issue.category for issue in validator._issues] == ["not-standardized"]
+
+
+# case: original decision body, formatted body, expected severity
+_DECISION_COMMENT_REWRITES = {
+    "spacing on both sides": ("#\tKeep  this.", "#Keep\tthis.", Severity.WARNING),
+    "changed words": ("# Keep   this.", "# Edit this.", Severity.ERROR),
+    "changed punctuation": ("# Keep  this.", "# Keep this!", Severity.ERROR),
+    "joined words": ("# Keep this.", "# Keepthis.", Severity.ERROR),
+    "removed comment": ("# Keep this.", "", Severity.ERROR),
+    "reordered comments": (
+        "# First\n\t\t# Second",
+        "# Second\n\t\t# First",
+        Severity.ERROR,
+    ),
+    "spacing in a quoted script value": (
+        'icon = "A #  icon"',
+        'icon = "A # icon"',
+        Severity.ERROR,
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "severity"),
+    _DECISION_COMMENT_REWRITES.values(),
+    ids=_DECISION_COMMENT_REWRITES,
+)
+def test_decision_comment_rewrites(tmp_path, monkeypatch, before, after, severity):
+    opener = "test_category = {\n\ttest_decision = {\n\t\t"
+    closer = "\n\t}\n}\n"
+    source = opener + before + closer
+    path = write_under(tmp_path, "common/decisions/test.txt", source)
+    monkeypatch.setattr(
+        validate_standardization,
+        "standardize_text",
+        lambda kind, text, mod_root=None: opener + after + closer,
+    )
+
+    validator = _run(tmp_path, kind="decision")
+
+    assert [(issue.severity, issue.line) for issue in validator._issues] == [
+        (severity, 3)
+    ]
+    assert path.read_text(encoding="utf-8") == source
 
 
 @pytest.mark.parametrize(

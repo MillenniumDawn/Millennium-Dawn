@@ -89,14 +89,20 @@ def _script_tokens(text: str) -> list[str]:
     return [token for token in _SCRIPT_TOKEN.findall(text) if not token.startswith("#")]
 
 
+def _decision_token_key(token: str) -> str:
+    if token.startswith("#"):
+        return "#" + " ".join(token[1:].split())
+    return token
+
+
 def decision_content_change(before: str, after: str) -> int | None:
-    """Return the source line of the first changed decision token or comment."""
+    """Return the source line of the first changed decision token or comment text."""
     before_tokens = _SCRIPT_TOKEN.finditer(before)
     after_tokens = _SCRIPT_TOKEN.finditer(after)
     for old, new in zip_longest(before_tokens, after_tokens):
         if old is None:
             return len(before.splitlines()) + 1
-        if new is None or old[0].rstrip() != new[0].rstrip():
+        if new is None or _decision_token_key(old[0]) != _decision_token_key(new[0]):
             return before.count("\n", 0, old.start()) + 1
     return None
 
