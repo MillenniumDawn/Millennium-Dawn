@@ -1,9 +1,11 @@
 """Simulate cold post-transform caches per draw, independent of native timing."""
 
+import copy
 from collections import Counter, OrderedDict
 
 import mesh_pack
 import numpy as np
+import pdx_mesh
 
 
 def capacities(value):
@@ -117,3 +119,52 @@ def compare(original, result, sizes):
         "after": after,
         "miss_delta": delta,
     }
+
+
+def _expanded_static(root):
+    """Expand each draw in face order, leaving metadata and collision data intact."""
+    if any(node.name in {"skin", "skeleton"} for node in pdx_mesh.walk(root)):
+        raise ValueError("only static meshes without skin or skeleton are supported")
+    expanded = copy.deepcopy(root)
+    counts = []
+    for number, part in mesh_pack.rendered_parts(expanded):
+        props = part.mesh.props
+        unknown = (
+            props.keys() - pdx_mesh.VERTEX_ATTRS.keys() - {"tri", "boundingsphere"}
+        )
+        if unknown or not {"n", "ta", "u0"} <= props.keys():
+            raise ValueError(f"draw {number}: unsupported or incomplete vertex layout")
+        indices = props["tri"][1]
+        count = props["p"][1].size // 3
+        if not count or np.unique(indices).size != count:
+            raise ValueError(f"draw {number}: unreferenced or empty vertices")
+        counts.append(count)
+        for key, width in pdx_mesh.VERTEX_ATTRS.items():
+            if key in props:
+                kind, data = props[key]
+                props[key] = (kind, data.reshape(-1, width)[indices].ravel())
+        props["tri"] = ("i", np.arange(len(indices), dtype="<i4"))
+    return counts, pdx_mesh.write(expanded)
+
+
+def dedup_failures(original, result):
+    """A pure weld must preserve every ordered corner and reduce vertex count."""
+    try:
+        before, old = _expanded_static(original)
+        after, new = _expanded_static(result)
+    except ValueError as exc:
+        return [str(exc)]
+    if old != new:
+        return ["ordered corner attributes or non-vertex data changed"]
+    for (_, left), (_, right) in zip(
+        mesh_pack.rendered_parts(original), mesh_pack.rendered_parts(result)
+    ):
+        src = left.mesh.props["tri"][1]
+        dst = right.mesh.props["tri"][1]
+        mapping = np.empty(len(src), dtype=dst.dtype)
+        mapping[src] = dst
+        if not np.array_equal(mapping[src], dst):
+            return ["original vertex split across multiple result vertices"]
+    if sum(after) >= sum(before) or any(b > a for a, b in zip(before, after)):
+        return ["expected fewer vertices overall and no increase per draw"]
+    return []
