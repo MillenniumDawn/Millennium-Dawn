@@ -1,0 +1,613 @@
+NKO_mc_project_running = {
+	OR = {
+		check_variable = { NKO_mc_project_state > 0 }
+		check_variable = { NKO_mc_project_origin > 0 }
+	}
+	check_variable = { NKO_mc_project_progress < 100 }
+}
+
+NKO_mc_pyongyang_rail_available = {
+	has_tech = railway_system_02
+	602 = {
+		is_owned_and_controlled_by = ROOT
+		is_demilitarized_zone = no
+	}
+	controls_province = 4052
+}
+
+NKO_mc_sinuiju_available = {
+	NKO_mc_pyongyang_rail_available = yes
+	check_variable = { NKO_mc_sinuiju_level < 6 }
+	1200 = {
+		is_owned_and_controlled_by = ROOT
+		is_demilitarized_zone = no
+	}
+	controls_province = 9790
+	controls_province = 912
+	controls_province = 11835
+	has_railway_connection = { path = { 4052 9790 912 11835 } }
+}
+
+NKO_mc_wonsan_available = {
+	NKO_mc_pyongyang_rail_available = yes
+	check_variable = { NKO_mc_wonsan_level < 6 }
+	1199 = {
+		is_owned_and_controlled_by = ROOT
+		is_demilitarized_zone = no
+	}
+	controls_province = 7171
+	controls_province = 10083
+	controls_province = 848
+	has_railway_connection = { path = { 4052 7171 10083 848 } }
+}
+
+NKO_mc_nampo_available = {
+	NKO_mc_pyongyang_rail_available = yes
+	check_variable = { NKO_mc_nampo_level < 6 }
+	controls_province = 3189
+	has_railway_connection = { path = { 4052 3189 } }
+}
+
+# Trigger: NKO_mc_rail_available
+# Purpose: Validate both ends of an existing military construction corridor.
+# Parameters:
+# - NKO_mc_route_from: origin province ID
+# - NKO_mc_route_to: destination province ID
+NKO_mc_rail_available = {
+	OR = {
+		check_variable = { NKO_mc_route_from = 4052 }
+		check_variable = { NKO_mc_route_to = 4052 }
+	}
+	OR = {
+		AND = {
+			OR = {
+				check_variable = { NKO_mc_route_from = 11835 }
+				check_variable = { NKO_mc_route_to = 11835 }
+			}
+			NKO_mc_sinuiju_available = yes
+		}
+		AND = {
+			OR = {
+				check_variable = { NKO_mc_route_from = 848 }
+				check_variable = { NKO_mc_route_to = 848 }
+			}
+			NKO_mc_wonsan_available = yes
+		}
+		AND = {
+			OR = {
+				check_variable = { NKO_mc_route_from = 3189 }
+				check_variable = { NKO_mc_route_to = 3189 }
+			}
+			NKO_mc_nampo_available = yes
+		}
+	}
+}
+
+NKO_mc_kusong_connection = {
+	602 = { is_owned_and_controlled_by = ROOT }
+	1200 = {
+		is_owned_and_controlled_by = ROOT
+		is_demilitarized_zone = no
+	}
+	controls_province = 4052
+	controls_province = 9790
+	controls_province = 912
+	has_railway_connection = { path = { 4052 9790 912 } }
+}
+
+NKO_mc_kusong_hub_available = {
+	NKO_mc_kusong_connection = yes
+	1200 = { free_building_slots = { building = supply_node size > 0 include_constructions = yes province = 912 } }
+}
+
+NKO_mc_sinuiju_hub_available = {
+	NKO_mc_kusong_connection = yes
+	controls_province = 11835
+	has_railway_connection = { path = { 4052 9790 912 11835 } }
+	1200 = { free_building_slots = { building = supply_node size > 0 include_constructions = yes province = 11835 } }
+}
+
+# Trigger: NKO_mc_site_available
+# Purpose: Check the selected state before reserving the slot and again before building.
+# Parameters:
+# - NKO_mc_requested_building: building strip frame for this project
+# - NKO_mc_requested_site (optional): province selected for a supply hub
+NKO_mc_site_available = {
+	is_owned_and_controlled_by = ROOT
+	OR = {
+		AND = {
+			check_variable = { NKO_mc_requested_building = 1 }
+			investment_civilian_slot_available = yes
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 2 }
+			is_demilitarized_zone = no
+			investment_military_slot_available = yes
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 3 }
+			set_temp_variable = { investment_slots_needed = 1 }
+			investment_infrastructure_slots_available = yes
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 4 }
+			is_coastal = yes
+			free_building_slots = { building = dockyard size > 0 include_locked = no include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 33 }
+			can_construct_building = agriculture_district
+			free_building_slots = { building = agriculture_district size > 0 include_locked = no include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 10 }
+			can_construct_building = renewable_energy_infra
+			free_building_slots = { building = renewable_energy_infra size > 0 include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 11 }
+			can_construct_building = radar_station
+			free_building_slots = { building = radar_station size > 0 include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 9 }
+			is_demilitarized_zone = no
+			can_construct_building = anti_air_building
+			free_building_slots = { building = anti_air_building size > 0 include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 5 }
+			can_construct_building = air_base
+			free_building_slots = { building = air_base size > 0 include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 32 }
+			can_construct_building = internet_station
+			free_building_slots = { building = internet_station size > 0 include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 38 }
+			can_construct_building = synthetic_refinery
+			free_building_slots = { building = synthetic_refinery size > 0 include_locked = no include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 14 }
+			can_construct_building = fuel_silo
+			free_building_slots = { building = fuel_silo size > 0 include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 34 }
+			can_construct_building = fossil_powerplant
+			free_building_slots = { building = fossil_powerplant size > 0 include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 12 }
+			is_demilitarized_zone = no
+			mega_gun_emplacement < 1
+			can_construct_building = rocket_site
+			free_building_slots = { building = rocket_site size > 0 include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 36 }
+			can_construct_building = microchip_plant
+			free_building_slots = { building = microchip_plant size > 0 include_locked = no include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 37 }
+			can_construct_building = composite_plant
+			free_building_slots = { building = composite_plant size > 0 include_locked = no include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 23 }
+			is_demilitarized_zone = no
+			ROOT = { has_tech = stronghold_building_1 }
+			can_construct_building = stronghold_network
+			free_building_slots = { building = stronghold_network size > 0 include_locked = no include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 30 }
+			industrial_infrastructure < 1
+			can_construct_building = energy_infrastructure
+			free_building_slots = { building = energy_infrastructure size > 0 include_locked = no include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 31 }
+			energy_infrastructure < 1
+			can_construct_building = industrial_infrastructure
+			free_building_slots = { building = industrial_infrastructure size > 0 include_locked = no include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 22 }
+			can_construct_building = rail_terminal
+			free_building_slots = { building = rail_terminal size > 0 include_constructions = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 6 }
+			is_coastal = yes
+			OR = {
+				AND = {
+					state = 602
+					ROOT = { controls_province = 3189 }
+					free_building_slots = { building = naval_base size > 0 include_constructions = yes province = 3189 }
+				}
+				AND = {
+					state = 1200
+					ROOT = { controls_province = 11835 }
+					free_building_slots = { building = naval_base size > 0 include_constructions = yes province = 11835 }
+				}
+				AND = {
+					state = 601
+					ROOT = { controls_province = 6822 }
+					free_building_slots = { building = naval_base size > 0 include_constructions = yes province = 6822 }
+				}
+				AND = {
+					state = 603
+					ROOT = { controls_province = 7155 }
+					free_building_slots = { building = naval_base size > 0 include_constructions = yes province = 7155 }
+				}
+				AND = {
+					state = 1199
+					ROOT = { controls_province = 848 }
+					free_building_slots = { building = naval_base size > 0 include_constructions = yes province = 848 }
+				}
+			}
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 7 }
+			is_demilitarized_zone = no
+			OR = {
+				AND = {
+					state = 602
+					ROOT = { controls_province = 4052 }
+					free_building_slots = { building = bunker size > 0 include_constructions = yes province = 4052 }
+				}
+				AND = {
+					state = 1200
+					ROOT = { controls_province = 11835 }
+					free_building_slots = { building = bunker size > 0 include_constructions = yes province = 11835 }
+				}
+				AND = {
+					state = 1201
+					ROOT = { controls_province = 906 }
+					free_building_slots = { building = bunker size > 0 include_constructions = yes province = 906 }
+				}
+				AND = {
+					state = 601
+					ROOT = { controls_province = 6928 }
+					free_building_slots = { building = bunker size > 0 include_constructions = yes province = 6928 }
+				}
+				AND = {
+					state = 603
+					ROOT = { controls_province = 10065 }
+					free_building_slots = { building = bunker size > 0 include_constructions = yes province = 10065 }
+				}
+				AND = {
+					state = 1199
+					ROOT = { controls_province = 848 }
+					free_building_slots = { building = bunker size > 0 include_constructions = yes province = 848 }
+				}
+			}
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 8 }
+			is_demilitarized_zone = no
+			is_coastal = yes
+			OR = {
+				AND = {
+					state = 602
+					ROOT = { controls_province = 3189 }
+					free_building_slots = { building = coastal_bunker size > 0 include_constructions = yes province = 3189 }
+				}
+				AND = {
+					state = 1200
+					ROOT = { controls_province = 11835 }
+					free_building_slots = { building = coastal_bunker size > 0 include_constructions = yes province = 11835 }
+				}
+				AND = {
+					state = 601
+					ROOT = { controls_province = 6822 }
+					free_building_slots = { building = coastal_bunker size > 0 include_constructions = yes province = 6822 }
+				}
+				AND = {
+					state = 603
+					ROOT = { controls_province = 7155 }
+					free_building_slots = { building = coastal_bunker size > 0 include_constructions = yes province = 7155 }
+				}
+				AND = {
+					state = 1199
+					ROOT = { controls_province = 848 }
+					free_building_slots = { building = coastal_bunker size > 0 include_constructions = yes province = 848 }
+				}
+			}
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 28 }
+			is_demilitarized_zone = no
+			is_coastal = yes
+			OR = {
+				AND = {
+					state = 602
+					ROOT = { controls_province = 3189 }
+					any_province_building_level = { province = { id = 3189 } building = naval_base level > 7 }
+					free_building_slots = { building = naval_supply_hub size > 0 include_constructions = yes province = 3189 }
+				}
+				AND = {
+					state = 1200
+					ROOT = { controls_province = 11835 }
+					any_province_building_level = { province = { id = 11835 } building = naval_base level > 7 }
+					free_building_slots = { building = naval_supply_hub size > 0 include_constructions = yes province = 11835 }
+				}
+				AND = {
+					state = 601
+					ROOT = { controls_province = 6822 }
+					any_province_building_level = { province = { id = 6822 } building = naval_base level > 7 }
+					free_building_slots = { building = naval_supply_hub size > 0 include_constructions = yes province = 6822 }
+				}
+				AND = {
+					state = 603
+					ROOT = { controls_province = 7155 }
+					any_province_building_level = { province = { id = 7155 } building = naval_base level > 7 }
+					free_building_slots = { building = naval_supply_hub size > 0 include_constructions = yes province = 7155 }
+				}
+				AND = {
+					state = 1199
+					ROOT = { controls_province = 848 }
+					any_province_building_level = { province = { id = 848 } building = naval_base level > 7 }
+					free_building_slots = { building = naval_supply_hub size > 0 include_constructions = yes province = 848 }
+				}
+			}
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 29 }
+			is_demilitarized_zone = no
+			is_coastal = yes
+			ROOT = { has_dlc = "No Compromise, No Surrender" }
+			naval_headquarters < 1
+			can_construct_building = naval_headquarters
+			OR = {
+				AND = {
+					state = 602
+					ROOT = { controls_province = 3189 }
+					any_province_building_level = { province = { id = 3189 } building = naval_base level > 7 }
+					free_building_slots = { building = naval_headquarters size > 0 include_locked = no include_constructions = yes province = 3189 }
+				}
+				AND = {
+					state = 1200
+					ROOT = { controls_province = 11835 }
+					any_province_building_level = { province = { id = 11835 } building = naval_base level > 7 }
+					free_building_slots = { building = naval_headquarters size > 0 include_locked = no include_constructions = yes province = 11835 }
+				}
+				AND = {
+					state = 601
+					ROOT = { controls_province = 6822 }
+					any_province_building_level = { province = { id = 6822 } building = naval_base level > 7 }
+					free_building_slots = { building = naval_headquarters size > 0 include_locked = no include_constructions = yes province = 6822 }
+				}
+				AND = {
+					state = 603
+					ROOT = { controls_province = 7155 }
+					any_province_building_level = { province = { id = 7155 } building = naval_base level > 7 }
+					free_building_slots = { building = naval_headquarters size > 0 include_locked = no include_constructions = yes province = 7155 }
+				}
+				AND = {
+					state = 1199
+					ROOT = { controls_province = 848 }
+					any_province_building_level = { province = { id = 848 } building = naval_base level > 7 }
+					free_building_slots = { building = naval_headquarters size > 0 include_locked = no include_constructions = yes province = 848 }
+				}
+			}
+		}
+		AND = {
+			check_variable = { NKO_mc_requested_building = 15 }
+			state = 1200
+			ROOT = {
+				OR = {
+					AND = {
+						check_variable = { NKO_mc_requested_site = 11835 }
+						NKO_mc_sinuiju_hub_available = yes
+					}
+					AND = {
+						check_variable = { NKO_mc_requested_site = 912 }
+						NKO_mc_kusong_hub_available = yes
+					}
+				}
+			}
+		}
+	}
+}
+
+NKO_mc_can_assign = {
+	tag = NKO
+	has_country_flag = NKO_mc_open_window
+	check_variable = { NKO_mc_view = 1 }
+	NKO_mc_project_running = no
+	set_temp_variable = { NKO_mc_requested_building = NKO_mc_building }
+	set_temp_variable = { NKO_mc_requested_site = NKO_mc_site }
+	OR = {
+		AND = {
+			check_variable = { NKO_mc_building = 16 }
+			set_temp_variable = { NKO_mc_route_from = NKO_mc_origin }
+			set_temp_variable = { NKO_mc_route_to = NKO_mc_destination }
+			NKO_mc_rail_available = yes
+		}
+		AND = {
+			check_variable = { NKO_mc_state = 602 }
+			602 = { NKO_mc_site_available = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_state = 1200 }
+			1200 = { NKO_mc_site_available = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_state = 1201 }
+			1201 = { NKO_mc_site_available = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_state = 601 }
+			601 = { NKO_mc_site_available = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_state = 603 }
+			603 = { NKO_mc_site_available = yes }
+		}
+		AND = {
+			check_variable = { NKO_mc_state = 1199 }
+			1199 = { NKO_mc_site_available = yes }
+		}
+	}
+}
+
+NKO_mc_mission_row_available = {
+	OR = {
+		check_variable = { v = 1 }
+		AND = {
+			OR = { check_variable = { v = 2 } check_variable = { v = 3 } }
+			NKO_mc_equipment_2015 = yes
+		}
+		AND = {
+			OR = { check_variable = { v = 4 } check_variable = { v = 5 } }
+			NKO_mc_equipment_2025 = yes
+		}
+	}
+}
+
+NKO_mc_can_start_mission = {
+	tag = NKO
+	has_country_flag = NKO_mc_open_window
+	check_variable = { NKO_mc_view = 3 }
+	NOT = { check_variable = { NKO_mc_mission = NKO_mc_active_mission } }
+	OR = {
+		check_variable = { NKO_mc_mission = 1 }
+		AND = {
+			OR = { check_variable = { NKO_mc_mission = 2 } check_variable = { NKO_mc_mission = 3 } }
+			NKO_mc_equipment_2015 = yes
+		}
+		AND = {
+			OR = { check_variable = { NKO_mc_mission = 4 } check_variable = { NKO_mc_mission = 5 } }
+			NKO_mc_equipment_2025 = yes
+		}
+	}
+}
+
+NKO_mc_infantry_2005 = {
+	has_tech = infantry_weapons_5
+}
+
+NKO_mc_support_2005 = {
+	has_tech = cnc_equipment_4
+}
+
+NKO_mc_tanks_2005 = {
+	OR = {
+		AND = {
+			has_dlc = "No Step Back"
+			has_tech = mbt_tech_2
+		}
+		AND = {
+			NOT = { has_dlc = "No Step Back" }
+			has_tech = MBT_4
+		}
+	}
+}
+
+NKO_mc_artillery_2005 = {
+	OR = {
+		AND = {
+			has_dlc = "No Step Back"
+			has_tech = nsb_artillery_3
+		}
+		AND = {
+			NOT = { has_dlc = "No Step Back" }
+			has_tech = SP_arty_2
+		}
+	}
+}
+
+NKO_mc_equipment_2005 = {
+	NKO_mc_infantry_2005 = yes
+	NKO_mc_support_2005 = yes
+	NKO_mc_tanks_2005 = yes
+	NKO_mc_artillery_2005 = yes
+}
+
+NKO_mc_infantry_2015 = {
+	has_tech = infantry_weapons_6
+}
+
+NKO_mc_support_2015 = {
+	has_tech = cnc_equipment_5
+}
+
+NKO_mc_tanks_2015 = {
+	OR = {
+		AND = {
+			has_dlc = "No Step Back"
+			has_tech = mbt_tech_2
+		}
+		AND = {
+			NOT = { has_dlc = "No Step Back" }
+			has_tech = MBT_5
+		}
+	}
+}
+
+NKO_mc_artillery_2015 = {
+	OR = {
+		AND = {
+			has_dlc = "No Step Back"
+			has_tech = nsb_arty_upgrade_3
+		}
+		AND = {
+			NOT = { has_dlc = "No Step Back" }
+			has_tech = SP_arty_2
+		}
+	}
+}
+
+NKO_mc_equipment_2015 = {
+	NKO_mc_infantry_2015 = yes
+	NKO_mc_support_2015 = yes
+	NKO_mc_tanks_2015 = yes
+	NKO_mc_artillery_2015 = yes
+}
+
+NKO_mc_infantry_2025 = {
+	has_tech = infantry_weapons_7
+}
+
+NKO_mc_support_2025 = {
+	has_tech = cnc_equipment_6
+}
+
+NKO_mc_tanks_2025 = {
+	OR = {
+		AND = {
+			has_dlc = "No Step Back"
+			has_tech = mbt_tech_3
+		}
+		AND = {
+			NOT = { has_dlc = "No Step Back" }
+			has_tech = MBT_7
+		}
+	}
+}
+
+NKO_mc_artillery_2025 = {
+	OR = {
+		AND = {
+			has_dlc = "No Step Back"
+			has_tech = nsb_artillery_4
+		}
+		AND = {
+			NOT = { has_dlc = "No Step Back" }
+			has_tech = SP_arty_3
+		}
+	}
+}
+
+NKO_mc_equipment_2025 = {
+	NKO_mc_infantry_2025 = yes
+	NKO_mc_support_2025 = yes
+	NKO_mc_tanks_2025 = yes
+	NKO_mc_artillery_2025 = yes
+}
