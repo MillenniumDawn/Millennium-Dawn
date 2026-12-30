@@ -651,6 +651,37 @@ EU_ai_council_law_proposal_pulse = {
 	}
 }
 
+EU_open_parliament_vote = {
+	set_variable = { global.EU_parliament_vote_end_day = { value = global.num_days add = 14 } }
+	set_variable = { global.EU_parliament_vote_end_date = { value = global.date add = 0.00336 } } # 14 days; one date unit is 100,000 hours
+}
+
+EU_open_council_vote = {
+	set_variable = { global.EU_council_vote_end_day = { value = global.num_days add = 14 } }
+	set_variable = { global.EU_council_vote_end_date = { value = global.date add = 0.00336 } } # 14 days; one date unit is 100,000 hours
+}
+
+# Runs from on_daily. USoE formation reads ROOT, so results resolve in an event on the Commission president or one caretaker.
+EU_close_expired_votes = {
+	if = {
+		limit = {
+			OR = {
+				EU_council_vote_expired = yes
+				EU_parliament_vote_expired = yes
+			}
+		}
+		if = {
+			limit = { check_variable = { global.eu_commission = EUU.id } }
+			random_scope_in_array = {
+				array = global.EU_member
+				limit = { EU_is_commission_caretaker = yes }
+				country_event = EUvote.8
+			}
+		}
+		else = { var:global.eu_commission = { country_event = EUvote.8 } }
+	}
+}
+
 # Effect: EU_start_parliament_law_vote
 # Purpose: Puts a law on the Parliament agenda for a player button or the AI pulse
 # Parameters:
@@ -673,10 +704,7 @@ EU_start_parliament_law_vote = {
 	hidden_effect = {
 		log = "[GetDateText]: [ROOT.GetTag] Decision EU_parliament_focus_EU[?EU_AI_selected_parliament_law]_EP_agenda"
 		set_ruling_party_PG_support = yes
-		for_each_scope_loop = {
-			array = global.EU_member
-			activate_mission = EU_parliament_focus_EUXXX_approve
-		}
+		EU_open_parliament_vote = yes
 	}
 	add_political_power = -100
 	EU_show_display_effects_for_law = yes
@@ -981,7 +1009,7 @@ EU_ai_add_party_influence_candidates = {
 	set_temp_variable = { EU_AI_party_index = 0 }
 	for_each_loop = {
 		array = global.PG_party_support_array
-		value = EU_AI_party_support
+		value = eu_ai_party_support
 		set_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
 		if = {
 			limit = { EU_parliament_party_influence_available = no }
@@ -1314,6 +1342,7 @@ EU_start_council_law_vote = {
 		}
 	}
 	hidden_effect = {
+		EU_open_council_vote = yes
 		for_each_scope_loop = {
 			array = global.EU_member
 			if = { limit = { is_ai = no }
@@ -1323,7 +1352,6 @@ EU_start_council_law_vote = {
 				else = { country_event = EUvote.2 }
 				md_check_eu_council_vote_alert = yes
 			}
-			activate_mission = EU_voting_mission_focus_EUXXX_QMV_result
 		}
 		for_each_scope_loop = {
 			array = global.EU_member
@@ -1345,11 +1373,11 @@ EU_start_enlargement_vote = {
 		clear_array = global.EU_active_vote_supporters
 		clear_array = global.EU_active_vote_rejecters
 		set_variable = { global.EU_council_proposer = THIS.id }
+		EU_open_council_vote = yes
 		for_each_scope_loop = {
 			array = global.EU_member
 			if = {
 				limit = { exists = yes }
-				activate_mission = EU_voting_mission_focus_EUXXX_QMV_result
 				if = {
 					limit = { is_ai = no }
 					country_event = EUvote.2
@@ -1525,7 +1553,8 @@ focus_EU111_QMV_result = {
 			set_country_flag = USoE_member
 			every_unit_leader = {
 				set_unit_leader_flag = USoE_unit_leader
-				set_nationality = ROOT
+				# Moving ROOT's own operatives to ROOT duplicates them in the recruit pool.
+				if = { limit = { PREV = { NOT = { tag = ROOT } } } set_nationality = ROOT }
 				if = {
 					limit = { OR = { is_army_leader = yes is_navy_leader = yes } }
 					add_unit_leader_trait = military_reorganization
@@ -1597,6 +1626,7 @@ focus_EU111_QMV_result = {
 		set_country_flag = USoE
 		unlock_decision_category_tooltip = USoE_flag_reset_flag_category
 		set_variable = { global.united_states_of_europe = THIS.id }
+		news_event = EU_news.53
 		clr_country_flag = GER_Final_settlement
 		if = {
 			limit = { original_tag = GER }
@@ -1750,6 +1780,7 @@ focus_EU110_QMV_result = {
 		limit = { NOT = { is_in_array = { global.EU_passed_votes = 111 } } }
 		add_to_array = { global.EU_potential_votes = 111 }
 		add_to_array = { global.EU_potential_votes = 112 }
+		news_event = EU_news.54
 	}
 }
 # EU201 - ECB Intervention
@@ -2225,13 +2256,6 @@ EU_close_parliament_agenda = {
 		clr_global_flag = EU_mff_EP_block
 	}
 	set_variable = { global.current_active_agenda_disp = 0 }
-	for_each_scope_loop = {
-		array = global.EU_member
-		if = {
-			limit = { has_active_mission = EU_parliament_focus_EUXXX_approve }
-			remove_mission = EU_parliament_focus_EUXXX_approve
-		}
-	}
 	update_eu_dirty_variable = yes
 }
 

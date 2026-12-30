@@ -39,7 +39,7 @@ Switch between them with the tabs at the top of the window.
 
 ## Demands vs Concessions
 
-**Demands** are terms you impose on the enemy. They cost VP. The more you demand, the less likely the AI is to accept. You need war contribution (VP earned from battles or months at war) to make demands.
+**Demands** are terms you impose on the enemy. They cost VP. The more you demand, the less likely the AI is to accept. To make demands, you need [war contribution](#deal-cost-and-vp) against that enemy.
 
 **Concessions** are terms you offer to the enemy. They give VP. You can only select states you own and control. A losing AI can also offer you its own non-capital states that you occupy.
 
@@ -86,10 +86,10 @@ Country actions have no VP cost. Their impact is handled through AI acceptance m
 
 Each state in the deal has a VP cost based on its **strategic value** (visible in the state view) multiplied by the action's cost multiplier. The total is shown in the builder.
 
-Your **war contribution** is tracked through two mechanisms:
+Your **war contribution** is tracked separately for each opponent:
 
-- **VP**: Earn a positive score against the country receiving your demands.
-- **Time at war**: Fight that country for more than three months. Time spent fighting other countries does not count.
+- **Victory points**: Earn a positive score against that opponent. Captured states, capitulations, and nuclear strikes can award VP.
+- **Time at war**: Fight that opponent for more than three months.
 
 Either qualifies you to send demands. You can offer a ceasefire alone or make concessions without either. The send button shows a green check when the deal is sendable and a red X with tooltip breakdown when it isn't.
 
@@ -112,19 +112,19 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 
 ### Factors that increase acceptance (AI more likely to accept)
 
-| Factor                            | Max Effect | Notes                                        |
-| --------------------------------- | ---------- | -------------------------------------------- |
-| High interest rate / debt default | Up to +25  | Economic pressure makes peace attractive     |
-| Low war support                   | Up to +101 | +101 at 0%, +1 at 50%, -99 at 100%           |
-| Relative military strength        | Up to +200 | Quartered if the sender is outside a faction |
-| Close to surrender                | Up to +100 | At 50% surrender, +50; at 100%, +100         |
-| Desperation to end war            | Up to +50  | +25 above 50% surrender, +50 above 75%       |
-| Sender's VP advantage             | Up to +150 | Difference between both sides' scores        |
-| Public War Weariness              | Up to +120 | 1.2 points per point of the AI's Weariness   |
-| Concessions offered               | Up to +50  | 5 points per VP of concessions               |
-| Non-power ranking                 | +15        | Minor nations more willing to accept         |
-| Ceasefire (stalemate)             | +40        | Balanced at 12 months, or war > 18 months    |
-| Low difficulty setting            | +15        | Civilian/Recruit difficulty                  |
+| Factor                            | Max Effect | Notes                                         |
+| --------------------------------- | ---------- | --------------------------------------------- |
+| High interest rate / debt default | Up to +25  | Economic pressure makes peace attractive      |
+| Low war support                   | Up to +101 | +101 at 0%, +1 at 50%, -99 at 100%            |
+| Relative military strength        | Up to +200 | Quartered if the sender is outside a faction  |
+| Close to surrender                | Up to +100 | At 50% surrender, +50. At 100%, +100          |
+| Desperation to end war            | Up to +50  | +25 above 50% surrender, +50 above 75%        |
+| Sender's VP advantage             | Up to +150 | Difference between scores, capped at ±150     |
+| Public War Weariness              | Up to +120 | 1.2 points per point of the AI's Weariness    |
+| Concessions offered               | Up to +50  | 5 points per VP of concessions                |
+| Non-power ranking                 | +15        | Minor nations more willing to accept          |
+| Ceasefire (stalemate)             | +40        | Balanced at 12 months, or war > 18 months     |
+| Low difficulty setting            | +15        | Civilian/Recruit difficulty                   |
 
 ### Factors that decrease acceptance (AI less likely to accept)
 

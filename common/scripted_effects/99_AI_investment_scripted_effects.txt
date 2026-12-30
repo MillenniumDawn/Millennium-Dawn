@@ -45,7 +45,9 @@ invest_mic = {
 	}
 }
 
-# Parameters: scripted_investment_type = project type ID; THIS is the state, ROOT the investor.
+# THIS is the state, ROOT the investor.
+# Parameters:
+# - scripted_investment_type: project type ID
 send_scripted_investment = {
 	ROOT = {
 		set_variable = { project_building_type^-1 = scripted_investment_type }
@@ -512,21 +514,8 @@ AI_country_selection_calculation = {
 		limit = { is_in_array = { investment_treaty_partners = PREV } }
 		add_to_temp_variable = { AI_country_score = 25 }
 	}
-	if = { limit = { PREV = { check_variable = { active_projects > 0 } } }
-		PREV = {
-			for_each_loop = {
-				array = project_array
-				value = v
-				index = i
-				if = {
-					limit = {
-						check_variable = { v < 0 }
-						check_variable = { project_target_country^i = PREV.id }
-					}
-					add_to_temp_variable = { AI_country_score = -35 }
-				}
-			}
-		}
+	if = { limit = { has_variable = ai_investment_project_penalty@PREV }
+		add_to_temp_variable = { AI_country_score = ai_investment_project_penalty@PREV }
 	}
 
 	if = { limit = { has_idea = EU_member }
@@ -557,32 +546,16 @@ AI_country_selection_calculation = {
 		}
 	}
 
-	if = { limit = { has_idea = corruption_level_10 }
-		add_to_temp_variable = { AI_country_score = -25 }
-	}
-	else_if = { limit = { has_idea = corruption_level_09 }
-		add_to_temp_variable = { AI_country_score = -20 }
-	}
-	else_if = { limit = { has_idea = corruption_level_08 }
-		add_to_temp_variable = { AI_country_score = -17.5 }
-	}
-	else_if = { limit = { has_idea = corruption_level_07 }
-		add_to_temp_variable = { AI_country_score = -15 }
-	}
-	else_if = { limit = { has_idea = corruption_level_06 }
-		add_to_temp_variable = { AI_country_score = -12.5 }
-	}
-	else_if = { limit = { has_idea = corruption_level_05 }
-		add_to_temp_variable = { AI_country_score = -10 }
-	}
-	else_if = { limit = { has_idea = corruption_level_04 }
-		add_to_temp_variable = { AI_country_score = -7.5 }
-	}
-	else_if = { limit = { has_idea = corruption_level_03 }
-		add_to_temp_variable = { AI_country_score = -5 }
-	}
-	else_if = { limit = { has_idea = corruption_level_02 }
-		add_to_temp_variable = { AI_country_score = -2 }
+	# Corruption rises by 2.5 points per level, with penalties of 2 and 25 at levels 2 and 10.
+	subtract_from_temp_variable = {
+		AI_country_score = {
+			value = corruption_level
+			multiply = 2.5
+			subtract = 2.5
+			if = { limit = { value = corruption_level equals = 2 } subtract = 0.5 }
+			if = { limit = { value = corruption_level equals = 10 } add = 2.5 }
+			max = 0
+		}
 	}
 
 	if = {

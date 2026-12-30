@@ -12,6 +12,8 @@ client, not a separate copy under `.agents/`.
 - Use a fresh campaign for gameplay checks. Unless requested, no old-save tests,
   migrations, shims or review blockers for old saves.
 - Keep the working directory fixed. Use absolute paths or per-command flags.
+- Never commit playtest checklists, debug notes, port status or design write-ups of a
+  system. Notes go in the PR or issue. The code is the reference.
 - `Changelog.txt` is for players. Skip internal work even in game files. On mixed
   PRs list only [player-facing changes](docs/src/content/resources/changelog-guide.md).
 
@@ -75,7 +77,8 @@ Before editing, read only matching sections under `.claude/docs/` unless noted.
   or puppeting: `faction-rules.md`.
 - Intelligence upgrades: `common/intelligence_agency_upgrades/README.md`.
   Menu/loading art: `loading-screen-system.md`. Models, entities, landmarks:
-  `entity-system.md`. Power and energy tech: `energy-power-balance.md`.
+  `entity-system.md`. Mesh cuts and model weight: `model-optimization.md`.
+  Power and energy tech: `energy-power-balance.md`.
 - Hot paths/repeated logic: `performance-patterns.md`, `simplification-patterns.md`.
   Reviews: `known-false-positives.md`, `bug-patterns.md`. Renames: `refactor-checklist.md`.
 - Subagents: `agent-conventions.md`. Other topics: `documentation-references.md`.

@@ -65,9 +65,7 @@ For developers building new country content, the recommended flow is:
 
 **`/validate [staged] [strict]`** runs the Python validation tools in `tools/`. The `staged` flag limits checks to staged files; `strict` fails on any error (useful in CI).
 
-**`/standardize <file>`** runs `tools/standardization/standardize.py`. Behavior
-depends on file type. Some modes only fix indentation. Review history diffs for
-changes to startup order.
+**`/standardize <file>`** selects a command from the [Code Stylization Guide](/dev-resources/code-stylization-guide/) and previews the output before applying it. Review history diffs for changes to startup order. For decisions and categories, check that a formatting-only diff preserves script tokens, comments, and their order. The [standardization workflow](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/tools/standardization/README.md#integration-with-development-workflow) explains how to catch automatic log, effect block, and AI weight edits.
 
 ---
 
@@ -77,7 +75,7 @@ Edit `.claude/skills/<name>/SKILL.md`, not a client copy. Keep descriptions shor
 clients may load them before you choose a task. Put examples the whole team can
 use in contributor guides. Link to the relevant section from the skill and keep
 assistant-specific checks in `.claude/docs/`. Run `python3 .claude/check_skills.py`
-from the repository root to check names, descriptions and local file references.
+from the repository root to check names, descriptions, local file references and unlisted docs.
 
 ---
 

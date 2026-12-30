@@ -85,6 +85,10 @@ A state-targeted decision adds `state_target = yes`, a state array such as
 `war_with_on_*` does not work with `FROM`. Use `war_with_target_on_complete`,
 `war_with_target_on_remove`, or `war_with_target_on_timeout`.
 
+## Standardizing decisions
+
+Use the [decision layout guide](../../docs/src/content/resources/code-stylization-guide.md#decisions) and the [standardization review workflow](../../tools/standardization/README.md#integration-with-development-workflow) for decision and category edits. Review the formatter's log, effect block, and AI weight changes before applying a formatting-only diff.
+
 ## Effect block logging
 
 `complete_effect`, `remove_effect`, `timeout_effect`, and `cancel_effect` each log their
@@ -183,8 +187,9 @@ mission and halve it on a high deficit:
  }
 ```
 
-- Modifiers run in order on a running total. Put every `factor = 0` modifier after the
-  adds, or a later `add` brings the zeroed weight back.
+- Modifiers run in order on a running total. Put every lowering `factor` after the adds,
+  or a later `add` brings the weight back.
+- The bankruptcy line is enough. Do not add a second `treasury < N` modifier beside it.
 - Leave the weight off when skipping the decision costs the AI more than the charge.
 - Political power needs no weight. `cost` and `ai_hint_pp_cost` tell the AI the price.
   A bankruptcy check on it is still fine, a deficit check is not.

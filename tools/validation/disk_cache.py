@@ -105,8 +105,10 @@ _CACHE_RECORD = f"md.cache.v{CACHE_VERSION}"
 # files every fingerprint covers. A change to any of them must invalidate the
 # owning namespace without making unrelated namespaces cold.
 _CHECK_COMMON_MISTAKES = ("../cleanup_or.py", "../linting/check_common_mistakes.py")
-_SPRITES = ("image_size.py", "sprite_index.py", "validate_gfx_references.py")
+_GFX = ("equipment_module_slots.py", "validate_gfx_references.py")
+_SPRITES = (*_GFX, "image_size.py", "sprite_index.py")
 _EQUIPMENT = ("equipment_module_slots.py", "equipment_variant_context.py")
+_ID_CASE = ("id_case.py", "validate_localisation.py", "validate_party_loc.py")
 _HELPER_DEPENDENCIES = {
     "ai_scan": ("guard_scan.py",),
     "building_guards_scan_v11": ("guard_scan.py",),
@@ -114,16 +116,19 @@ _HELPER_DEPENDENCIES = {
     "decisions": (
         *_CHECK_COMMON_MISTAKES,
         *_SPRITES,
+        *_ID_CASE,
         "../linting/fix_loc_yaml.py",
-        "equipment_module_slots.py",
         "script_references.py",
         "validate_events.py",
-        "validate_localisation.py",
-        "validate_party_loc.py",
     ),
     "dlc_guards_scan": (*_CHECK_COMMON_MISTAKES, *_EQUIPMENT, "validate_history.py"),
     "dynamic_modifier_guards_scan_v1": ("guard_scan.py",),
-    "entity_references": (*_CHECK_COMMON_MISTAKES, *_EQUIPMENT),
+    "entity_references": (
+        *_CHECK_COMMON_MISTAKES,
+        *_EQUIPMENT,
+        "../assets/mesh_bindings.py",
+        "validate_mesh_textures.py",
+    ),
     "events": (*_CHECK_COMMON_MISTAKES, *_SPRITES),
     "focus_tree": (
         *_CHECK_COMMON_MISTAKES,
@@ -131,14 +136,14 @@ _HELPER_DEPENDENCIES = {
         "focus_geometry.py",
         "validate_events.py",
     ),
+    "gfx_ref": ("equipment_module_slots.py",),
     "history_techs": (*_CHECK_COMMON_MISTAKES, *_EQUIPMENT),
     "ideas": (
         *_SPRITES,
+        *_ID_CASE,
         "../linting/fix_loc_yaml.py",
-        "equipment_module_slots.py",
         "equipment_stats.py",
         "script_references.py",
-        "validate_localisation.py",
     ),
     "influence_calls_scan_v2": ("guard_scan.py",),
     "influence_self_target_scan_v1": ("guard_scan.py",),
@@ -151,16 +156,15 @@ _HELPER_DEPENDENCIES = {
         "validate_equipment_variants.py",
     ),
     "scripted_gui": ("script_references.py",),
-    "scripted_loc": ("validate_gfx_references.py",),
+    "scripted_loc": _GFX,
     "scripted_params": ("script_references.py", "validate_unused_scripted.py"),
     "set_variables": ("script_references.py",),
     "sgui": ("script_references.py",),
-    "sprite_index": ("image_size.py", "validate_gfx_references.py"),
-    "unused_textures": ("validate_gfx_references.py",),
+    "sprite_index": (*_GFX, "image_size.py"),
+    "unused_textures": _GFX,
     "variables": (
         *_CHECK_COMMON_MISTAKES,
         *_SPRITES,
-        "equipment_module_slots.py",
         "focus_geometry.py",
         "script_references.py",
         "validate_dynamic_tokens.py",

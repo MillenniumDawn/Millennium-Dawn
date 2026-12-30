@@ -13,6 +13,9 @@ Keep the change local, reuse existing behavior, and add only what the task needs
   Do not turn a few clear lines into a one-use wrapper.
 - Query existing game state instead of maintaining flags that mirror it. Keep flags
   for historical transitions or state the engine cannot otherwise answer.
+- Store the result of a choice in one variable, not one flag for each outcome.
+- Keep each system in one file per folder, with section comments. Do not add a file for
+  each feature.
 - Keep behavior-preserving cleanup separate from gameplay changes.
 - Remove unused code and commented-out blocks. Add a comment only for a non-obvious
   reason, in one short line. Do not narrate the code. The doc header on a scripted
@@ -29,13 +32,19 @@ Script `.txt` files use UTF-8 without BOM. English localisation `.yml` files use
 UTF-8 with BOM. Python tools must preserve LF when writing; see
 [Maintaining Tools](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/tools/README.md#maintaining-tools).
 
-> **Quick Tools**:
+> **Quick Tools**
 >
-> - Run `python3 tools/standardization/standardize.py focus` to auto-format focus trees
-> - Run `python3 tools/standardization/standardize.py event` to auto-format events
-> - Run `python3 tools/standardization/standardize.py decision` to auto-format decisions
-> - Run `python3 tools/standardization/standardize.py idea` to auto-format ideas
-> - Run `python3 tools/standardization/standardize.py technology` to auto-format technologies
+> From the repository root, run `python3 tools/standardization/standardize.py <command> <file>`. Pass `--output` to preview without overwriting the input.
+>
+> - `focus` formats national focus trees.
+> - `event` formats events.
+> - `decision` formats decisions and decision categories.
+> - `idea` formats ideas.
+> - `mio` formats military industrial organizations.
+> - `technology` formats technologies.
+> - `history` formats history and can reorder startup statements inside dated blocks.
+> - `indent` fixes tabs and spacing in AI equipment, characters, scripted effects, and scripted triggers.
+> - `localisation` reorganizes English localisation. Use `--mod-root` to override root detection.
 
 ---
 
@@ -210,7 +219,7 @@ Write only the properties the focus uses. An empty commented-out slot marker
 ## Best Practices
 
 - Use `fire_only_once` only when necessary
-- Include logging in `complete_effect`
+- Log each `complete_effect`, `remove_effect`, `timeout_effect`, and `cancel_effect` that runs an effect
 - Structure with clear `visible` and `available` conditions
 - Include `ai_will_do`
 
@@ -221,13 +230,19 @@ Write only the properties the focus uses. An empty commented-out slot marker
   naming the decision the block sits in.
 - Do not rename existing ids to fit these rules.
 
+## Decision and Category Layout
+
+- In `common/decisions/categories/`, define each category at the top level with its properties one tab in.
+- In `common/decisions/`, open a matching category at the top level. Put any category-level properties and each decision one tab in. Decision properties start at two tabs.
+- Keep existing category, decision, and property order. Group consecutive one-line decision properties, including compact one-line blocks. Leave one blank line between groups and multiline blocks. Category-level block properties and decisions each form a separate group. Keep comments with the properties they describe.
+- Make the decision ID log the first statement in an effect block. The formatter adds missing logs, drops empty or log-only effect blocks, and can convert root `factor` to `base` in multiline `ai_will_do`. Review those edits separately from formatting. For a formatting-only pass, follow the [review workflow](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/tools/standardization/README.md#integration-with-development-workflow).
+
 ## Example Decision
 
 ```hoiscript
 URA_world_opr = {
     allowed = { original_tag = URA }
     icon = GFX_decision_sovfed_button
-
     cost = 50
     days_remove = 400
 

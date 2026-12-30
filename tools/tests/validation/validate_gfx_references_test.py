@@ -6,7 +6,7 @@ import sys
 
 import pytest
 import validate_gfx_references as vg
-from shared.suite import broken_symlink, run_git, run_validator, write_under
+from shared.suite import broken_symlink, dds_stub, run_git, run_validator, write_under
 from shared_utils import extract_block_from_text
 from validate_gfx_references import Validator as GfxReferenceValidator
 from validator_common import Severity
@@ -1306,6 +1306,101 @@ def test_sprite_texture_folder_check_reports_only_staged_files(tmp_path):
     assert issues[0].severity == Severity.WARNING
 
 
+# --- designer icons and placeholder art -------------------------------------
+
+
+def _write_equipment(tmp_path, *slots):
+    body = "".join(
+        f"\t\t\tslot_{i} = {{ allowed_module_categories = {{ {slot} }} }}\n"
+        for i, slot in enumerate(slots)
+    )
+    _write(
+        tmp_path / "common/units/equipment/hulls.txt",
+        "equipments = {\n\thull = {\n\t\tmodule_slots = {\n" + body + "\t\t}\n\t}\n}\n",
+    )
+    return _write(
+        tmp_path / "common/units/equipment/modules/guns.txt",
+        "equipment_modules = {\n"
+        "\tlimit = { has_dlc = x }\n"
+        "\tgun = {\n\t\tcategory = guns\n\t}\n"
+        "}\n",
+    )
+
+
+_NO_GUN = ("Module 'gun' has no GFX_EMI_gun or GFX_SMI_gun sprite", 3)
+
+
+def _no_category(name, line):
+    icons = f"GFX_EMI_{name} or GFX_SMI_{name}"
+    return f"Module category '{name}' has no {icons} sprite", line
+
+
+@pytest.mark.parametrize(
+    "sprites, slots, expected",
+    [
+        pytest.param([], [], [_NO_GUN], id="module without an icon"),
+        pytest.param(["GFX_EMI_gun"], [], [], id="equipment prefix"),
+        pytest.param(["GFX_SMI_gun"], [], [], id="ship prefix"),
+        pytest.param(["GFX_EMI_gun"], ["guns", "guns guns"], [], id="lone category"),
+        pytest.param(
+            ["GFX_EMI_gun", "GFX_EMI_ammo"],
+            ["guns", "guns ammo", "ammo guns"],
+            [_no_category("guns", 5)],
+            id="category beside another reports once",
+        ),
+    ],
+)
+def test_designer_icons(tmp_path, sprites, slots, expected):
+    _write_equipment(tmp_path, *slots)
+    validator = _validator(tmp_path)
+    validator._check_designer_icons(set(sprites))
+
+    issues = _categories(validator, "missing-designer-icon")
+    assert [(i.message, i.line) for i in issues] == expected
+    assert {i.severity for i in issues} <= {Severity.WARNING}
+
+
+def test_staged_designer_icons_report_only_staged_files(tmp_path):
+    modules = _write_equipment(tmp_path, "guns ammo")
+    validator = _validator(tmp_path)
+    validator.staged_only = True
+    validator.staged_files = [modules]
+    validator._check_designer_icons(set())
+    assert [(i.message, i.line) for i in validator._issues] == [_NO_GUN]
+
+
+@pytest.mark.parametrize(
+    "line, expected",
+    [
+        ("# TODO: draw an icon", ["TODO: draw an icon"]),
+        ("spriteType = { ### PLACEHOLDER???", ["PLACEHOLDER???"]),
+        ("# TODO: Placeholders, draw both (#123)", []),
+        ("### Placeholder Doctrine ###", []),
+        ('texturefile = "gfx/a#TODO.dds"', []),
+    ],
+)
+def test_untracked_placeholder_comments(line, expected):
+    hits = vg.untracked_placeholder_comments("spriteTypes = {\n" + line + "\n}\n")
+    assert hits == [(comment, 2) for comment in expected]
+
+
+def test_run_reports_missing_icons_and_untracked_placeholders(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        vg, "_load_vanilla_sprite_manifest", lambda: frozenset({"GFX_EMI_ammo"})
+    )
+    _write_equipment(tmp_path, "guns ammo")
+    _write_gfx(
+        tmp_path, "a.gfx", "\t# TODO: draw it\n", _sprite("GFX_EMI_gun", "a.dds")
+    )
+    validator = run_validator(GfxReferenceValidator, tmp_path)
+
+    icons = _categories(validator, "missing-designer-icon")
+    assert [(i.message, i.line) for i in icons] == [_no_category("guns", 4)]
+    (comment,) = _categories(validator, "untracked-placeholder-art")
+    assert (comment.file, comment.line) == ("interface/a.gfx", 2)
+    assert comment.severity == Severity.WARNING
+
+
 # --- unused sprites ---------------------------------------------------------
 
 # case: (defined sprites, references, vanilla names, (category, sprite) per finding)
@@ -1918,3 +2013,96 @@ def test_leader_portrait_manifest_for_packaged_ci_workspace(tmp_path, monkeypatc
     validator._check_raw_leader_portraits([path])
     findings = _categories(validator, "unresolved-leader-portrait-file")
     assert [(item.file, item.line) for item in findings] == [(relative, 2)]
+
+
+def test_commander_portrait_entries_read_army_and_navy_pools():
+    text = (
+        "continent = {\n"
+        "\tname = europe\n"
+        '\tarmy = { male = { "GFX_a" # "GFX_commented"\n'
+        "\t\tGFX_bare } }\n"
+        "}\n"
+        '"AAA" = {\n'
+        '\tpolitical = { male = { "GFX_politician" } }\n'
+        '\tnavy = { female = { "gfx/leaders/raw.dds" } }\n'
+        "}\n"
+    )
+    assert vg.commander_portrait_entries(text) == [
+        ("GFX_a", 3),
+        ("GFX_bare", 4),
+        ("gfx/leaders/raw.dds", 8),
+    ]
+
+
+def _portrait_texture(tmp_path, rel, size):
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(dds_stub(*size))
+    return rel
+
+
+def test_commander_portraits_need_a_sized_large_and_small_sprite(tmp_path):
+    large, small = vg.LARGE_PORTRAIT_SIZE, vg.SMALL_PORTRAIT_SIZE
+    sprites = []
+    for name, large_size, small_size in (
+        ("GFX_good", large, small),
+        ("GFX_swapped", small, large),
+        ("GFX_lonely", large, None),
+    ):
+        sprites.append(
+            _sprite(
+                name, _portrait_texture(tmp_path, f"gfx/leaders/{name}.dds", large_size)
+            )
+        )
+        if small_size:
+            texture = f"gfx/leaders/small/{name}_small.dds"
+            sprites.append(
+                _sprite(
+                    f"{name}_small", _portrait_texture(tmp_path, texture, small_size)
+                )
+            )
+    sprites.append(_sprite("GFX_absent", "gfx/leaders/absent.dds"))
+    _write_gfx(tmp_path, "portraits.gfx", *sprites)
+    relative = "portraits/00_portraits.txt"
+    _write(
+        tmp_path / relative,
+        "continent = {\n\tname = europe\n\tarmy = { male = {\n"
+        '\t\t"GFX_good"\n\t\t"GFX_swapped"\n\t\t"GFX_lonely"\n'
+        '\t\t"GFX_absent"\n\t\t"GFX_undefined"\n\t\t"gfx/leaders/raw.dds"\n'
+        "\t} }\n}\n",
+    )
+    validator = _validator(tmp_path, workers=1, no_cache=True)
+    validator._build_gfx_definitions()
+    validator._check_commander_portraits()
+    findings = _categories(validator, "commander-portrait")
+    assert all(item.severity == Severity.ERROR for item in findings)
+    assert all(item.file == relative for item in findings)
+    assert [(item.line, item.message.split("' ", 1)[1]) for item in findings] == [
+        (5, "GFX_swapped texture is 38x51, not 156x210"),
+        (5, "GFX_swapped_small texture is 156x210, not 38x51"),
+        (6, "has no GFX_lonely_small sprite"),
+        (7, "has no GFX_absent_small sprite"),
+        (7, "GFX_absent texture 'gfx/leaders/absent.dds' was not found"),
+        (8, "is not defined in interface/*.gfx"),
+        (9, "is a raw path; use a GFX_ sprite"),
+    ]
+
+
+def test_commander_portrait_sizes_are_skipped_without_the_art(tmp_path):
+    (tmp_path / ".gfx-paths").write_bytes(
+        b"gfx/leaders/packaged.dds\0gfx/leaders/packaged_small.dds\0"
+    )
+    _write_gfx(
+        tmp_path,
+        "portraits.gfx",
+        _sprite("GFX_packaged", "gfx/leaders/packaged.dds"),
+        _sprite("GFX_packaged_small", "gfx/leaders/packaged_small.dds"),
+    )
+    _write(
+        tmp_path / "portraits" / "00_portraits.txt",
+        'continent = { navy = { male = { "GFX_packaged" } } }\n',
+    )
+    validator = _validator(tmp_path, workers=1, no_cache=True)
+    validator._build_gfx_definitions()
+    validator._check_commander_portraits()
+    assert _categories(validator, "commander-portrait") == []

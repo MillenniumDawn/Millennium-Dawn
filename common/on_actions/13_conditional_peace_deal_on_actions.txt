@@ -102,20 +102,16 @@ on_actions = {
 					ROOT = { has_war_with = FROM }
 				}
 				set_temp_variable = { CPD_SVP = FROM.FROM.state_strategic_value }
-				# Two-pass: first sum every enemy's army presence, then award each
-				# enemy a proportional share of the state's strategic value as VP.
-				# The previous single-pass divided by a running total, which gave
-				# 100% share to the first enemy iterated and shrinking fractions
-				# to the rest — awarding more VP than the state was worth.
+				# Count all armies first so the shares sum to the state's strategic value.
 				set_temp_variable = { CPD_VP_total = 0 }
-				ROOT = {
+				FROM = {
 					every_enemy_country = {
 						add_to_temp_variable = { CPD_VP_total = num_armies_in_state@FROM.FROM }
 					}
 				}
 				if = {
 					limit = { check_variable = { CPD_VP_total > 0 } }
-					ROOT = {
+					FROM = {
 						every_enemy_country = {
 							set_temp_variable = { CPD_VP_temp = num_armies_in_state@FROM.FROM }
 							set_temp_variable = { CPD_VP_temp = { value = CPD_VP_temp divide = CPD_VP_total multiply = CPD_SVP } }

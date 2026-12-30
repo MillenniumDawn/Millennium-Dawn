@@ -12,13 +12,21 @@ Also checks .gui `font = "x"` against the bitmapfonts declared in interface/*.gf
 
 Checks literal portrait filenames and gfx paths on create_country_leader.
 
+Checks that every generic general and admiral in portraits/*.txt is a GFX_
+sprite with a `_small` partner, both textures exist, and each texture that is
+on disk has its own portrait size.
+
 Also reports vanilla sprites, windows and elements that an MD file at a vanilla
 interface path drops, from vanilla_ui_paths.txt.
+
+Warns on equipment modules and module categories the designer has no icon for, and
+on TODO or PLACEHOLDER comments in interface/*.gfx that name no issue.
 """
 
 import glob
 import os
 import re
+import struct
 import subprocess
 import sys
 from functools import lru_cache
@@ -26,8 +34,17 @@ from pathlib import Path
 from typing import Callable, Dict, FrozenSet, Iterator, List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "assets"))
 
 import disk_cache
+from equipment_module_slots import (
+    _CATEGORY_TOKEN_RE,
+    _iter_blocks,
+    _iter_named_blocks,
+    _top_level_category,
+    blank_comments,
+)
+from model_standards import PORTRAIT_SIZES
 from shared_utils import COUNTRY_TAG_ASSIGNMENT_LINE_RE as _COUNTRY_TAG_RE
 from shared_utils import (
     blank_quoted_strings,
@@ -646,6 +663,50 @@ def _load_module_icon_names(mod_path: str) -> FrozenSet[str]:
     return _load_equipment_tree(mod_path)[1]
 
 
+def designer_module_sites(raw: str) -> List[Tuple[str, int]]:
+    """Return (name, line) for every module an equipment_modules file defines."""
+    text = blank_comments(raw)
+    offsets = compute_line_offsets(text)
+    return [
+        (name, line_for_offset(offsets, start))
+        for lo, hi in _iter_named_blocks(text, 0, len(text), "equipment_modules")
+        for name, body_lo, body_hi, start in _iter_blocks(text, lo, hi)
+        if _top_level_category(text, body_lo, body_hi)
+    ]
+
+
+def designer_category_sites(raw: str) -> List[Tuple[str, int]]:
+    """Return (name, line) for every category offered next to another in a hull slot.
+
+    The designer shows no category icon in a slot with a single category.
+    """
+    text = blank_comments(raw)
+    offsets = compute_line_offsets(text)
+    sites: List[Tuple[str, int]] = []
+    for lo, hi in _iter_named_blocks(text, 0, len(text), "allowed_module_categories"):
+        tokens = list(_CATEGORY_TOKEN_RE.finditer(text, lo, hi))
+        if len({token.group() for token in tokens}) > 1:
+            sites.extend(
+                (token.group(), line_for_offset(offsets, token.start()))
+                for token in tokens
+            )
+    return sites
+
+
+_ART_TODO_RE = re.compile(r"\b(?:TODO|PLACEHOLDERS?)\b")
+_ISSUE_REF_RE = re.compile(r"#\d+")
+
+
+def untracked_placeholder_comments(raw: str) -> List[Tuple[str, int]]:
+    """Return (comment, line) for every TODO or PLACEHOLDER comment naming no issue."""
+    hits: List[Tuple[str, int]] = []
+    for number, line in enumerate(raw.splitlines(), 1):
+        comment = line[len(strip_inline_comment(line)) :].lstrip("#").strip()
+        if _ART_TODO_RE.search(comment) and not _ISSUE_REF_RE.search(comment):
+            hits.append((comment, number))
+    return hits
+
+
 def _unit_category_names_from_text(raw: str) -> List[str]:
     """Return every token listed inside a `sub_unit_categories = { }` block."""
     text = _HASH_COMMENT.sub("", raw)
@@ -875,6 +936,47 @@ def raw_leader_portrait_paths(text: str) -> List[Tuple[str, int]]:
                 (value, line_for_offset(offsets, body_offset + picture.start()))
             )
     return hits
+
+
+_COMMANDER_POOL = re.compile(r"\b(?:army|navy)\s*=\s*\{")
+_GENDER_POOL = re.compile(r"\b(?:male|female)\s*=\s*\{")
+_PORTRAIT_ENTRY = re.compile(r'"([^"\n]*)"|([^\s{}"=]+)')
+LARGE_PORTRAIT_SIZE, SMALL_PORTRAIT_SIZE = PORTRAIT_SIZES
+
+
+def commander_portrait_entries(text: str) -> List[Tuple[str, int]]:
+    """Entries of the army and navy pools in a portraits/*.txt file."""
+    raw = strip_comments(text)
+    script = blank_quoted_strings(raw)
+    offsets = compute_line_offsets(raw)
+    hits = []
+    for pool in _COMMANDER_POOL.finditer(script):
+        body, end = extract_block_from_text(script, pool.end() - 1)
+        if end == -1:
+            continue
+        for gender in _GENDER_POOL.finditer(body):
+            start = pool.end() + gender.end()
+            entries, close = extract_block_from_text(script, start - 1)
+            if close == -1:
+                continue
+            for entry in _PORTRAIT_ENTRY.finditer(raw, start, close - 1):
+                hits.append(
+                    (_quoted_or_bare(entry), line_for_offset(offsets, entry.start()))
+                )
+    return hits
+
+
+def dds_size(path: str) -> Optional[Tuple[int, int]]:
+    """(width, height) from a DDS header, or None when the file is not readable."""
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(20)
+    except OSError:
+        return None
+    if len(head) < 20 or not head.startswith(b"DDS "):
+        return None
+    height, width = struct.unpack_from("<II", head, 12)
+    return width, height
 
 
 def _split_gfx_paths(data: bytes) -> List[str]:
@@ -1803,6 +1905,69 @@ class Validator(BaseValidator):
             category="sprite-texture-folder",
         )
 
+    def _check_designer_icons(self, defined: Set[str]) -> None:
+        """Report modules and module categories the equipment designer has no icon for.
+
+        Each name reports once, at its first site. Under --staged, only sites in
+        staged files report.
+        """
+        self._log_section("Checking equipment designer module and category icons")
+        staged_rel = self._staged_rel()
+        root = os.path.join(self.mod_path, "common", "units", "equipment")
+        findings = []
+        for label, folder, parse in (
+            ("Module", os.path.join(root, "modules"), designer_module_sites),
+            ("Module category", root, designer_category_sites),
+        ):
+            seen: Set[str] = set()
+            for filepath in _iter_txt_files(folder, recursive=False):
+                rel = os.path.relpath(filepath, self.mod_path)
+                for name, line in parse(_read_raw(filepath) or ""):
+                    if name in seen:
+                        continue
+                    seen.add(name)
+                    icons = (f"GFX_EMI_{name}", f"GFX_SMI_{name}")
+                    if defined.isdisjoint(icons) and (
+                        staged_rel is None or rel in staged_rel
+                    ):
+                        findings.append(
+                            (
+                                f"{label} '{name}' has no {' or '.join(icons)} sprite",
+                                rel,
+                                line,
+                            )
+                        )
+        self._report(
+            findings,
+            ok_msg="Every designer module and category has an icon.",
+            fail_msg=f"Designer icons missing ({len(findings)} total):",
+            severity=Severity.WARNING,
+            category="missing-designer-icon",
+        )
+
+    def _check_placeholder_comments(self) -> None:
+        """Report TODO and PLACEHOLDER comments in .gfx files that name no issue."""
+        self._log_section("Checking placeholder art comments in interface/*.gfx")
+        findings = [
+            (
+                f"Placeholder comment '{comment}' names no issue; file one and add"
+                " its number on this line, such as (#1234)",
+                os.path.relpath(filepath, self.mod_path),
+                line,
+            )
+            for filepath in self._collect_files(["interface/**/*.gfx"])
+            for comment, line in untracked_placeholder_comments(
+                _read_raw(filepath) or ""
+            )
+        ]
+        self._report(
+            findings,
+            ok_msg="Every placeholder art comment names an issue.",
+            fail_msg=f"Placeholder art with no issue ({len(findings)} total):",
+            severity=Severity.WARNING,
+            category="untracked-placeholder-art",
+        )
+
     def _check_undefined_fonts(self) -> None:
         """Report .gui `font = "x"` naming a bitmapfont nothing declares.
 
@@ -2245,6 +2410,55 @@ class Validator(BaseValidator):
             category="unresolved-leader-portrait-file",
         )
 
+    def _check_commander_portraits(self) -> None:
+        self._log_section("Checking generic general and admiral portraits")
+        textures = {name: texture for name, _f, texture, _l in self._mod_defs}
+        paths = _portrait_texture_paths(self.mod_path, use_git=True)
+        findings = []
+        for filepath in self._collect_files(["portraits/*.txt"], ignore_staged=True):
+            text = _read_raw(filepath)
+            if text is None:
+                continue
+            rel = os.path.relpath(filepath, self.mod_path)
+            for name, line in commander_portrait_entries(text):
+                problems = []
+                if not name.startswith("GFX_"):
+                    problems.append("is a raw path; use a GFX_ sprite")
+                elif name not in textures:
+                    problems.append("is not defined in interface/*.gfx")
+                else:
+                    small = name + "_small"
+                    if small not in textures:
+                        problems.append(f"has no {small} sprite")
+                    for sprite, size in (
+                        (name, LARGE_PORTRAIT_SIZE),
+                        (small, SMALL_PORTRAIT_SIZE),
+                    ):
+                        texture = textures.get(sprite, "").replace("\\", "/")
+                        if not texture:
+                            continue
+                        if texture not in paths:
+                            problems.append(
+                                f"{sprite} texture '{texture}' was not found"
+                            )
+                            continue
+                        actual = dds_size(os.path.join(self.mod_path, texture))
+                        if actual and actual != size:
+                            problems.append(
+                                f"{sprite} texture is {actual[0]}x{actual[1]}, "
+                                f"not {size[0]}x{size[1]}"
+                            )
+                findings.extend(
+                    (f"Portrait '{name}' {problem}", rel, line) for problem in problems
+                )
+        self._report(
+            findings,
+            ok_msg="Every generic general and admiral has a large and small portrait",
+            fail_msg="Generic general and admiral portraits:",
+            severity=Severity.ERROR,
+            category="commander-portrait",
+        )
+
     def run_validations(self) -> None:
         defined, mod_defined = self._build_gfx_definitions()
         # Case-insensitive index of mod-only sprites — never suggest a
@@ -2253,7 +2467,10 @@ class Validator(BaseValidator):
 
         self._check_duplicate_definitions()
         self._check_sprite_texture_folders()
+        self._check_designer_icons(defined)
+        self._check_placeholder_comments()
         self._check_undefined_fonts()
+        self._check_commander_portraits()
 
         gui_refs = self._collect_gui_refs(defined)
         sgui_refs = self._collect_sgui_refs(defined)

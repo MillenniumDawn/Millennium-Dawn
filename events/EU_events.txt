@@ -46,6 +46,8 @@ country_event = {
 	is_triggered_only = yes
 	minor_flavor = yes
 
+	trigger = { has_idea = EU_member }
+
 	option = {
 		name = EUvote.3.a
 		log = "[GetDateText]: [ROOT.GetTag]: event EUvote.3.a"
@@ -61,6 +63,8 @@ country_event = {
 	picture = GFX_european_council
 	is_triggered_only = yes
 	minor_flavor = yes
+
+	trigger = { has_idea = EU_member }
 
 	option = {
 		name = EUvote.4.a
@@ -165,6 +169,28 @@ country_event = {
 	is_triggered_only = yes
 
 	immediate = { focus_EU111_QMV_result = yes }
+}
+
+# Resolves expired Council and Parliament votes, fired by EU_close_expired_votes
+country_event = {
+	id = EUvote.8
+	hidden = yes
+	is_triggered_only = yes
+
+	immediate = {
+		if = {
+			limit = { EU_council_vote_expired = yes }
+			apply_EU_QMV_result = yes
+		}
+		if = {
+			limit = { EU_parliament_vote_expired = yes }
+			if = {
+				limit = { check_variable = { var = global.active_MEP_Support value = global.MEP_Majority compare = greater_than_or_equals } }
+				EU_finalize_passed_agenda = yes
+			}
+			else = { EU_drop_parliament_agenda = yes }
+		}
+	}
 }
 
 # Budget Draft in 7 days

@@ -53,22 +53,18 @@ ai_repay_debt = {
 		set_temp_variable = { ai_debt_reserve_min = { value = gdp_total multiply = 0.02 max = 1 } }
 		# A year of runway; automated_debt_taker borrows >=1% of GDP with a 1% fee on any dip below zero
 		set_temp_variable = { ai_debt_deficit_runway = { value = treasury_rate multiply = -52 max = 0 } }
-		if = { limit = { check_variable = { treasury > debt } }
-			set_temp_variable = { ai_debt_full_payoff_buffer = { value = debt add = ai_debt_reserve_min add = ai_debt_deficit_runway } }
-			set_temp_variable = { ai_debt_cash_after_payoff = { value = treasury subtract = debt } }
-		}
 
 		# Treasury already covers the whole debt: clear it in one payment if cash after payoff leaves an operating runway
 		if = {
 			limit = {
 				check_variable = { treasury > debt }
 				OR = {
-					check_variable = { var = ai_debt_cash_after_payoff value = ai_race_ai_savings_target compare = greater_than_or_equals }
+					check_expr = { value = treasury subtract = debt greater_than_or_equals = ai_race_ai_savings_target }
 					ai_race_ai_expansion_permitted = no
 				}
 				OR = {
 					NOT = { check_variable = { treasury_rate < 0 } }
-					check_variable = { treasury > ai_debt_full_payoff_buffer }
+					check_expr = { value = debt add = ai_debt_reserve_min add = ai_debt_deficit_runway less_than = treasury }
 				}
 			}
 			set_temp_variable = { ai_debt_payment = debt }
@@ -113,10 +109,8 @@ ai_repay_debt = {
 				set_temp_variable = { ai_debt_payment = { value = treasury subtract = ai_debt_reserve min = debt } }
 
 				# Capping the threshold at the remainder lets the final instalment clear the debt
-				set_temp_variable = { ai_debt_payment_min = { value = gdp_total multiply = 0.005 max = 0.01 min = debt } }
-
 				if = {
-					limit = { check_variable = { var = ai_debt_payment value = ai_debt_payment_min compare = greater_than_or_equals } }
+					limit = { check_expr = { value = gdp_total multiply = 0.005 max = 0.01 min = debt less_than_or_equals = ai_debt_payment } }
 					subtract_from_variable = { treasury = ai_debt_payment }
 					subtract_from_variable = { debt = ai_debt_payment }
 					if = { limit = { check_variable = { debt < 0.001 } }
@@ -261,16 +255,13 @@ sell_international_investments = {
 }
 
 enable_automatic_debt_repayment_effect = {
-	if = {
-		limit = {
-			NOT = { has_country_flag = automatically_pay_off_debt_enabled }
-		}
-		set_country_flag = automatically_pay_off_debt_enabled
+	if = { limit = { check_variable = { auto_debt_repayment_rate = 1 } }
+		set_variable = { auto_debt_repayment_rate = 0 }
 	}
 	else = {
-		clr_country_flag = automatically_pay_off_debt_enabled
+		add_to_variable = { auto_debt_repayment_rate = 0.25 }
 	}
-	ingame_update_setup = yes
+	update_money_dirty_variable = yes
 }
 
 increment_global_reserve_currency = {

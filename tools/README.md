@@ -114,7 +114,8 @@ stops there instead of finding an enclosing repository. A tool that installs,
 configures, or writes to default paths also gets a module fixture that points
 those defaults at `tmp_path`. `dev_setup_test.py` also refuses any command a test
 did not stub.
-A test that reads live game files goes in `tools/tests/content/`. CI runs that
+A test that reads live game files goes in `tools/tests/content/`. It checks a rule over
+all matching content and never pins a country, ID or count. CI runs that
 directory once, in the `Content tests` job, on tools or game content changes. The
 tools test jobs skip it and check out only the game paths listed in the
 `tools-tests` checkout in `test-suite.yml`, which two live readers need:
@@ -395,7 +396,7 @@ tools/
 ├── publishing/        Steam Workshop publishing
 ├── report_lib/        PR validation report renderer + GitHub Checks API client
 ├── shared/            Test harness helpers and repo-anchored paths
-├── standardization/   Auto-standardizers for focuses, events, decisions, ideas
+├── standardization/   Script and localisation formatters
 ├── tests/             All Python tests for tools/ (root scripts plus domain subdirs)
 ├── types/             Type definitions
 ├── validation/        Content validators (events, decisions, variables, etc.)
@@ -512,7 +513,9 @@ direct compatibility entry point.
 
 ### Standardization (`standardization/`)
 
-Auto-standardizers for focus trees, events, decisions, and ideas. See `standardization/README.md` for details.
+Format focus trees, events, decisions and categories, ideas, MIOs, technologies,
+history, and English localisation. The `indent` command fixes tabs and spacing on
+script paths without block layout rules. See the [standardization guide](standardization/README.md) for commands and review steps.
 
 ### Assets (`assets/`)
 
@@ -530,18 +533,26 @@ DDS conversion, GFX entry generation, texture and flag tools.
 | **flag-reference-checker.py**  | Validates flag references across the mod                                          |
 | **gfx_entry_generator_gui.py** | GFX sprite entry generator with GUI, calls into the root `gfx_entry_generator.py` |
 | **mesh_cap.py**                | Hard triangle cap behind `optimize_mesh.py --max-triangles`, part by part         |
+| **mesh_interiors.py**          | Removes faces no camera reaches, treating back faces as not drawn                 |
+| **mesh_pose.py**               | Advisory animated seam and coverage checks for `optimise_models.py pose`          |
+| **mesh_review.py**             | Review gate: topology, UVs, render metrics, per-instance weight and integrity     |
 | **model_standards.py**         | Triangle targets, error limits and texture rules shared by the model tools        |
+| **optimise_models.py**         | Batch cut with Blender renders and a review gate; `check` compares any two meshes |
 | **optimize_mesh.py**           | Repairs and simplifies the mesh files you name, guarding thin parts               |
 | **pdx_mesh.py**                | Reader and writer for Paradox binary `.mesh` files                                |
 | **resize_decision_icons.py**   | Resizes wrong-slot decision icon art in place or as a sibling sprite              |
 | **state_gfx.py**               | Extracts province colors from state files and renders them on the map             |
+
+See the [model review CLI guide](assets/model-review.md) for binding manifests, pose coverage,
+protected detail, exported mesh and DDS comparisons, and the apply preflight.
 
 The model tools read their limits from `model_standards.py`, which mirrors the
 [3D Model Performance Guidelines](../docs/src/content/resources/3d-model-performance-guidelines.md).
 `audit_models.py` only reports. `optimize_mesh.py` takes mesh files, never folders, and
 prints what would change unless you pass `--write`. Do not run it over the whole model
 tree: check each changed model in game before committing it. Both need the `analysis`
-group; simplification also needs the `mesh` group.
+group; simplification also needs the `mesh` group. `mesh_interiors.py` follows the same
+rules and needs the `mesh` group for its ray casts.
 
 `optimize_mesh.py --max-triangles N` goes further for models the guarded pass leaves over
 N. It cuts every connected part in proportion and may merge across hard edges and texture
