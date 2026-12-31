@@ -396,39 +396,18 @@ defined_text = {
 
 # AI Acceptance Breakdown Scripted Loc
 defined_text = {
+	name = CPD_ai_accept_recent_refusal
+
+	text = {
+		trigger = { CPD_calculate_recent_refusal = yes }
+		localization_key = "CPD_ai_accept_recent_refusal_tt"
+	}
+}
+defined_text = {
 	name = CPD_ai_accept_economic_cost
 
 	text = {
-		trigger = {
-			# Mirrors CPD_AI_will_accept_calculation in 00_peace_deal_triggers.txt.
-			# Both must use CPD_IR_temp (additions to econ_temp would never init
-			# and never roll up to the engine's acceptance score).
-			set_temp_variable = { CPD_IR_temp = var:THIS.interest_rate }
-			if = {
-				limit = { has_active_mission = debt_default_main_mission }
-				add_to_temp_variable = { CPD_IR_temp = 5 }
-			}
-			if = {
-				limit = { check_variable = { CPD_IR_temp > 14.99 } }
-				add_to_temp_variable = { CPD_IR_temp = 10 }
-			}
-			else_if = {
-				limit = { check_variable = { CPD_IR_temp > 12.99 } }
-				add_to_temp_variable = { CPD_IR_temp = 8 }
-			}
-			else_if = {
-				limit = { check_variable = { CPD_IR_temp > 9.99 } }
-				add_to_temp_variable = { CPD_IR_temp = 6 }
-			}
-			else_if = {
-				limit = { check_variable = { CPD_IR_temp > 7.99 } }
-				add_to_temp_variable = { CPD_IR_temp = 4 }
-			}
-			else_if = {
-				limit = { check_variable = { CPD_IR_temp > 4.99 } }
-				add_to_temp_variable = { CPD_IR_temp = 2 }
-			}
-		}
+		trigger = { CPD_calculate_economic_acceptance = yes }
 		localization_key = "CPD_ai_accept_economic_cost_tt"
 	}
 }
@@ -454,23 +433,16 @@ defined_text = {
 	name = CPD_ai_accept_relative_strength
 
 	text = {
-		trigger = {
-			set_temp_variable = {
-				var = CPD_RSB_temp
-				value = {
-					value = THIS.enemies_strength_ratio@ROOT
-					multiply = 100
-					round = yes
-					subtract = 100
-					clamp = { min = -500 max = 1000 }
-				}
-			}
-			if = {
-				limit = { ROOT = { NOT = { is_in_faction = yes } } }
-				set_temp_variable = { CPD_RSB_temp = { value = CPD_RSB_temp multiply = 0.25 round = yes } }
-			}
-		}
+		trigger = { CPD_calculate_relative_strength = yes }
 		localization_key = "CPD_ai_accept_relative_strength_tt"
+	}
+}
+defined_text = {
+	name = CPD_ai_accept_full_annexation_aversion
+
+	text = {
+		trigger = { CPD_calculate_full_annexation_aversion = yes }
+		localization_key = "CPD_ai_accept_full_annexation_aversion_tt"
 	}
 }
 defined_text = {
@@ -500,7 +472,7 @@ defined_text = {
 			set_temp_variable = {
 				var = CPD_RBW_temp
 				value = {
-					value = ROOT.CPD_VP@PREV
+					value = ROOT.CPD_VP@THIS
 					subtract = THIS.CPD_VP@ROOT
 					round = yes
 					clamp = { min = -150 max = 150 }
@@ -514,34 +486,7 @@ defined_text = {
 	name = CPD_ai_accept_sender_contribution
 
 	text = {
-		trigger = {
-			set_temp_variable = { CPD_SWC_temp = 0 }
-			set_temp_variable = { CPD_cost_raw_temp = ROOT.CPD_total_cost_of_built_peace_deal }
-			if = {
-				limit = {
-					NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-					check_variable = { CPD_cost_raw_temp > 0 }
-					check_variable = { ROOT.CPD_VP@PREV < 1 }
-				}
-				set_temp_variable = { CPD_SWC_temp = -100 }
-			}
-			else_if = {
-				limit = {
-					NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-					check_variable = { CPD_cost_raw_temp > 5 }
-					check_variable = { ROOT.CPD_VP@PREV < 10 }
-				}
-				set_temp_variable = { CPD_SWC_temp = -50 }
-			}
-			else_if = {
-				limit = {
-					NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-					check_variable = { CPD_cost_raw_temp > 10 }
-					check_variable = { ROOT.CPD_VP@PREV < 25 }
-				}
-				set_temp_variable = { CPD_SWC_temp = -25 }
-			}
-		}
+		trigger = { CPD_calculate_sender_contribution = yes }
 		localization_key = "CPD_ai_accept_sender_contribution_tt"
 	}
 }
@@ -741,7 +686,7 @@ defined_text = {
 				limit = { ROOT = { has_country_flag = CPD_regime_change_demand } }
 				set_temp_variable = { CPD_RC_aversion_temp = -80 }
 				if = {
-					limit = { check_variable = { party_pop_array^ruling_party < 0.4 } }
+					limit = { CPD_receiver_has_weak_ruling_party = yes }
 					add_to_temp_variable = { CPD_RC_aversion_temp = 30 }
 				}
 			}
@@ -846,21 +791,21 @@ defined_text = {
 					value = 0
 					if = {
 						limit = {
-							value = difficulty
+							value = global.difficulty
 							less_than = 1
 						}
 						add = 15
 					}
 					if = {
 						limit = {
-							value = difficulty
+							value = global.difficulty
 							greater_than = 2
 						}
 						subtract = 15
 					}
 					if = {
 						limit = {
-							value = difficulty
+							value = global.difficulty
 							greater_than = 1
 						}
 						subtract = 15

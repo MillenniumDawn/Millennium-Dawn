@@ -6,10 +6,12 @@ A math expression is the value of a variable effect, wrapped in a block:
 `set_variable = { var = X value = { ... } }` (short form). The engine parses
 a malformed expression to 0.0 with no in-game signal — only `script_math`
 errors in error.log — and one bad expression desyncs the parser for the rest
-of the file. Two documented parser traps:
+of the file. Three documented parser traps:
 
 * math statements written as siblings of the effect's `var =`/`value =`
   instead of inside the expression block (see hoi4-data-structures.md);
+* a trigger as the `limit` of an `if` inside an expression, which can also
+  stop the game while loading;
 * `FROM.<var>` reads inside an expression, which parse but return 0
   (#2464). Plain `set_temp_variable = { x = FROM.y }` copies are valid and
   not reported.
@@ -97,6 +99,9 @@ EXPR_STATEMENTS = SIBLING_OPERATORS | frozenset({"value", "limit", "named_collec
 # A FROM-bound variable read: `FROM.debt_bailout`, `FROM.FROM.x`. A bare FROM
 # (scope block, scope comparison) is not a variable read.
 FROM_READ_RE = re.compile(r"(?<![A-Za-z0-9_.])FROM(?:\.[A-Za-z0-9_]+)+")
+
+# The engine rejects any expression, a `limit` included, that does not open this way.
+_EXPR_START_RE = re.compile(r"\s*value\s*=")
 
 # The expression statement and the two effects, all of which take min/max.
 CLAMP_RE = re.compile(
@@ -535,7 +540,7 @@ def _divisor_finding(
 def _check_expression(
     expr: str, base_line: int, findings: List[Finding], inputs=None, depth: int = 0
 ) -> None:
-    """Report FROM reads and optional divisor findings in one expression subtree."""
+    """Report trigger limits, FROM reads and optional divisor findings in one subtree."""
     if depth > 20:
         return
     for key, value, is_block, offset in _iter_statements(expr):
@@ -548,6 +553,17 @@ def _check_expression(
                     "`FROM.<var>` inside a math expression parses but reads 0 "
                     "at runtime — copy FROM.<var> into a temp variable at "
                     "effect level first",
+                )
+            )
+        if key == "limit" and is_block and not _EXPR_START_RE.match(value):
+            findings.append(
+                (
+                    line,
+                    "math-limit-trigger",
+                    "`limit` inside a math expression must start with `value =`; a "
+                    "trigger there zeroes the result and can stop the game while "
+                    "loading. Compare with `value = x greater_than = y`, or test the "
+                    "trigger in an `if` outside the expression",
                 )
             )
         if key == "divide" and inputs is not None:
