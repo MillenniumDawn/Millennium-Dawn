@@ -6,15 +6,72 @@ Standardizes HOI4 military industrial organization files according to
 Millennium Dawn coding standards.
 """
 
+import re
 from typing import Any, Dict, List
 
 from common_utils import BaseStandardizer, opener_with_comment, run_standardizer
 from shared_utils import (
+    blank_quoted_strings,
     collapse_or_compact,
     compact_block,
     extract_block,
+    iter_direct_child_blocks,
+    iter_statement_ops,
     normalize_spacing,
+    strip_comments,
+    strip_inline_comment,
 )
+
+_UPGRADE_PAYMENTS = (
+    "expenditure_for_mio_upgrade",
+    "expenditure_medium_for_mio_upgrade",
+    "expenditure_large_for_mio_upgrade",
+)
+_COMPLETION_BLOCK = re.compile(r"\b(\w+)\s*=\s*\{")
+
+
+def _has_mio_payment(body: str) -> bool:
+    for key, op, value, block in iter_statement_ops(body):
+        if op != "=":
+            continue
+        if value == "yes" and key in _UPGRADE_PAYMENTS:
+            return True
+        if key == "hidden_effect" and block and _has_mio_payment(block):
+            return True
+    return False
+
+
+def _without_legacy_payments(body: str) -> str:
+    # Keep offsets into the original script, including comments and quoted strings.
+    clean = blank_quoted_strings(
+        "\n".join(
+            strip_inline_comment(line).ljust(len(line)) for line in body.split("\n")
+        )
+    )
+    kept = []
+    start = 0
+    blocks = list(iter_direct_child_blocks(clean, _COMPLETION_BLOCK))
+    for index, (match, _, closing) in enumerate(blocks):
+        if match.start() < start:
+            continue
+        block = clean[match.start() : closing + 1]
+        if "free_trait_picks" not in block and "small_expenditure" not in block:
+            continue
+        if _has_mio_payment(block):
+            continue
+        # Drop the legacy choice as a unit, even if one branch displays a payment.
+        if match[1] == "if" and "free_trait_picks" in block and index + 1 < len(blocks):
+            other, opening, end = blocks[index + 1]
+            if (
+                other[1] == "else"
+                and not clean[closing + 1 : other.start()].strip()
+                and "small_expenditure" in clean[opening + 1 : end]
+            ):
+                closing = end
+        kept.append(body[start : match.start()])
+        start = closing + 1
+    kept.append(body[start:])
+    return "".join(kept)
 
 
 class MIOStandardizer(BaseStandardizer):
@@ -222,54 +279,34 @@ class MIOStandardizer(BaseStandardizer):
         return result
 
     def normalize_on_complete(self, block_lines: List[str]) -> List[str]:
-        """Normalize on_complete blocks to use expenditure_for_mio_upgrade = yes, preserving other content"""
-        content = " ".join(line.strip() for line in block_lines if line.strip())
-        if not content.startswith("on_complete"):
-            return block_lines
+        """Replace legacy free-pick handling without reordering modern payments."""
+        content = blank_quoted_strings(strip_comments("\n".join(block_lines)))
         if (
-            "free_trait_picks" not in content
-            and "expenditure_for_mio_upgrade" not in content
+            not content.lstrip().startswith("on_complete")
+            or "free_trait_picks" not in content
         ):
             return block_lines
-
         indent = block_lines[0][: len(block_lines[0]) - len(block_lines[0].lstrip())]
         inner_indent = indent + "\t"
 
-        # Collect non-expenditure inner content
-        other_lines = []
-        i = 1
-        while i < len(block_lines) - 1:
-            line = block_lines[i]
-            stripped = line.strip()
-            if not stripped:
-                i += 1
-                continue
-
-            if stripped.startswith("expenditure_for_mio_upgrade"):
-                i += 1
-            elif "{" in stripped:
-                sub, next_i = extract_block(block_lines, i)
-                sub_content = " ".join(l.strip() for l in sub if l.strip())
-                if (
-                    "free_trait_picks" in sub_content
-                    or "small_expenditure" in sub_content
-                ):
-                    i = next_i
-                else:
-                    other_lines.extend(sub)
-                    i = next_i
+        text = "\n".join([*block_lines[:-1], strip_inline_comment(block_lines[-1])])
+        body = text.partition("{")[2].rpartition("}")[0]
+        remaining = _without_legacy_payments(body)
+        if len(block_lines) == 1:
+            if remaining == body:
+                if _has_mio_payment(content.partition("{")[2]):
+                    return block_lines
+                remaining = ""
             else:
-                other_lines.append(line)
-                i += 1
-
+                remaining = inner_indent + remaining.strip()
+        other_lines = [line.rstrip() for line in remaining.splitlines() if line.strip()]
         if not other_lines:
             return [f"{indent}on_complete = {{ expenditure_for_mio_upgrade = yes }}"]
 
-        result = [f"{indent}on_complete = {{"]
-        for line in other_lines:
-            if line.strip():
-                result.append(line.rstrip())
-        result.append(f"{inner_indent}expenditure_for_mio_upgrade = yes")
+        result = [f"{indent}on_complete = {{", *other_lines]
+        kept_content = blank_quoted_strings(strip_comments("\n".join(other_lines)))
+        if not _has_mio_payment(kept_content):
+            result.append(f"{inner_indent}expenditure_for_mio_upgrade = yes")
         result.append(f"{indent}}}")
         return result
 
