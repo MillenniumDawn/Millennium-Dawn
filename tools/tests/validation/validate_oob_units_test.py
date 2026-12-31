@@ -1137,6 +1137,39 @@ def test_named_variant_refs_respect_dlc_country_context():
     )
 
 
+def test_named_variant_refs_sibling_else_inside_another_if():
+    source = (
+        "history/countries/SOV - Russia.txt",
+        created_variant_spans(
+            'if = { limit = { has_dlc = "By Blood Alone" } '
+            'create_equipment_variant = { name = "MiG-X" '
+            "type = medium_plane_airframe_1 } } else = { "
+            'create_equipment_variant = { name = "MiG-X" '
+            "type = small_plane_airframe_1 } }"
+        ),
+    )
+    by_tag, wildcard = build_variant_name_index([source])
+    content = (
+        "effect = { if = { limit = { has_war = yes } "
+        'if = { limit = { has_dlc = "By Blood Alone" } '
+        "add_equipment_to_stockpile = { type = medium_plane_airframe_1 "
+        'variant_name = "MiG-X" amount = 12 producer = SOV } } else = { '
+        "add_equipment_to_stockpile = { type = small_plane_airframe_1 "
+        'variant_name = "MiG-X" amount = 12 producer = SOV } } } }'
+    )
+
+    assert (
+        check_named_variant_refs(
+            content,
+            by_tag,
+            wildcard,
+            source_path="common/scripted_effects/test.txt",
+            variant_registry=build_variant_registry([source]),
+        )
+        == []
+    )
+
+
 def _archetype_message(producer):
     return (
         f"'convoy' is an archetype but is attributed to {producer}, "
