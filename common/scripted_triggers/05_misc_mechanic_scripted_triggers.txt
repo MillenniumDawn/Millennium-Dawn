@@ -16,13 +16,59 @@ has_cached_guarantor = {
 	}
 }
 
-# Misc AI
-ai_can_exceed_equipment_stockpile_cap = {
+# Trigger: ai_equipment_passes_fixed_stockpile_cap
+# Purpose: Apply the fixed cap in a threatened wartime country with at most three civilian factories.
+# Parameters:
+# - ai_production_archetype: synchronized equipment archetype token
+# - ai_production_stockpile_cap: exclusive upper bound on stored equipment
+ai_equipment_passes_fixed_stockpile_cap = {
 	OR = {
 		has_war = no
 		we_are_being_justified_against_or_wargoal_against_us = no
 		num_of_civilian_factories > 3
+		meta_trigger = {
+			text = { has_equipment = { [EQUIPMENT] < [CAP] } }
+			EQUIPMENT = "[?ai_production_archetype.GetTokenKey]"
+			CAP = "[?ai_production_stockpile_cap|.0]"
+		}
 	}
+}
+
+# Trigger: ai_equipment_passes_wartime_stockpile_floor
+# Purpose: Require a stockpile reserve during war.
+# Parameters:
+# - ai_production_archetype: synchronized equipment archetype token
+# - ai_production_wartime_floor: exclusive lower bound on stored equipment
+ai_equipment_passes_wartime_stockpile_floor = {
+	OR = {
+		has_war = no
+		meta_trigger = {
+			text = { has_equipment = { [EQUIPMENT] > [FLOOR] } }
+			EQUIPMENT = "[?ai_production_archetype.GetTokenKey]"
+			FLOOR = "[?ai_production_wartime_floor|.0]"
+		}
+	}
+}
+
+# Trigger: ai_equipment_stockpile_below_army_target_cap
+# Purpose: Check whether reserves are below 80% of the army's equipment target.
+# Parameters:
+# - ai_production_archetype: synchronized equipment archetype token
+ai_equipment_stockpile_below_army_target_cap = {
+	check_expr = { value = num_target_equipment_in_armies_k@var:ai_production_archetype multiply = 800 greater_than = num_equipment@var:ai_production_archetype }
+}
+
+# Trigger: ai_equipment_passes_army_stockpile_checks
+# Purpose: Require at least 95% of the army target to be fielded and apply its reserve cap.
+# Parameters:
+# - ai_production_archetype: synchronized equipment archetype token
+ai_equipment_passes_army_stockpile_checks = {
+	check_expr = {
+		value = num_target_equipment_in_armies_k@var:ai_production_archetype
+		multiply = 0.95
+		less_than_or_equals = num_equipment_in_armies_k@var:ai_production_archetype
+	}
+	ai_equipment_stockpile_below_army_target_cap = yes
 }
 
 ai_can_use_land_equipment_factory_minimums = {
@@ -31,6 +77,19 @@ ai_can_use_land_equipment_factory_minimums = {
 	has_equipment = { medium_tank_chassis > 0 }
 	has_equipment = { medium_tank_amphibious_chassis > 0 }
 	has_equipment = { medium_tank_flame_chassis > 0 }
+}
+
+# Trigger: ai_equipment_stockpile_below_army_shortfall
+# Purpose: Check whether reserves can cover the difference between fielded and required equipment.
+# Parameters:
+# - ai_production_archetype: synchronized equipment archetype token
+ai_equipment_stockpile_below_army_shortfall = {
+	check_expr = {
+		value = num_target_equipment_in_armies_k@var:ai_production_archetype
+		subtract = num_equipment_in_armies_k@var:ai_production_archetype
+		multiply = 1000
+		greater_than = num_equipment@var:ai_production_archetype
+	}
 }
 
 # Disabled Military Unit Triggers
