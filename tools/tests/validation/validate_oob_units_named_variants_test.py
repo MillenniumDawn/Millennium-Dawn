@@ -120,3 +120,22 @@ def test_named_consumer_identity(tmp_path, consumer, equipment, errors):
         assert validator._issues[0].category == (
             "NAMED VARIANT: name exists for a different equipment type"
         )
+
+
+def test_variant_created_by_a_mio_trait_resolves(tmp_path):
+    write_tree(
+        tmp_path,
+        {
+            "common/military_industrial_organization/organizations/UKR.txt": (
+                "on_complete = { UKR = { "
+                'create_equipment_variant = { name = "Wagon" type = train_equipment_2 } '
+                "add_equipment_to_stockpile = { type = train_equipment_2 "
+                'variant_name = "Wagon" amount = 1 producer = UKR } } }'
+            ),
+        },
+    )
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+
+    validator.validate_oob_variant_references()
+
+    assert validator._issues == []
