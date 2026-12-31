@@ -458,6 +458,7 @@ _VARIANT_SOURCES = (
     "history/countries/TST - Test.txt",
     "common/scripted_effects/05_test.txt",
     "common/special_projects/05_test.txt",
+    "common/military_industrial_organization/organizations/05_test.txt",
 )
 _NOT_ALLOWED = "EQUIPMENT VARIANT: module category not allowed in slot"
 
@@ -1133,6 +1134,39 @@ def test_named_variant_refs_respect_dlc_country_context():
             variant_registry=context_index,
         )[0].kind
         == "wrong_variant_type"
+    )
+
+
+def test_named_variant_refs_sibling_else_inside_another_if():
+    source = (
+        "history/countries/SOV - Russia.txt",
+        created_variant_spans(
+            'if = { limit = { has_dlc = "By Blood Alone" } '
+            'create_equipment_variant = { name = "MiG-X" '
+            "type = medium_plane_airframe_1 } } else = { "
+            'create_equipment_variant = { name = "MiG-X" '
+            "type = small_plane_airframe_1 } }"
+        ),
+    )
+    by_tag, wildcard = build_variant_name_index([source])
+    content = (
+        "effect = { if = { limit = { has_war = yes } "
+        'if = { limit = { has_dlc = "By Blood Alone" } '
+        "add_equipment_to_stockpile = { type = medium_plane_airframe_1 "
+        'variant_name = "MiG-X" amount = 12 producer = SOV } } else = { '
+        "add_equipment_to_stockpile = { type = small_plane_airframe_1 "
+        'variant_name = "MiG-X" amount = 12 producer = SOV } } } }'
+    )
+
+    assert (
+        check_named_variant_refs(
+            content,
+            by_tag,
+            wildcard,
+            source_path="common/scripted_effects/test.txt",
+            variant_registry=build_variant_registry([source]),
+        )
+        == []
     )
 
 
