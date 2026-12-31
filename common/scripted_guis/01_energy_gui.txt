@@ -481,62 +481,53 @@ scripted_gui = {
 				}
 			}
 			# Power Consumption
+			# Fuel can also wake this GUI, so each policy weight gates its own transition.
 			heavy_power_restrictions_button_click = {
 				ai_will_do = {
 					base = 1
 					modifier = {
-						add = 10
-						check_variable = { energy_balance_value_display < 0.75 }
-						has_idea = some_additional_consumption_spirit
-						NOT = { has_idea = heavy_additional_consumption_spirit }
-					}
-					# DO NOT GO TO HEAVY POWER RESTRICTION UNLESS NEED BE
-					modifier = {
 						factor = 0
-						check_variable = { energy_balance_value_display > 0.75 }
-					}
-					modifier = {
-						factor = 0
-						has_idea = heavy_power_restrictions_spirit
+						OR = {
+							check_variable = { energy_balance_value_display > 0.75 }
+							NOT = { has_idea = some_power_restrictions_spirit }
+						}
 					}
 				}
 			}
 			some_power_restrictions_button_click = {
 				ai_will_do = {
 					base = 1
-					# Power has recovered, add up the restrictions
+					# Step down from heavy restrictions once supply has recovered.
 					modifier = {
 						add = 10
 						check_variable = { energy_balance_value_display > 1.05 }
 						has_idea = heavy_power_restrictions_spirit
-						NOT = {
-							OR = {
-								has_idea = some_additional_consumption_spirit
-								has_idea = heavy_additional_consumption_spirit
-							}
-						}
 					}
 					modifier = {
 						add = 15
 						check_variable = { energy_balance_value_display < 0.85 }
+					}
+					modifier = {
+						factor = 0
 						NOT = {
 							OR = {
-								has_idea = some_additional_consumption_spirit
-								has_idea = heavy_additional_consumption_spirit
+								AND = {
+									has_idea = heavy_power_restrictions_spirit
+									check_variable = { energy_balance_value_display > 1.05 }
+								}
+								AND = {
+									check_variable = { energy_balance_value_display < 0.95 }
+									NOT = {
+										OR = {
+											has_idea = heavy_power_restrictions_spirit
+											has_idea = some_power_restrictions_spirit
+											has_idea = some_additional_consumption_spirit
+											has_idea = heavy_additional_consumption_spirit
+										}
+									}
+								}
 							}
 						}
-					}
-					modifier = {
-						factor = 0
-						check_variable = { energy_balance_value_display > 0.95 }
-					}
-					modifier = {
-						factor = 0
-						has_idea = some_power_restrictions_spirit
-					}
-					modifier = {
-						factor = 0
-						has_idea = heavy_power_restrictions_spirit
 					}
 				}
 			}
@@ -546,10 +537,7 @@ scripted_gui = {
 					modifier = {
 						add = 100
 						check_variable = { energy_balance_value_display > 1.15 }
-						OR = {
-							has_idea = heavy_power_restrictions_spirit
-							has_idea = some_power_restrictions_spirit
-						}
+						has_idea = some_power_restrictions_spirit
 					}
 					modifier = {
 						add = 100
@@ -565,23 +553,16 @@ scripted_gui = {
 						factor = 0
 						NOT = {
 							OR = {
-								has_idea = heavy_power_restrictions_spirit
-								has_idea = some_power_restrictions_spirit
-								has_idea = some_additional_consumption_spirit
-								has_idea = heavy_additional_consumption_spirit
+								AND = {
+									has_idea = some_power_restrictions_spirit
+									check_variable = { var = energy_balance_value_display value = 1.10 compare = greater_than_or_equals }
+								}
+								AND = {
+									has_idea = some_additional_consumption_spirit
+									check_variable = { energy_balance_value_display < 0.95 }
+								}
 							}
 						}
-					}
-					modifier = {
-						factor = 0
-						OR = {
-							has_idea = some_additional_consumption_spirit
-							has_idea = heavy_additional_consumption_spirit
-						}
-					}
-					modifier = {
-						factor = 0
-						original_tag = USA
 					}
 				}
 			}
@@ -591,24 +572,12 @@ scripted_gui = {
 					modifier = {
 						add = 5
 						check_variable = { energy_balance_value_display > 1.15 }
-						NOT = {
-							OR = {
-								has_idea = heavy_power_restrictions_spirit
-								has_idea = some_power_restrictions_spirit
-								has_idea = heavy_additional_consumption_spirit
-							}
-						}
+						NOT = { has_idea = heavy_additional_consumption_spirit }
 					}
 					modifier = {
 						add = 5
 						check_variable = { energy_balance_value_display < 0.90 }
 						has_idea = heavy_additional_consumption_spirit
-						NOT = {
-							OR = {
-								has_idea = heavy_power_restrictions_spirit
-								has_idea = some_power_restrictions_spirit
-							}
-						}
 					}
 					modifier = {
 						add = 100
@@ -616,34 +585,26 @@ scripted_gui = {
 					}
 					modifier = {
 						factor = 0
-						check_variable = { energy_balance_value_display > 1.15 }
-						has_idea = heavy_additional_consumption_spirit
 						NOT = {
 							OR = {
-								has_idea = heavy_power_restrictions_spirit
-								has_idea = some_power_restrictions_spirit
+								AND = {
+									has_idea = heavy_additional_consumption_spirit
+									check_variable = { energy_balance_value_display < 0.95 }
+								}
+								AND = {
+									NOT = { has_idea = heavy_additional_consumption_spirit }
+									ai_can_increase_power_subsidy = yes
+								}
 							}
 						}
 					}
 					modifier = {
 						factor = 0
-						check_variable = { energy_balance_value_display > 0.95 }
-						check_variable = { energy_balance_value_display < 1.15 }
-					}
-					modifier = {
-						factor = 0
-						check_variable = { energy_balance_value_display < 0.95 }
-						NOT = {
-							OR = {
-								has_idea = heavy_additional_consumption_spirit
-								has_idea = heavy_power_restrictions_spirit
-								has_idea = some_power_restrictions_spirit
-							}
+						OR = {
+							has_idea = some_additional_consumption_spirit
+							has_idea = heavy_power_restrictions_spirit
+							has_idea = some_power_restrictions_spirit
 						}
-					}
-					modifier = {
-						factor = 0
-						has_idea = some_additional_consumption_spirit
 					}
 				}
 			}
@@ -653,13 +614,6 @@ scripted_gui = {
 					modifier = {
 						add = 5
 						check_variable = { energy_balance_value_display > 1.15 }
-						has_idea = some_additional_consumption_spirit
-						NOT = {
-							OR = {
-								has_idea = heavy_power_restrictions_spirit
-								has_idea = some_power_restrictions_spirit
-							}
-						}
 					}
 					modifier = {
 						add = 100
@@ -667,16 +621,10 @@ scripted_gui = {
 					}
 					modifier = {
 						factor = 0
-						check_variable = { energy_balance_value_display > 0.95 }
-						check_variable = { energy_balance_value_display < 1.15 }
-					}
-					modifier = {
-						factor = 0
-						check_variable = { energy_balance_value_display < 0.95 }
-					}
-					modifier = {
-						factor = 0
-						has_idea = heavy_additional_consumption_spirit
+						OR = {
+							NOT = { has_idea = some_additional_consumption_spirit }
+							NOT = { ai_can_increase_power_subsidy = yes }
+						}
 					}
 				}
 			}
