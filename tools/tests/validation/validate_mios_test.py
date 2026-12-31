@@ -1830,6 +1830,32 @@ _UPGRADE_CASES = {
         _STANDARD_WEIGHT,
         ["mio-upgrade-payment-scope"],
     ),
+    "long form GDP debit": (
+        "FROM = { set_temp_variable = { var = treasury_change\n"
+        f"value = {{ value = gdp_total multiply = -0.002 }} }} {_SETTLE} }}",
+        "",
+        None,
+        ["mio-upgrade-payment-scope"],
+    ),
+    "long form literal debit": (
+        f"FROM = {{ set_temp_variable = {{ var = treasury_change value = -1 }} {_SETTLE} }}",
+        "",
+        None,
+        ["mio-upgrade-payment-scope"],
+    ),
+    "long form GDP reward": (
+        "FROM = { set_temp_variable = { var = treasury_change "
+        f"value = {{ value = gdp_total multiply = 0.002 }} }} {_SETTLE} }}",
+        "",
+        None,
+        [],
+    ),
+    "long form literal reward overwrites a debit": (
+        f"FROM = {{ {_DEBIT} set_temp_variable = {{ var = treasury_change value = 1 }} {_SETTLE} }}",
+        "",
+        None,
+        [],
+    ),
     "positive reward alongside a guarded payment": (
         f"{_PAY_MEDIUM} FROM = {{ set_temp_variable = {{ treasury_change = 5 }} {_SETTLE} }}",
         f"{_MEDIUM_GUARD} = yes",

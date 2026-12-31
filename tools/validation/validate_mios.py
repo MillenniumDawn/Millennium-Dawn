@@ -152,7 +152,8 @@ _DIRECT_TREASURY_PAYMENTS = frozenset(
     }
 )
 _TREASURY_DEBIT_RE = re.compile(
-    r"\s*treasury_change\s*=\s*(?:-(\d*\.?\d+)|"
+    r"\s*(?:treasury_change|var\s*=\s*treasury_change\s+value)\s*=\s*"
+    r"(?:-(\d*\.?\d+)|"
     r"\{\s*value\s*=\s*gdp_total\s+multiply\s*=\s*-(\d*\.?\d+)\s*\})\s*"
 )
 _MIO_GUARD_CALL_RE = re.compile(

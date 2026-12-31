@@ -199,6 +199,33 @@ def test_legacy_upgrade_keeps_an_executable_payment(effect, replace):
     assert MIOStandardizer().normalize_on_complete(normalized) == normalized
 
 
+_PICK = (
+    "limit = { check_variable = { free_trait_picks > 0 } } free_trait_picks_used = yes"
+)
+_CASH = "FROM = { small_expenditure = yes }"
+_TOOLTIP = f"effect_tooltip = {{ {_STANDARD_CHARGE} }}"
+
+# case: (on_complete body, expected executable payment)
+_LEGACY_BRANCHES = {
+    "tooltip in pick branch": (
+        f"\n\t\t\tif = {{ {_PICK} {_TOOLTIP} }}\n\t\t\telse = {{ {_CASH} }}\n\t\t",
+        _STANDARD_CHARGE,
+    ),
+    "tooltip in cash branch": (
+        f"\n\t\t\tif = {{ {_PICK} }}\n\t\t\telse = {{ {_CASH} {_TOOLTIP} }}\n\t\t",
+        _STANDARD_CHARGE,
+    ),
+    "compact legacy payment": (
+        f" if = {{ {_PICK} }} else = {{ {_CASH} {_TOOLTIP} }} ",
+        _STANDARD_CHARGE,
+    ),
+    "compact with repeated payments": (
+        f" if = {{ {_PICK} }} else = {{ {_CASH} {_TOOLTIP} }} {_STANDARD_CHARGE} {_STANDARD_CHARGE} ",
+        f"{_STANDARD_CHARGE} {_STANDARD_CHARGE}",
+    ),
+}
+
+
 # case: ordered body of the first trait's on_complete block
 _PAYMENT_BODIES = {
     "two standard payments": f"\n\t\t\t{_STANDARD_CHARGE}\n\t\t\t{_STANDARD_CHARGE}\n\t\t",
@@ -210,15 +237,23 @@ _PAYMENT_BODIES = {
 }
 
 
-@pytest.mark.parametrize("payments", _PAYMENT_BODIES.values(), ids=_PAYMENT_BODIES)
-def test_upgrades_keep_payment_order_and_multiplicity_on_every_pass(payments):
+_PAYMENT_CASES = {
+    **{name: (body, body) for name, body in _PAYMENT_BODIES.items()},
+    **_LEGACY_BRANCHES,
+}
+
+
+@pytest.mark.parametrize(
+    "payments,expected", _PAYMENT_CASES.values(), ids=_PAYMENT_CASES
+)
+def test_upgrades_keep_payment_order_and_multiplicity_on_every_pass(payments, expected):
     original = _MIO.replace(
         f"on_complete = {{ {_STANDARD_CHARGE} }}", f"on_complete = {{{payments}}}", 1
     )
     once = standardize_text("mio", original)
     assert once is not None
     completion, _ = extract_block_from_text(once, once.index("on_complete"))
-    assert completion.split() == payments.split()
+    assert completion.split() == expected.split()
     assert standardize_text("mio", once) == once
 
 
