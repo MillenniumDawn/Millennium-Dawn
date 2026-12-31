@@ -1218,10 +1218,7 @@ SPR_the_regions_of_spain = {
 SPR_monarchist_spain = {
 	SPR_spawn_new_guardia_real_decision = {
 		visible = {
-			OR = {
-				nationalist_monarchists_are_in_power = yes
-				western_autocrats_are_in_power = yes
-			}
+			SPR_crown_government = yes
 			has_completed_focus = SPR_expand_royal_guard
 		}
 
@@ -1330,10 +1327,7 @@ SPR_monarchist_spain = {
 		visible = { has_country_flag = SPR_carlist_rising }
 
 		available = {
-			OR = {
-				western_autocrats_are_in_power = yes
-				nationalist_monarchists_are_in_power = yes
-			}
+			SPR_crown_government = yes
 		}
 
 		cost = 75
@@ -1381,10 +1375,7 @@ SPR_monarchist_spain = {
 		}
 
 		available = {
-			OR = {
-				western_autocrats_are_in_power = yes
-				nationalist_monarchists_are_in_power = yes
-			}
+			SPR_crown_government = yes
 			NOT = { has_war_with = POR }
 			custom_trigger_tooltip = {
 				tooltip = SPR_braganza_rebuffed_tt
@@ -1457,10 +1448,7 @@ SPR_monarchist_spain = {
 
 		available = {
 			POR = {
-				OR = {
-					nationalist_monarchists_are_in_power = yes
-					western_autocrats_are_in_power = yes
-				}
+				SPR_crown_government = yes
 				has_opinion = { target = ROOT value > 25 }
 			}
 			NOT = { has_war_with = POR }
@@ -1489,10 +1477,7 @@ SPR_monarchist_spain = {
 		available = {
 			has_war = no
 			POR = {
-				OR = {
-					nationalist_monarchists_are_in_power = yes
-					western_autocrats_are_in_power = yes
-				}
+				SPR_crown_government = yes
 				is_subject = no
 				is_faction_leader = no
 				has_war = no
@@ -1553,10 +1538,7 @@ SPR_monarchist_spain = {
 				}
 				if = {
 					limit = {
-						OR = {
-							western_autocrats_are_in_power = yes
-							nationalist_monarchists_are_in_power = yes
-						}
+						SPR_crown_government = yes
 					}
 					set_leader = yes
 				}
@@ -1641,10 +1623,7 @@ SPR_monarchist_spain = {
 	SPR_changing_of_the_guard_decision = {
 		visible = {
 			has_completed_focus = SPR_expand_royal_guard
-			OR = {
-				nationalist_monarchists_are_in_power = yes
-				western_autocrats_are_in_power = yes
-			}
+			SPR_crown_government = yes
 		}
 
 		available = { has_war = no }
@@ -2770,14 +2749,15 @@ SPR_floridablanca_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision SPR_host_ibero_american_summit_decision"
+			set_temp_variable = { commonwealth_influence = 1 }
+			if = {
+				limit = { SPR_regions_reconciled = yes }
+				set_temp_variable = { commonwealth_influence = 2 }
+			}
 			every_other_country = {
 				limit = { has_country_flag = spanish_speaking_flag }
 				add_opinion_modifier = { target = ROOT modifier = SPR_ibero_american_summit }
-				set_temp_variable = { percent_change = 1 }
-				if = {
-					limit = { ROOT = { SPR_regions_reconciled = yes } }
-					set_temp_variable = { percent_change = 2 }
-				}
+				set_temp_variable = { percent_change = commonwealth_influence }
 				set_temp_variable = { influence_target = THIS.id }
 				change_influence_percentage = yes
 			}
@@ -2955,10 +2935,7 @@ SPR_floridablanca_category = {
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision SPR_appoint_a_viceroy_decision"
 			set_autonomy = { target = FROM autonomy_state = autonomy_spanish_viceroyalty }
-			FROM = {
-				set_country_flag = { flag = SPR_viceroyalty_established days = 730 value = 1 }
-				SPR_establish_viceroyalty = yes
-			}
+			FROM = { SPR_establish_viceroyalty = yes }
 		}
 
 		ai_will_do = {
@@ -2972,10 +2949,7 @@ SPR_floridablanca_category = {
 
 		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
 		target_trigger = {
-			FROM = {
-				is_subject_of = ROOT
-				has_autonomy_state = autonomy_spanish_viceroyalty
-			}
+			FROM = { SPR_viceroyalty_of_root = yes }
 		}
 
 		available = {
@@ -2992,12 +2966,12 @@ SPR_floridablanca_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision SPR_extract_viceregal_tribute_decision"
-			set_temp_variable = { treasury_change = FROM.gdp_total }
-			multiply_temp_variable = { treasury_change = 0.01 }
+			set_temp_variable = { SPR_tribute_amount = FROM.gdp_total }
+			multiply_temp_variable = { SPR_tribute_amount = 0.01 }
+			set_temp_variable = { treasury_change = SPR_tribute_amount }
 			modify_treasury_effect = yes
 			FROM = {
-				set_temp_variable = { treasury_change = gdp_total }
-				multiply_temp_variable = { treasury_change = -0.01 }
+				set_temp_variable = { treasury_change = { value = SPR_tribute_amount multiply = -1 } }
 				modify_treasury_effect = yes
 				add_stability = -0.03
 				add_opinion_modifier = { target = ROOT modifier = SPR_commonwealth_coercion }
@@ -3017,10 +2991,7 @@ SPR_floridablanca_category = {
 
 		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
 		target_trigger = {
-			FROM = {
-				is_subject_of = ROOT
-				has_autonomy_state = autonomy_spanish_viceroyalty
-			}
+			FROM = { SPR_viceroyalty_of_root = yes }
 		}
 
 		available = {
@@ -3050,10 +3021,7 @@ SPR_floridablanca_category = {
 
 		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
 		target_trigger = {
-			FROM = {
-				is_subject_of = ROOT
-				has_autonomy_state = autonomy_spanish_viceroyalty
-			}
+			FROM = { SPR_viceroyalty_of_root = yes }
 		}
 
 		cost = 25
@@ -3079,10 +3047,7 @@ SPR_floridablanca_category = {
 
 		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
 		target_trigger = {
-			FROM = {
-				is_subject_of = ROOT
-				has_autonomy_state = autonomy_spanish_viceroyalty
-			}
+			FROM = { SPR_viceroyalty_of_root = yes }
 		}
 
 		target_root_trigger = { has_completed_focus = SPR_expand_royal_guard }
@@ -3162,18 +3127,14 @@ SPR_viceregal_court_category = {
 		icon = generic_fundraising
 
 		available = {
-			custom_trigger_tooltip = {
-				tooltip = SPR_viceregal_petition_cooldown_tt
-				NOT = { has_country_flag = SPR_viceregal_petition_cooldown }
-			}
+			SPR_viceregal_petition_available = yes
 		}
 
 		cost = 25
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision SPR_petition_for_development_funds"
-			set_country_flag = { flag = SPR_viceregal_petition_cooldown days = 365 value = 1 }
-			custom_effect_tooltip = SPR_petition_sent_tt
+			SPR_viceregal_petition_sent = yes
 			OVERLORD = { country_event = { id = spain.580 days = 1 } }
 		}
 
@@ -3187,18 +3148,14 @@ SPR_viceregal_court_category = {
 		icon = generic_army_support
 
 		available = {
-			custom_trigger_tooltip = {
-				tooltip = SPR_viceregal_petition_cooldown_tt
-				NOT = { has_country_flag = SPR_viceregal_petition_cooldown }
-			}
+			SPR_viceregal_petition_available = yes
 		}
 
 		cost = 25
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision SPR_petition_for_a_royal_garrison"
-			set_country_flag = { flag = SPR_viceregal_petition_cooldown days = 365 value = 1 }
-			custom_effect_tooltip = SPR_petition_sent_tt
+			SPR_viceregal_petition_sent = yes
 			OVERLORD = { country_event = { id = spain.581 days = 1 } }
 		}
 
@@ -3213,10 +3170,7 @@ SPR_viceregal_court_category = {
 		icon = generic_confiscation
 
 		available = {
-			custom_trigger_tooltip = {
-				tooltip = SPR_viceregal_petition_cooldown_tt
-				NOT = { has_country_flag = SPR_viceregal_petition_cooldown }
-			}
+			SPR_viceregal_petition_available = yes
 			NOT = { has_country_flag = SPR_tribute_relief }
 		}
 
@@ -3224,8 +3178,7 @@ SPR_viceregal_court_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision SPR_petition_for_tribute_relief"
-			set_country_flag = { flag = SPR_viceregal_petition_cooldown days = 365 value = 1 }
-			custom_effect_tooltip = SPR_petition_sent_tt
+			SPR_viceregal_petition_sent = yes
 			OVERLORD = { country_event = { id = spain.582 days = 1 } }
 		}
 
@@ -3239,18 +3192,14 @@ SPR_viceregal_court_category = {
 		icon = generic_decision
 
 		available = {
-			custom_trigger_tooltip = {
-				tooltip = SPR_viceregal_petition_cooldown_tt
-				NOT = { has_country_flag = SPR_viceregal_petition_cooldown }
-			}
+			SPR_viceregal_petition_available = yes
 		}
 
 		cost = 25
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision SPR_petition_for_trade_privileges"
-			set_country_flag = { flag = SPR_viceregal_petition_cooldown days = 365 value = 1 }
-			custom_effect_tooltip = SPR_petition_sent_tt
+			SPR_viceregal_petition_sent = yes
 			OVERLORD = { country_event = { id = spain.583 days = 1 } }
 		}
 
@@ -3263,10 +3212,7 @@ SPR_viceregal_court_category = {
 		icon = generic_political_discourse
 
 		available = {
-			custom_trigger_tooltip = {
-				tooltip = SPR_viceregal_petition_cooldown_tt
-				NOT = { has_country_flag = SPR_viceregal_petition_cooldown }
-			}
+			SPR_viceregal_petition_available = yes
 			custom_trigger_tooltip = {
 				tooltip = SPR_viceroyalty_established_tt
 				NOT = { has_country_flag = SPR_viceroyalty_established }
@@ -3278,8 +3224,7 @@ SPR_viceregal_court_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision SPR_petition_for_elevation"
-			set_country_flag = { flag = SPR_viceregal_petition_cooldown days = 365 value = 1 }
-			custom_effect_tooltip = SPR_petition_sent_tt
+			SPR_viceregal_petition_sent = yes
 			OVERLORD = { country_event = { id = spain.584 days = 1 } }
 		}
 
@@ -4160,8 +4105,7 @@ SPR_spanish_mining_category = {
 				set_temp_variable = { motherlode_chance = 5 }
 			}
 			else = { set_temp_variable = { motherlode_chance = 2.5 } }
-			set_temp_variable = { normal_chance = 85 }
-			subtract_from_temp_variable = { normal_chance = motherlode_chance }
+			set_temp_variable = { normal_chance = { value = 85 subtract = motherlode_chance } }
 			hidden_effect = {
 				random_list = {
 					15 = { country_event = spain.610 }
