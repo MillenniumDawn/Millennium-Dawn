@@ -69,23 +69,42 @@ country_event = {
 		name = baltic_defence.10.a
 		log = "[GetDateText]: [This.GetTag]: baltic_defence.10.a executed"
 		if = {
-			limit = { NOT = { has_idea = BALTIC_cavs_partner } }
-			add_ideas = BALTIC_cavs_partner
-		}
-		set_temp_variable = { treasury_change = 0.5 }
-		modify_treasury_effect = yes
-		add_opinion_modifier = { target = FROM modifier = joint_infrastructure_projects }
-		reverse_add_opinion_modifier = { target = FROM modifier = joint_infrastructure_projects }
-		FROM = {
-			add_ideas = BALTIC_cavs_partner
-			set_temp_variable = { treasury_change = -1 }
-			modify_treasury_effect = yes
-			if = {
-				limit = { original_tag = EST }
-				set_temp_variable = { EST_legacy_change = -12 }
-				EST_change_soviet_legacy_stock = yes
+			limit = {
+				FROM = {
+					OR = {
+						NOT = { original_tag = EST }
+						AND = {
+							has_country_flag = EST_cavs_application_pending
+							NOT = { has_idea = BALTIC_cavs_partner }
+							BALTIC_is_at_peace_with_finland = yes
+						}
+					}
+				}
 			}
-			country_event = { id = baltic_defence.11 days = 1 }
+			if = {
+				limit = { NOT = { has_idea = BALTIC_cavs_partner } }
+				add_ideas = BALTIC_cavs_partner
+			}
+			set_temp_variable = { treasury_change = 0.5 }
+			modify_treasury_effect = yes
+			add_opinion_modifier = { target = FROM modifier = joint_infrastructure_projects }
+			reverse_add_opinion_modifier = { target = FROM modifier = joint_infrastructure_projects }
+			FROM = {
+				add_ideas = BALTIC_cavs_partner
+				set_temp_variable = { treasury_change = -1 }
+				modify_treasury_effect = yes
+				if = {
+					limit = { original_tag = EST }
+					clr_country_flag = EST_cavs_application_declined
+					set_temp_variable = { EST_legacy_change = -12 }
+					EST_change_soviet_legacy_stock = yes
+				}
+				country_event = { id = baltic_defence.11 days = 1 }
+			}
+		}
+		if = {
+			limit = { FROM = { original_tag = EST } }
+			FROM = { clr_country_flag = EST_cavs_application_pending }
 		}
 		ai_chance = {
 			base = 30
@@ -143,6 +162,20 @@ country_event = {
 	desc = baltic_defence.12.d
 	picture = GFX_military_loss
 	is_triggered_only = yes
+
+	immediate = {
+		if = {
+			limit = {
+				original_tag = EST
+				has_country_flag = EST_cavs_application_pending
+			}
+			clr_country_flag = EST_cavs_application_pending
+			if = {
+				limit = { NOT = { has_idea = BALTIC_cavs_partner } }
+				set_country_flag = EST_cavs_application_declined
+			}
+		}
+	}
 
 	option = {
 		name = baltic_defence.12.a
