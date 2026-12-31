@@ -122,7 +122,7 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 | Concessions offered               | Up to +50  | 5 points per VP of concessions                    |
 | Non-power ranking                 | +15        | Minor nations more willing to accept              |
 | Ceasefire (stalemate)             | +40        | When war > 18 months and surrender < 40%          |
-| Low difficulty setting            | +15        | Civilian/Recruit difficulty                       |
+| Civilian difficulty               | +15        | Recruit has no effect                             |
 
 ### Factors that decrease acceptance (AI less likely to accept)
 
@@ -142,7 +142,7 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 | Military basing demanded             | -25        |                                                                              |
 | Resource rights demanded (>3 states) | -40        | -15 for any, -25 more if >3 states                                           |
 | War weariness (long wars)            | -60        | -15 at 12mo, -30 at 24mo, -60 at 48mo; suppressed once surrender reaches 50% |
-| High difficulty setting              | -30        | -15 per step above Normal                                                    |
+| Regular or higher difficulty         | -30        | -15 on Regular, -30 on Veteran and Elite                                     |
 
 ---
 

@@ -145,6 +145,36 @@ CPD_calculate_full_annexation_aversion = {
 	always = yes
 }
 
+# Victory points can be fractional, so only one tier may apply
+CPD_calculate_sender_contribution = {
+	set_temp_variable = { CPD_SWC_temp = 0 }
+	if = {
+		limit = {
+			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
+			check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 0 }
+			check_variable = { ROOT.CPD_VP@PREV < 1 }
+		}
+		set_temp_variable = { CPD_SWC_temp = -100 }
+	}
+	else_if = {
+		limit = {
+			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
+			check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 5 }
+			check_variable = { ROOT.CPD_VP@PREV < 10 }
+		}
+		set_temp_variable = { CPD_SWC_temp = -50 }
+	}
+	else_if = {
+		limit = {
+			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
+			check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 10 }
+			check_variable = { ROOT.CPD_VP@PREV < 25 }
+		}
+		set_temp_variable = { CPD_SWC_temp = -25 }
+	}
+	always = yes
+}
+
 CPD_AI_will_accept_calculation = {
 	set_temp_variable = { var = CPD_acceptance_temp value = -100 }
 	set_temp_variable = { CPD_cost_raw_temp = ROOT.CPD_total_cost_of_built_peace_deal }
@@ -153,6 +183,7 @@ CPD_AI_will_accept_calculation = {
 	CPD_calculate_economic_acceptance = yes
 	CPD_calculate_relative_strength = yes
 	CPD_calculate_full_annexation_aversion = yes
+	CPD_calculate_sender_contribution = yes
 
 	# WAR SUPPORT
 	set_temp_variable = {
@@ -185,32 +216,6 @@ CPD_AI_will_accept_calculation = {
 			round = yes
 			clamp = { min = -150 max = 150 }
 		}
-	}
-	# SENDER WAR CONTRIBUTION
-	set_temp_variable = { CPD_SWC_temp = 0 }
-	if = {
-		limit = {
-			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-			check_variable = { CPD_cost_raw_temp > 0 }
-			check_variable = { ROOT.CPD_VP@PREV < 1 }
-		}
-		set_temp_variable = { CPD_SWC_temp = -100 }
-	}
-	else_if = {
-		limit = {
-			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-			check_variable = { CPD_cost_raw_temp > 5 }
-			check_variable = { ROOT.CPD_VP@PREV < 10 }
-		}
-		set_temp_variable = { CPD_SWC_temp = -50 }
-	}
-	else_if = {
-		limit = {
-			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
-			check_variable = { CPD_cost_raw_temp > 10 }
-			check_variable = { ROOT.CPD_VP@PREV < 25 }
-		}
-		set_temp_variable = { CPD_SWC_temp = -25 }
 	}
 	# POWER RANKING
 	set_temp_variable = { CPD_PR_temp = 0 }
@@ -437,21 +442,21 @@ CPD_AI_will_accept_calculation = {
 			# Difficulty adjustments
 			if = {
 				limit = {
-					value = difficulty
+					value = global.difficulty
 					less_than = 1
 				}
 				add = 15
 			}
 			if = {
 				limit = {
-					value = difficulty
+					value = global.difficulty
 					greater_than = 1
 				}
 				subtract = 15
 			}
 			if = {
 				limit = {
-					value = difficulty
+					value = global.difficulty
 					greater_than = 2
 				}
 				subtract = 15
