@@ -97,7 +97,8 @@ You need war contribution to send a deal with demands. The send button shows a g
 
 Click **Send** to deliver the deal to the enemy. The AI evaluates it immediately:
 
-- If accepted: all terms execute, the war ends, and a truce is set (360 days normally, 720 days for ceasefires).
+- If the sender no longer owns a state offered for annexation, the whole offer lapses. An AI offer also lapses if the recipient loses control of that state or it becomes a capital. Both sides keep their VP and the war continues.
+- If the offer is still valid and accepted, all terms execute, the war ends, and a truce is set (360 days normally, 720 days for ceasefires).
 - If rejected, the recipient is less willing to accept another deal from you for 30 days. An AI sender waits 360 days before approaching the same opponent again.
 
 The send button's tooltip shows a full breakdown of why the AI will accept or reject, including each factor's contribution to the acceptance score.
@@ -136,7 +137,7 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 | NATO/CSTO membership                 | -25        | Faction backing provides confidence                                          |
 | Refused you in the last 30 days      | -25        | Any diplomatic offer counts, not only peace deals                            |
 | Full puppet demanded                 | -200       | +100 if already a subject                                                    |
-| Full annexation demanded             | -200       | Applies when you demand every state the enemy controls                       |
+| Full annexation demanded             | -200       | You demand at least one state and at least as many as the enemy controls     |
 | Regime change demanded               | -80        | +30 if ruling party is weak (<40%)                                           |
 | Forced neutrality demanded           | -60        | -20 base, -40 more if in a faction                                           |
 | Military basing demanded             | -25        |                                                                              |

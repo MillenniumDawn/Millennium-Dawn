@@ -55,8 +55,24 @@ scripted_diplomatic_actions = {
 		}
 
 		complete_effect = {
-			CPD_clear_victory_points = yes
-			CPD_sign_peace_deal = yes
+			# One stale concession cancels the whole offer before either side spends VP.
+			if = {
+				limit = {
+					all_of_scopes = {
+						array = ROOT.CPD_annex_state_CONCESSIONS
+						is_owned_by = ROOT
+						OR = {
+							ROOT = { is_ai = no }
+							AND = {
+								is_controlled_by = PREV
+								is_capital = no
+							}
+						}
+					}
+				}
+				CPD_clear_victory_points = yes
+				CPD_sign_peace_deal = yes
+			}
 			ROOT = { clr_country_flag = CPD_considering_peace_deal }
 			CPD_reset_built_peace_deal = yes
 		}
