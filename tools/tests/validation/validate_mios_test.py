@@ -1740,6 +1740,8 @@ _STANDARD_AVAILABLE = f"{_STANDARD_GUARD} = yes"
 _STANDARD_WEIGHT = _weight_guard(_STANDARD_GUARD)
 _DOUBLE_AVAILABLE = f"{_DOUBLE_GUARD} = yes"
 _DOUBLE_WEIGHT = _weight_guard(_DOUBLE_GUARD)
+_DEBIT = "set_temp_variable = { treasury_change = -5 }"
+_SETTLE = "modify_treasury_effect = yes"
 
 # case: (on_complete, available, ai_will_do, findings)
 _UPGRADE_CASES = {
@@ -1814,6 +1816,58 @@ _UPGRADE_CASES = {
         "",
         None,
         ["mio-upgrade-payment-scope"],
+    ),
+    "explicit GDP debit bypasses the MIO payment": (
+        "FROM = { set_temp_variable = { treasury_change = { "
+        f"value = gdp_total multiply = -0.002 }} }} {_SETTLE} }}",
+        "",
+        None,
+        ["mio-upgrade-payment-scope"],
+    ),
+    "literal debit alongside a guarded payment": (
+        f"{_PAY_STANDARD} FROM = {{ {_DEBIT} {_SETTLE} }}",
+        _STANDARD_AVAILABLE,
+        _STANDARD_WEIGHT,
+        ["mio-upgrade-payment-scope"],
+    ),
+    "positive reward alongside a guarded payment": (
+        f"{_PAY_MEDIUM} FROM = {{ set_temp_variable = {{ treasury_change = 5 }} {_SETTLE} }}",
+        f"{_MEDIUM_GUARD} = yes",
+        _weight_guard(_MEDIUM_GUARD),
+        [],
+    ),
+    "debit set after settlement": (f"FROM = {{ {_SETTLE} {_DEBIT} }}", "", None, []),
+    "negative zero": (
+        f"FROM = {{ set_temp_variable = {{ treasury_change = -0.0 }} {_SETTLE} }}",
+        "",
+        None,
+        [],
+    ),
+    "display does not overwrite a pending debit": (
+        f"FROM = {{ {_DEBIT} effect_tooltip = {{ set_temp_variable = "
+        f"{{ treasury_change = 5 }} }} {_SETTLE} }}",
+        "",
+        None,
+        ["mio-upgrade-payment-scope"],
+    ),
+    "debit overwritten before settlement": (
+        f"FROM = {{ {_DEBIT} set_temp_variable = {{ treasury_change = reward }} {_SETTLE} }}",
+        "",
+        None,
+        [],
+    ),
+    "debit changed before settlement": (
+        f"FROM = {{ {_DEBIT} multiply_temp_variable = {{ treasury_change = -1 }} {_SETTLE} }}",
+        "",
+        None,
+        [],
+    ),
+    "unknown expression sign": (
+        "FROM = { set_temp_variable = { treasury_change = { "
+        f"value = balance multiply = -1 }} }} {_SETTLE} }}",
+        "",
+        None,
+        [],
     ),
     "guard with disabled payment": (
         "expenditure_for_mio_upgrade = no",

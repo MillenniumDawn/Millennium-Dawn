@@ -151,6 +151,10 @@ _DIRECT_TREASURY_PAYMENTS = frozenset(
         "large_expenditure",
     }
 )
+_TREASURY_DEBIT_RE = re.compile(
+    r"\s*treasury_change\s*=\s*(?:-(\d*\.?\d+)|"
+    r"\{\s*value\s*=\s*gdp_total\s+multiply\s*=\s*-(\d*\.?\d+)\s*\})\s*"
+)
 _MIO_GUARD_CALL_RE = re.compile(
     r"\b(?:" + "|".join(_MIO_PAYMENT_GUARDS.values()) + r")\s*=\s*(?:yes|no)\b"
 )
@@ -468,13 +472,25 @@ def _mio_upgrade_fields(statements, inherited=None) -> dict[str, str]:
 
 def _mio_upgrade_payments(body: str, direct: bool = True):
     """Yield each recognized payment and whether it runs unconditionally in MIO scope."""
+    debit = False
     for key, op, value, block in iter_statement_ops(body):
         if op == "=" and value == "yes":
             if key in _MIO_PAYMENT_EFFECTS:
                 yield key, direct
-            elif key in _DIRECT_TREASURY_PAYMENTS:
+            elif key in _DIRECT_TREASURY_PAYMENTS or (
+                key == "modify_treasury_effect" and debit
+            ):
                 yield key, False
         elif block is not None and key not in {"effect_tooltip", "limit"}:
+            if "treasury_change" in block:
+                # Only a known debit in this block can establish the sign at settlement.
+                amount = _TREASURY_DEBIT_RE.fullmatch(block)
+                debit = (
+                    key == "set_temp_variable"
+                    and op == "="
+                    and amount is not None
+                    and float(amount[1] or amount[2]) > 0
+                )
             yield from _mio_upgrade_payments(block, direct and key == "hidden_effect")
 
 
@@ -1780,7 +1796,7 @@ class Validator(BaseValidator):
         if misplaced:
             problem = (
                 f"{misplaced} bypasses the standard MIO payment effects"
-                if misplaced in _DIRECT_TREASURY_PAYMENTS
+                if misplaced not in _MIO_PAYMENT_EFFECTS
                 else f"{misplaced} must run unconditionally in MIO scope"
             )
             self.add_error(

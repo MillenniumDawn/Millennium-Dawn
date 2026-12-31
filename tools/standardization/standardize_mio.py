@@ -15,13 +15,28 @@ from shared_utils import (
     collapse_or_compact,
     compact_block,
     extract_block,
+    iter_statement_ops,
     normalize_spacing,
     strip_comments,
 )
 
-_UPGRADE_PAYMENT_RE = re.compile(
-    r"\bexpenditure_(?:(?:medium|large)_)?for_mio_upgrade\s*="
+_UPGRADE_PAYMENTS = (
+    "expenditure_for_mio_upgrade",
+    "expenditure_medium_for_mio_upgrade",
+    "expenditure_large_for_mio_upgrade",
 )
+_UPGRADE_PAYMENT_RE = re.compile(r"\b(?:" + "|".join(_UPGRADE_PAYMENTS) + r")\s*=")
+
+
+def _has_mio_payment(body: str) -> bool:
+    for key, op, value, block in iter_statement_ops(body):
+        if op != "=":
+            continue
+        if value == "yes" and key in _UPGRADE_PAYMENTS:
+            return True
+        if key == "hidden_effect" and block and _has_mio_payment(block):
+            return True
+    return False
 
 
 class MIOStandardizer(BaseStandardizer):
@@ -274,7 +289,7 @@ class MIOStandardizer(BaseStandardizer):
             if line.strip():
                 result.append(line.rstrip())
         kept_content = blank_quoted_strings(strip_comments("\n".join(other_lines)))
-        if not _UPGRADE_PAYMENT_RE.search(kept_content):
+        if not _has_mio_payment(kept_content):
             result.append(f"{inner_indent}expenditure_for_mio_upgrade = yes")
         result.append(f"{indent}}}")
         return result

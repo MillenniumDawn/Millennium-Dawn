@@ -168,6 +168,37 @@ def test_normalize_on_complete_drops_pick_grants_and_keeps_the_rest():
 _STANDARD_CHARGE = "expenditure_for_mio_upgrade = yes"
 _MEDIUM_CHARGE = "expenditure_medium_for_mio_upgrade = yes"
 
+# case: (effect accompanying the legacy payment, needs a replacement payment)
+_LEGACY_PAYMENTS = {
+    "display only": (f"effect_tooltip = {{ {_STANDARD_CHARGE} }}", True),
+    "limit": (f"if = {{ limit = {{ {_STANDARD_CHARGE} }} }}", True),
+    "country scope": (f"FROM = {{ {_STANDARD_CHARGE} }}", True),
+    "disabled": ("expenditure_for_mio_upgrade = no", True),
+    "hidden payment": (f"hidden_effect = {{ {_MEDIUM_CHARGE} }}", False),
+    "large payment": ("expenditure_large_for_mio_upgrade = yes", False),
+}
+
+
+@pytest.mark.parametrize(
+    "effect,replace", _LEGACY_PAYMENTS.values(), ids=_LEGACY_PAYMENTS
+)
+def test_legacy_upgrade_keeps_an_executable_payment(effect, replace):
+    original = [
+        "on_complete = {",
+        "\tif = { limit = { check_variable = { free_trait_picks > 0 } } free_trait_picks_used = yes }",
+        "\telse = { FROM = { small_expenditure = yes } }",
+        f"\t{effect}",
+        "}",
+    ]
+    expected = [original[0], original[3]]
+    if replace:
+        expected.append(f"\t{_STANDARD_CHARGE}")
+    expected.append("}")
+    normalized = MIOStandardizer().normalize_on_complete(original)
+    assert normalized == expected
+    assert MIOStandardizer().normalize_on_complete(normalized) == normalized
+
+
 # case: ordered body of the first trait's on_complete block
 _PAYMENT_BODIES = {
     "two standard payments": f"\n\t\t\t{_STANDARD_CHARGE}\n\t\t\t{_STANDARD_CHARGE}\n\t\t",
