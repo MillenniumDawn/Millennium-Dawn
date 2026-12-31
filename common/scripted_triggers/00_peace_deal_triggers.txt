@@ -110,6 +110,15 @@ CPD_receiver_has_weak_ruling_party = {
 	check_variable = { party_pop_array^ruling_party < 0.4 }
 }
 
+CPD_calculate_recent_refusal = {
+	set_temp_variable = { CPD_refusal_temp = 0 }
+	if = {
+		limit = { has_country_flag = recently_refused_diplomatic_action@ROOT }
+		set_temp_variable = { CPD_refusal_temp = -25 }
+	}
+	always = yes
+}
+
 CPD_calculate_economic_pressure = {
 	set_temp_variable = {
 		CPD_IR_temp = {
@@ -122,9 +131,42 @@ CPD_calculate_economic_pressure = {
 	}
 	if = { limit = { interest_rate_higher_than_8 = yes } add_to_temp_variable = { CPD_IR_temp = 2 } }
 	if = { limit = { has_active_mission = debt_default_main_mission } add_to_temp_variable = { CPD_IR_temp = 15 } }
+	always = yes
 }
 
-# The open tab changes how the next term is added, not the terms already offered.
+CPD_calculate_relative_strength = {
+	set_temp_variable = {
+		var = CPD_RSB_temp
+		value = {
+			value = THIS.enemies_strength_ratio@ROOT
+			multiply = 100
+			round = yes
+			subtract = 100
+			clamp = { min = -500 max = 200 }
+		}
+	}
+	# The engine ratio counts every co-belligerent, so dampen it for senders without a faction
+	if = {
+		limit = { ROOT = { NOT = { is_in_faction = yes } } }
+		set_temp_variable = { CPD_RSB_temp = { value = CPD_RSB_temp multiply = 0.25 round = yes } }
+	}
+	always = yes
+}
+
+CPD_calculate_full_annexation_aversion = {
+	set_temp_variable = { CPD_receiver_controlled_states = THIS.num_of_controlled_states }
+	set_temp_variable = { CPD_FA_aversion_temp = 0 }
+	if = {
+		limit = {
+			ROOT = { check_variable = { CPD_annex_state_DEMANDS^num > 0 } }
+			NOT = { check_variable = { ROOT.CPD_annex_state_DEMANDS^num < CPD_receiver_controlled_states } }
+		}
+		set_temp_variable = { CPD_FA_aversion_temp = -200 }
+	}
+	always = yes
+}
+
+# Score the net deal cost regardless of the open tab. Only one tier may apply.
 CPD_calculate_sender_contribution = {
 	set_temp_variable = { CPD_SWC_temp = 0 }
 	if = {
@@ -148,16 +190,19 @@ CPD_calculate_sender_contribution = {
 		}
 		set_temp_variable = { CPD_SWC_temp = -25 }
 	}
+	always = yes
 }
 
 CPD_AI_will_accept_calculation = {
 	set_temp_variable = { var = CPD_acceptance_temp value = -100 }
 	set_temp_variable = { CPD_cost_raw_temp = ROOT.CPD_total_cost_of_built_peace_deal }
-	if = {
-		limit = { has_country_flag = recently_refused_diplomatic_action@ROOT }
-		add_to_temp_variable = { CPD_acceptance_temp = -25 }
-	}
+
+	CPD_calculate_recent_refusal = yes
 	CPD_calculate_economic_pressure = yes
+	CPD_calculate_relative_strength = yes
+	CPD_calculate_full_annexation_aversion = yes
+	CPD_calculate_sender_contribution = yes
+
 	# WAR SUPPORT
 	set_temp_variable = {
 		var = CPD_WS_temp
@@ -167,23 +212,6 @@ CPD_AI_will_accept_calculation = {
 			round = yes
 			add = 101
 		}
-	}
-	# RELATIVE STRENGTH
-	set_temp_variable = {
-		var = CPD_RSB_temp
-		value = {
-			value = THIS.enemies_strength_ratio@ROOT
-			multiply = 100
-			round = yes
-			subtract = 100
-			clamp = { min = -500 max = 200 }
-		}
-	}
-	# Dampen when ROOT has no faction — engine metric includes all
-	# co-belligerents, which massively inflates the ratio for solo senders.
-	if = {
-		limit = { ROOT = { NOT = { is_in_faction = yes } } }
-		set_temp_variable = { CPD_RSB_temp = { value = CPD_RSB_temp multiply = 0.25 round = yes } }
 	}
 	# CLOSE TO SURRENDER — threshold shifted so 50 % surrender gives +50 instead of 0
 	set_temp_variable = {
@@ -207,7 +235,6 @@ CPD_AI_will_accept_calculation = {
 			clamp = { min = -150 max = 150 }
 		}
 	}
-	CPD_calculate_sender_contribution = yes
 	# POWER RANKING
 	set_temp_variable = { CPD_PR_temp = 0 }
 	if = {
@@ -325,17 +352,6 @@ CPD_AI_will_accept_calculation = {
 			add_to_temp_variable = { CPD_FP_aversion_temp = 100 }
 		}
 	}
-	# Full annexation — receiver refuses to sign away its entire country.
-	# Mirrors CPD_full_annexation_aversion in 01_peace_deal_diplomatic_actions.txt.
-	set_temp_variable = { CPD_receiver_controlled_states = THIS.num_of_controlled_states }
-	set_temp_variable = { CPD_FA_aversion_temp = 0 }
-	if = {
-		limit = {
-			ROOT = { check_variable = { CPD_annex_state_DEMANDS^num > 0 } }
-			NOT = { check_variable = { ROOT.CPD_annex_state_DEMANDS^num < CPD_receiver_controlled_states } }
-		}
-		set_temp_variable = { CPD_FA_aversion_temp = -200 }
-	}
 	set_temp_variable = { CPD_RC_aversion_temp = 0 }
 	if = {
 		limit = { ROOT = { has_country_flag = CPD_regime_change_demand } }
@@ -385,6 +401,7 @@ CPD_AI_will_accept_calculation = {
 		var = CPD_acceptance_temp
 		value = {
 			value = CPD_IR_temp
+			add = CPD_refusal_temp
 			add = CPD_WS_temp
 			add = CPD_RSB_temp
 			add = CPD_SP_temp
@@ -406,21 +423,21 @@ CPD_AI_will_accept_calculation = {
 			# Difficulty adjustments
 			if = {
 				limit = {
-					value = difficulty
+					value = global.difficulty
 					less_than = 1
 				}
 				add = 15
 			}
 			if = {
 				limit = {
-					value = difficulty
+					value = global.difficulty
 					greater_than = 1
 				}
 				subtract = 15
 			}
 			if = {
 				limit = {
-					value = difficulty
+					value = global.difficulty
 					greater_than = 2
 				}
 				subtract = 15

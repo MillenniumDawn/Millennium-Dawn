@@ -100,7 +100,7 @@ Either qualifies you to send demands. You can offer a ceasefire alone or make co
 Click **Send** to deliver the deal to the enemy. The AI evaluates it immediately:
 
 - If accepted: all terms execute, the war ends, and a truce is set (360 days normally, 720 days for ceasefires).
-- If rejected: the recipient is less willing to accept another deal from you for 30 days. An AI sender waits 360 days before approaching the same opponent again.
+- If rejected, the recipient is less willing to accept another deal from you for 30 days. An AI sender waits 360 days before approaching the same opponent again.
 
 The send button's tooltip shows a full breakdown of why the AI will accept or reject, including each factor's contribution to the acceptance score.
 
@@ -112,19 +112,19 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 
 ### Factors that increase acceptance (AI more likely to accept)
 
-| Factor                            | Max Effect | Notes                                         |
-| --------------------------------- | ---------- | --------------------------------------------- |
-| High interest rate / debt default | Up to +25  | Economic pressure makes peace attractive      |
-| Low war support                   | Up to +101 | +101 at 0%, +1 at 50%, -99 at 100%            |
-| Relative military strength        | Up to +200 | Quartered if the sender is outside a faction  |
-| Close to surrender                | Up to +100 | At 50% surrender, +50. At 100%, +100          |
-| Desperation to end war            | Up to +50  | +25 above 50% surrender, +50 above 75%        |
-| Sender's VP advantage             | Up to +150 | Difference between scores, capped at ±150     |
-| Public War Weariness              | Up to +120 | 1.2 points per point of the AI's Weariness    |
-| Concessions offered               | Up to +50  | 5 points per VP of concessions                |
-| Non-power ranking                 | +15        | Minor nations more willing to accept          |
-| Ceasefire (stalemate)             | +40        | Balanced at 12 months, or war > 18 months     |
-| Low difficulty setting            | +15        | Civilian/Recruit difficulty                   |
+| Factor                            | Max Effect | Notes                                        |
+| --------------------------------- | ---------- | -------------------------------------------- |
+| High interest rate / debt default | Up to +25  | Economic pressure makes peace attractive     |
+| Low war support                   | Up to +101 | +101 at 0%, +1 at 50%, -99 at 100%           |
+| Relative military strength        | Up to +200 | Quartered if the sender is outside a faction |
+| Close to surrender                | Up to +100 | At 50% surrender, +50. At 100%, +100         |
+| Desperation to end war            | Up to +50  | +25 above 50% surrender, +50 above 75%       |
+| Sender's VP advantage             | Up to +150 | Difference between scores, capped at ±150    |
+| Public War Weariness              | Up to +120 | 1.2 points per point of the AI's Weariness   |
+| Concessions offered               | Up to +50  | 5 points per VP of concessions               |
+| Non-power ranking                 | +15        | Minor nations more willing to accept         |
+| Ceasefire (stalemate)             | +40        | Balanced at 12 months, or war > 18 months    |
+| Civilian difficulty               | +15        | Recruit has no effect                        |
 
 ### Factors that decrease acceptance (AI less likely to accept)
 
@@ -144,7 +144,7 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 | Forced neutrality demanded           | -60        | -20 base, -40 more if in a faction         |
 | Military basing demanded             | -25        |                                            |
 | Resource rights demanded (>3 states) | -40        | -15 for any, -25 more if >3 states         |
-| High difficulty setting              | -30        | -15 per step above Normal                  |
+| Regular or higher difficulty         | -30        | -15 on Regular, -30 on Veteran and Elite   |
 
 ---
 

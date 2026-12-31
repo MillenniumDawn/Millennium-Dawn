@@ -422,22 +422,7 @@ defined_text = {
 	name = CPD_ai_accept_relative_strength
 
 	text = {
-		trigger = {
-			set_temp_variable = {
-				var = CPD_RSB_temp
-				value = {
-					value = THIS.enemies_strength_ratio@ROOT
-					multiply = 100
-					round = yes
-					subtract = 100
-					clamp = { min = -500 max = 200 }
-				}
-			}
-			if = {
-				limit = { ROOT = { NOT = { is_in_faction = yes } } }
-				set_temp_variable = { CPD_RSB_temp = { value = CPD_RSB_temp multiply = 0.25 round = yes } }
-			}
-		}
+		trigger = { CPD_calculate_relative_strength = yes }
 		localization_key = "CPD_ai_accept_relative_strength_tt"
 	}
 }
@@ -621,31 +606,18 @@ defined_text = {
 }
 defined_text = {
 	name = CPD_ai_recent_refusal
+
 	text = {
-		trigger = {
-			set_temp_variable = { CPD_refusal_temp = 0 }
-			if = {
-				limit = { has_country_flag = recently_refused_diplomatic_action@ROOT }
-				set_temp_variable = { CPD_refusal_temp = -25 }
-			}
-		}
+		trigger = { CPD_calculate_recent_refusal = yes }
 		localization_key = "CPD_ai_recent_refusal_tt"
 	}
 }
 
 defined_text = {
 	name = CPD_ai_full_annexation
+
 	text = {
-		trigger = {
-			set_temp_variable = { CPD_FA_aversion_temp = 0 }
-			if = {
-				limit = {
-					check_variable = { ROOT.CPD_annex_state_DEMANDS^num > 0 }
-					NOT = { check_variable = { ROOT.CPD_annex_state_DEMANDS^num < THIS.num_of_controlled_states } }
-				}
-				set_temp_variable = { CPD_FA_aversion_temp = -200 }
-			}
-		}
+		trigger = { CPD_calculate_full_annexation_aversion = yes }
 		localization_key = "CPD_ai_full_annexation_tt"
 	}
 }
@@ -778,21 +750,21 @@ defined_text = {
 					value = 0
 					if = {
 						limit = {
-							value = difficulty
+							value = global.difficulty
 							less_than = 1
 						}
 						add = 15
 					}
 					if = {
 						limit = {
-							value = difficulty
+							value = global.difficulty
 							greater_than = 2
 						}
 						subtract = 15
 					}
 					if = {
 						limit = {
-							value = difficulty
+							value = global.difficulty
 							greater_than = 1
 						}
 						subtract = 15

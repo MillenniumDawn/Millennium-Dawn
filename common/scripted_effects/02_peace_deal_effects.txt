@@ -507,7 +507,7 @@ CPD_clear_victory_points = {
 CPD_sign_peace_deal = {
 	# ANNEX STATE - DEMANDED BY ROOT
 	if = {
-		limit = { check_variable = { CPD_annex_state_DEMANDS^0 > -1 } }
+		limit = { check_variable = { ROOT.CPD_annex_state_DEMANDS^num > 0 } }
 		set_temp_variable = { CPD_taker = ROOT }
 		set_temp_variable = { CPD_giver = THIS }
 		ROOT = {
@@ -542,7 +542,7 @@ CPD_sign_peace_deal = {
 	}
 	# MAKE PUPPET IN STATE - DEMANDED BY ROOT
 	if = {
-		limit = { check_variable = { CPD_puppet_in_state_DEMANDS^0 > -1 } }
+		limit = { check_variable = { ROOT.CPD_puppet_in_state_DEMANDS^num > 0 } }
 		set_temp_variable = { CPD_taker = ROOT }
 		set_temp_variable = { CPD_giver = THIS }
 		ROOT = {
@@ -555,7 +555,7 @@ CPD_sign_peace_deal = {
 	}
 	# LIBERATE IN STATE - DEMANDED BY ROOT
 	if = {
-		limit = { check_variable = { CPD_liberate_state_DEMANDS^0 > -1 } }
+		limit = { check_variable = { ROOT.CPD_liberate_state_DEMANDS^num > 0 } }
 		ROOT = {
 			for_each_scope_loop = {
 				array = CPD_liberate_state_DEMANDS
@@ -612,7 +612,7 @@ CPD_sign_peace_deal = {
 	}
 	# MAKE PUPPET IN STATE - CONCEDED BY ROOT
 	if = {
-		limit = { check_variable = { CPD_puppet_in_state_CONCESSIONS^0 > -1 } }
+		limit = { check_variable = { ROOT.CPD_puppet_in_state_CONCESSIONS^num > 0 } }
 		set_temp_variable = { CPD_taker = THIS }
 		set_temp_variable = { CPD_giver = ROOT }
 		ROOT = {
@@ -625,7 +625,7 @@ CPD_sign_peace_deal = {
 	}
 	# LIBERATE IN STATE - CONCEDED BY ROOT
 	if = {
-		limit = { check_variable = { CPD_liberate_state_CONCESSIONS^0 > -1 } }
+		limit = { check_variable = { ROOT.CPD_liberate_state_CONCESSIONS^num > 0 } }
 		ROOT = {
 			for_each_scope_loop = {
 				array = CPD_liberate_state_CONCESSIONS
@@ -635,14 +635,14 @@ CPD_sign_peace_deal = {
 	}
 	# DEMILITARISE STATES
 	if = {
-		limit = { check_variable = { CPD_demilitarise_state_DEMANDS^0 > -1 } }
+		limit = { check_variable = { ROOT.CPD_demilitarise_state_DEMANDS^num > 0 } }
 		for_each_scope_loop = {
 			array = ROOT.CPD_demilitarise_state_DEMANDS
 			set_demilitarized_zone = yes
 		}
 	}
 	if = {
-		limit = { check_variable = { CPD_demilitarise_state_CONCESSIONS^0 > -1 } }
+		limit = { check_variable = { ROOT.CPD_demilitarise_state_CONCESSIONS^num > 0 } }
 		for_each_scope_loop = {
 			array = ROOT.CPD_demilitarise_state_CONCESSIONS
 			set_demilitarized_zone = yes
@@ -651,7 +651,7 @@ CPD_sign_peace_deal = {
 
 	# RESOURCE RIGHTS - uses native give_resource_rights effect
 	if = {
-		limit = { check_variable = { CPD_resource_rights_DEMANDS^0 > -1 } }
+		limit = { check_variable = { ROOT.CPD_resource_rights_DEMANDS^num > 0 } }
 		# ROOT demands resource rights from THIS's states - THIS gives to ROOT
 		for_each_loop = {
 			array = ROOT.CPD_resource_rights_DEMANDS
@@ -659,11 +659,11 @@ CPD_sign_peace_deal = {
 		}
 	}
 	if = {
-		limit = { check_variable = { CPD_resource_rights_CONCESSIONS^0 > -1 } }
+		limit = { check_variable = { ROOT.CPD_resource_rights_CONCESSIONS^num > 0 } }
 		# ROOT concedes resource rights on ROOT's states to THIS - ROOT gives to THIS
 		for_each_loop = {
 			array = ROOT.CPD_resource_rights_CONCESSIONS
-			ROOT = { give_resource_rights = { receiver = THIS state = v } }
+			ROOT = { give_resource_rights = { receiver = PREV state = v } }
 		}
 	}
 
@@ -674,14 +674,14 @@ CPD_sign_peace_deal = {
 	}
 	if = {
 		limit = { ROOT = { has_country_flag = CPD_military_basing_concession } }
-		ROOT = { give_military_access = THIS }
+		ROOT = { give_military_access = PREV }
 	}
 
 	# FULL COUNTRY PUPPET
 	if = {
 		limit = { ROOT = { has_country_flag = CPD_full_puppet_demand } }
 		pass_faction_leadership = yes
-		ROOT = { puppet = THIS }
+		ROOT = { puppet = PREV }
 	}
 	if = {
 		limit = { ROOT = { has_country_flag = CPD_full_puppet_concession } }
