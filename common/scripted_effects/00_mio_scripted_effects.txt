@@ -9,6 +9,7 @@ free_trait_picks_used = {
 	if = { limit = { check_variable = { free_trait_picks = 0 } }
 		clear_variable = free_trait_picks
 	}
+	FROM = { mio_start_ai_upgrade_cooldown = yes }
 }
 
 expenditure_for_mio_upgrade = {
@@ -48,25 +49,29 @@ expenditure_large_for_mio_upgrade = {
 }
 
 # Effect: charge_mio_upgrade
-# Purpose: Charges the owner after an upgrade. The AI pays only if its cash covers all its debt and the charge.
+# Purpose: Charges the owner after an upgrade. Trait availability checks AI affordability before the pick.
 # Parameters:
 # - mio_upgrade_gdp_charge: negative share of GDP charged for the upgrade
 charge_mio_upgrade = {
 	set_temp_variable = { treasury_change = { value = gdp_total multiply = mio_upgrade_gdp_charge } }
 	if = {
-		limit = {
-			NOT = { has_country_flag = MD_skip_treasury_cost }
-			OR = {
-				is_ai = no
-				# Automatic loans refill the treasury, so cash alone does not show the AI can pay
-				check_expr = { value = treasury subtract = debt add = treasury_change greater_than_or_equals = 0 }
-			}
-		}
+		limit = { NOT = { has_country_flag = MD_skip_treasury_cost } }
 		modify_treasury_effect = yes
+		mio_start_ai_upgrade_cooldown = yes
 		if = {
 			limit = { is_debug = yes }
 			log = "[GetDateText]: [This.GetTag]: DEBUG: MIO upgrade treasury change [?treasury_change]"
 		}
+	}
+}
+
+mio_start_ai_upgrade_cooldown = {
+	if = {
+		limit = {
+			is_ai = yes
+			NOT = { has_country_flag = MD_skip_treasury_cost }
+		}
+		set_country_flag = { flag = ai_mio_upgrade_cooldown days = 7 }
 	}
 }
 
