@@ -39,8 +39,27 @@ CHI_norinco_manufacturer = {
   rule there, even through a scripted trigger: gate by rule in `visible`.
 - `task_capacity` defaults to 5 and most MIOs omit it. Set 2 or 3 for niche orgs, about
   10 for major-nation manufacturers, and 18 to 25 for multi-category giants.
-- `on_complete = { expenditure_for_mio_upgrade = yes }` on every trait, unless it has
-  custom effects.
+- For a standard paid trait, call `expenditure_for_mio_upgrade` from `on_complete`
+  in MIO scope. Match the charge with an availability check and zero AI weight
+  when the check fails.
+
+  ```
+  available = { mio_standard_upgrade_available = yes }
+  on_complete = { expenditure_for_mio_upgrade = yes }
+  ai_will_do = {
+      base = 10
+      modifier = { factor = 0 mio_standard_upgrade_available = no }
+  }
+  ```
+
+  Put the zero-weight modifier after any `base` or `add` operations. Use the
+  corresponding `mio_medium_upgrade_available` or `mio_large_upgrade_available`
+  guard for the medium or large effect. For two payments, use
+  `mio_two_standard_upgrades_available` or `mio_medium_then_standard_upgrade_available`
+  and list the two effects in settlement order. Each payment consumes one earned
+  free pick when available, so the order matters when only one pick is free.
+  A trait with only custom effects and no treasury payment needs no cost guard.
+
 - Localisation goes in the country's `MD_focus_TAG` loc file.
 
 Trait layout:
