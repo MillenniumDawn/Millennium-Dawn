@@ -393,7 +393,7 @@ def decision_target_getter(lines: Iterable[str]) -> str | None:
     body = blank_quoted_strings(strip_comments("".join(lines))).partition("{")[2]
     getter = None
     for key, value, _ in iter_statements(body):
-        if key == "state_target" and value == "yes":
+        if key == "state_target" and value != "no":
             return "GetName"
         if key in {"target_trigger", "target_root_trigger", "targets", "target_array"}:
             getter = "GetTag"
