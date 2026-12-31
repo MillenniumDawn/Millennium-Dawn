@@ -95,9 +95,11 @@ You need war contribution to send a deal with demands. The send button shows a g
 
 ## Sending the Deal
 
+You can have one offer awaiting a reply at a time, and you cannot change its terms while it is pending.
+
 Click **Send** to deliver the deal to the enemy. The AI evaluates it immediately:
 
-- If the sender no longer owns a state offered for annexation, the whole offer lapses. An AI offer also lapses if the recipient loses control of that state or it becomes a capital. Both sides keep their VP and the war continues.
+- If the sender no longer owns a state it conceded, the whole offer lapses. An AI offer also lapses if the recipient loses control of a state offered for annexation or it becomes a capital. Any offer lapses if a demanded state now belongs to another country that is not at war with the sender. Both sides keep their VP and the war continues.
 - If the offer is still valid and accepted, all terms execute, the war ends, and a truce is set (360 days normally, 720 days for ceasefires).
 - If rejected, the recipient is less willing to accept another deal from you for 30 days. An AI sender waits 360 days before approaching the same opponent again.
 

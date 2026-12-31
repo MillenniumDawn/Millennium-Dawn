@@ -167,7 +167,7 @@ def test_effect_level_check_variable_comparators_are_clean():
 _EXPRESSION_LIMITS = {
     "math comparison": ("value = test equals = 0", []),
     "trigger": (
-        "check_variable = { test = 0 compare = equals }",
+        "check_variable = { var = test value = 0 compare = equals }",
         ["math-limit-trigger"],
     ),
     "comparison without a value statement": (

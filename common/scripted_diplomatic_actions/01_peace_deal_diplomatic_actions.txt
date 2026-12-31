@@ -26,7 +26,6 @@ scripted_diplomatic_actions = {
 			# can't have conditional peace with a rival government
 			# (rework this later to allow for frozen conflicts)
 			ROOT = {
-				NOT = { has_country_flag = CPD_considering_peace_deal }
 				NOT = { civilwar_target = PREV }
 				if = {
 					limit = { is_subject = yes }
@@ -37,6 +36,13 @@ scripted_diplomatic_actions = {
 			if = {
 				limit = { is_subject = yes }
 				CPD_is_an_autonomy_allowed_to_receive_deal = yes
+			}
+			custom_trigger_tooltip = {
+				tooltip = CPD_no_other_peace_offer_pending_TT
+				OR = {
+					ROOT = { NOT = { has_country_flag = CPD_considering_peace_deal } }
+					check_variable = { ROOT.CPD_pending_peace_recipient = THIS.id }
+				}
 			}
 		}
 
@@ -50,37 +56,65 @@ scripted_diplomatic_actions = {
 		on_sent_effect = {
 			ROOT = {
 				set_country_flag = { flag = CPD_considering_peace_deal days = 31 value = 1 }
+				set_variable = { CPD_pending_peace_recipient = PREV.id }
 				clear_variable = CPD_AI_wants_peace_with
 			}
 		}
 
 		complete_effect = {
-			# One stale concession cancels the whole offer before either side spends VP.
+			# Only the latest offer counts. One stale state cancels it before either side spends VP.
 			if = {
 				limit = {
-					all_of_scopes = {
-						array = ROOT.CPD_annex_state_CONCESSIONS
-						is_owned_by = ROOT
-						OR = {
-							ROOT = { is_ai = no }
-							AND = {
-								is_controlled_by = PREV
-								is_capital = no
+					ROOT = { has_country_flag = CPD_considering_peace_deal }
+					check_variable = { ROOT.CPD_pending_peace_recipient = THIS.id }
+				}
+				if = {
+					limit = {
+						all_of_scopes = {
+							array = ROOT.CPD_annex_state_CONCESSIONS
+							OR = {
+								ROOT = { is_ai = no }
+								AND = {
+									is_controlled_by = PREV
+									is_capital = no
+								}
+							}
+						}
+						all_of = {
+							array = ROOT.CPD_current_deal_list_CONCESSIONS
+							if = {
+								limit = { check_variable = { v < 10000 } }
+								var:v = { is_owned_by = ROOT }
+							}
+						}
+						all_of = {
+							array = ROOT.CPD_current_deal_list_DEMANDS
+							if = {
+								limit = { check_variable = { v < 10000 } }
+								var:v = {
+									OR = {
+										is_owned_by = ROOT
+										OWNER = { has_war_with = ROOT }
+									}
+								}
 							}
 						}
 					}
+					CPD_clear_victory_points = yes
+					CPD_sign_peace_deal = yes
 				}
-				CPD_clear_victory_points = yes
-				CPD_sign_peace_deal = yes
+				ROOT = { clr_country_flag = CPD_considering_peace_deal }
+				CPD_reset_built_peace_deal = yes
 			}
-			ROOT = { clr_country_flag = CPD_considering_peace_deal }
-			CPD_reset_built_peace_deal = yes
 		}
 
 		reject_effect = {
 			set_country_flag = { flag = recently_refused_diplomatic_action@ROOT days = 30 value = 1 }
 			ROOT = {
-				clr_country_flag = CPD_considering_peace_deal
+				if = {
+					limit = { check_variable = { CPD_pending_peace_recipient = PREV.id } }
+					clr_country_flag = CPD_considering_peace_deal
+				}
 				if = {
 					limit = { is_ai = yes }
 					set_country_flag = { flag = CPD_recently_offered_peace@PREV days = 360 value = 1 }
