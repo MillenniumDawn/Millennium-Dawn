@@ -10,6 +10,7 @@ import sys
 
 import pytest
 import standardize_mio
+from shared_utils import extract_block_from_text
 from standardize_api import standardize_text
 from standardize_mio import MIOStandardizer
 
@@ -155,13 +156,39 @@ def test_normalize_on_complete_drops_pick_grants_and_keeps_the_rest():
     ]
     assert MIOStandardizer().normalize_on_complete(block) == [
         "\t\ton_complete = {",
+        "\t\t\texpenditure_for_mio_upgrade = yes",
         "\t\t\tadd_political_power = 1",
         "\t\t\thidden_effect = {",
         "\t\t\t\tset_country_flag = TST_done",
         "\t\t\t}",
-        "\t\t\texpenditure_for_mio_upgrade = yes",
         "\t\t}",
     ]
+
+
+_STANDARD_CHARGE = "expenditure_for_mio_upgrade = yes"
+_MEDIUM_CHARGE = "expenditure_medium_for_mio_upgrade = yes"
+
+# case: ordered body of the first trait's on_complete block
+_PAYMENT_BODIES = {
+    "two standard payments": f"\n\t\t\t{_STANDARD_CHARGE}\n\t\t\t{_STANDARD_CHARGE}\n\t\t",
+    "two payments on one line": f" {_STANDARD_CHARGE} {_STANDARD_CHARGE} ",
+    "different payments with a reward in between": (
+        f"\n\t\t\t{_STANDARD_CHARGE}\n\t\t\tadd_political_power = 1"
+        f"\n\t\t\t{_MEDIUM_CHARGE}\n\t\t"
+    ),
+}
+
+
+@pytest.mark.parametrize("payments", _PAYMENT_BODIES.values(), ids=_PAYMENT_BODIES)
+def test_upgrades_keep_payment_order_and_multiplicity_on_every_pass(payments):
+    original = _MIO.replace(
+        f"on_complete = {{ {_STANDARD_CHARGE} }}", f"on_complete = {{{payments}}}", 1
+    )
+    once = standardize_text("mio", original)
+    assert once is not None
+    completion, _ = extract_block_from_text(once, once.index("on_complete"))
+    assert completion.split() == payments.split()
+    assert standardize_text("mio", once) == once
 
 
 def test_token_list_reads_a_brace_on_the_next_line():

@@ -6,14 +6,21 @@ Standardizes HOI4 military industrial organization files according to
 Millennium Dawn coding standards.
 """
 
+import re
 from typing import Any, Dict, List
 
 from common_utils import BaseStandardizer, opener_with_comment, run_standardizer
 from shared_utils import (
+    blank_quoted_strings,
     collapse_or_compact,
     compact_block,
     extract_block,
     normalize_spacing,
+    strip_comments,
+)
+
+_UPGRADE_PAYMENT_RE = re.compile(
+    r"\bexpenditure_(?:(?:medium|large)_)?for_mio_upgrade\s*="
 )
 
 
@@ -222,20 +229,20 @@ class MIOStandardizer(BaseStandardizer):
         return result
 
     def normalize_on_complete(self, block_lines: List[str]) -> List[str]:
-        """Normalize on_complete blocks to use expenditure_for_mio_upgrade = yes, preserving other content"""
-        content = " ".join(line.strip() for line in block_lines if line.strip())
-        if not content.startswith("on_complete"):
-            return block_lines
+        """Replace legacy free-pick handling without reordering modern payments."""
+        content = blank_quoted_strings(strip_comments("\n".join(block_lines)))
         if (
-            "free_trait_picks" not in content
-            and "expenditure_for_mio_upgrade" not in content
+            not content.lstrip().startswith("on_complete")
+            or "free_trait_picks" not in content
         ):
+            return block_lines
+        if len(block_lines) == 1 and _UPGRADE_PAYMENT_RE.search(content):
             return block_lines
 
         indent = block_lines[0][: len(block_lines[0]) - len(block_lines[0].lstrip())]
         inner_indent = indent + "\t"
 
-        # Collect non-expenditure inner content
+        # Modern payments consume free picks in script order.
         other_lines = []
         i = 1
         while i < len(block_lines) - 1:
@@ -245,19 +252,16 @@ class MIOStandardizer(BaseStandardizer):
                 i += 1
                 continue
 
-            if stripped.startswith("expenditure_for_mio_upgrade"):
-                i += 1
-            elif "{" in stripped:
+            if "{" in stripped:
                 sub, next_i = extract_block(block_lines, i)
-                sub_content = " ".join(l.strip() for l in sub if l.strip())
-                if (
+                sub_content = blank_quoted_strings(strip_comments("\n".join(sub)))
+                legacy = (
                     "free_trait_picks" in sub_content
                     or "small_expenditure" in sub_content
-                ):
-                    i = next_i
-                else:
+                )
+                if not legacy or _UPGRADE_PAYMENT_RE.search(sub_content):
                     other_lines.extend(sub)
-                    i = next_i
+                i = next_i
             else:
                 other_lines.append(line)
                 i += 1
@@ -269,7 +273,9 @@ class MIOStandardizer(BaseStandardizer):
         for line in other_lines:
             if line.strip():
                 result.append(line.rstrip())
-        result.append(f"{inner_indent}expenditure_for_mio_upgrade = yes")
+        kept_content = blank_quoted_strings(strip_comments("\n".join(other_lines)))
+        if not _UPGRADE_PAYMENT_RE.search(kept_content):
+            result.append(f"{inner_indent}expenditure_for_mio_upgrade = yes")
         result.append(f"{indent}}}")
         return result
 

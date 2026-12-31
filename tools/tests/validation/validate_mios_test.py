@@ -1716,13 +1716,15 @@ def test_staged_base_only_rechecks_reachable_dependents(tmp_path, monkeypatch):
 _PAY_STANDARD = "expenditure_for_mio_upgrade = yes"
 _PAY_MEDIUM = "expenditure_medium_for_mio_upgrade = yes"
 _STANDARD_GUARD = "mio_standard_upgrade_available"
+_MEDIUM_GUARD = "mio_medium_upgrade_available"
+_LARGE_GUARD = "mio_large_upgrade_available"
 _MEDIUM_STANDARD_GUARD = "mio_medium_then_standard_upgrade_available"
 _DOUBLE_GUARD = "mio_two_standard_upgrades_available"
 
 
-def _upgrade_trait(payment, guard, ai_weight, *, kind="trait"):
+def _upgrade_trait(payment, guard, ai_weight, *, kind="trait", token="upgrade"):
     return (
-        f"\t{kind} = {{\n\t\ttoken = upgrade\n"
+        f"\t{kind} = {{\n\t\ttoken = {token}\n"
         f"\t\ton_complete = {{ {payment} }}\n"
         f"\t\tavailable = {{ {guard} }}\n"
         + (f"\t\tai_will_do = {{ {ai_weight} }}\n" if ai_weight is not None else "")
@@ -1745,6 +1747,18 @@ _UPGRADE_CASES = {
         f"FROM = {{ add_political_power = 5 }} {_PAY_STANDARD}",
         _STANDARD_AVAILABLE,
         _STANDARD_WEIGHT,
+        [],
+    ),
+    "medium charge uses its own guard": (
+        _PAY_MEDIUM,
+        f"{_MEDIUM_GUARD} = yes",
+        _weight_guard(_MEDIUM_GUARD),
+        [],
+    ),
+    "large charge uses its own guard": (
+        "expenditure_large_for_mio_upgrade = yes",
+        f"{_LARGE_GUARD} = yes",
+        _weight_guard(_LARGE_GUARD),
         [],
     ),
     "two charges including a hidden effect": (
@@ -1789,6 +1803,18 @@ _UPGRADE_CASES = {
         None,
         ["mio-upgrade-payment-scope"],
     ),
+    "generic medium expenditure bypasses the MIO payment": (
+        "FROM = { medium_expenditure = yes }",
+        "",
+        None,
+        ["mio-upgrade-payment-scope"],
+    ),
+    "generic large expenditure bypasses the MIO payment": (
+        "FROM = { large_expenditure = yes }",
+        "",
+        None,
+        ["mio-upgrade-payment-scope"],
+    ),
     "guard with disabled payment": (
         "expenditure_for_mio_upgrade = no",
         "",
@@ -1800,6 +1826,12 @@ _UPGRADE_CASES = {
         _STANDARD_AVAILABLE,
         None,
         ["mio-upgrade-payment"],
+    ),
+    "limits do not execute payments": (
+        f"if = {{ limit = {{ {_PAY_MEDIUM} }} }} {_PAY_STANDARD}",
+        _STANDARD_AVAILABLE,
+        _STANDARD_WEIGHT,
+        [],
     ),
     "quoted and commented payments": (
         f'log = "{{ {_PAY_STANDARD} }} # sample" # {_PAY_MEDIUM}\n',
@@ -1895,36 +1927,102 @@ def test_added_mio_trait_needs_both_guards(tmp_path):
     _assert_issues(v._issues, ["mio-upgrade-available", "mio-upgrade-ai-weight"])
 
 
-# case: (override fields, staged base only, findings in the derived file)
+def test_mio_upgrade_affordability_reports_the_second_trait_line(tmp_path):
+    v = _validator(tmp_path)
+    body = (
+        "generic_test = {\n"
+        f"\ttrait = {{ token = first on_complete = {{ {_PAY_STANDARD} }} "
+        f"available = {{ {_STANDARD_AVAILABLE} }} ai_will_do = {{ {_STANDARD_WEIGHT} }} }}\n"
+        "\n"
+        f"\ttrait = {{ token = second on_complete = {{ {_PAY_STANDARD} }} "
+        f"available = {{ {_STANDARD_AVAILABLE} }} }}\n"
+        "}\n"
+    )
+    v._check_mio_upgrade_affordability(body, "orgs.txt", body_offset=7)
+    _assert_issues(v._issues, [("mio-upgrade-ai-weight", "error line 11:", "second")])
+
+
+def _upgrade_override(fields, token="upgrade"):
+    return f"\toverride_trait = {{ token = {token} {fields} }}\n"
+
+
+# case: (middle org edits, derived override, staged base only, derived findings)
 _UPGRADE_OVERRIDES = {
     "available can add a requirement": (
-        f"available = {{ {_STANDARD_AVAILABLE} FROM = {{ has_war = no }} }}",
+        "",
+        _upgrade_override(
+            f"available = {{ {_STANDARD_AVAILABLE} FROM = {{ has_war = no }} }}"
+        ),
         False,
         [],
     ),
     "available replaces the inherited guard": (
-        "available = { always = yes }",
+        "",
+        _upgrade_override("available = { always = yes }"),
         True,
         ["mio-upgrade-available"],
     ),
     "AI weight deletes the inherited guard": (
-        "delete_included_values = { ai_will_do }",
+        "",
+        _upgrade_override("delete_included_values = { ai_will_do }"),
         False,
         ["mio-upgrade-ai-weight"],
     ),
     "settlement deletes the inherited payment": (
-        "delete_included_values = { on_complete }",
+        "",
+        _upgrade_override("delete_included_values = { on_complete }"),
         False,
         ["mio-upgrade-payment"],
+    ),
+    "nearest include supplies the replacement payment": (
+        _upgrade_override(
+            f"on_complete = {{ {_PAY_MEDIUM} }} available = {{ {_MEDIUM_GUARD} = yes }} "
+            f"ai_will_do = {{ {_weight_guard(_MEDIUM_GUARD)} }}"
+        ),
+        _upgrade_override(f"available = {{ {_MEDIUM_GUARD} = yes }}"),
+        False,
+        [],
+    ),
+    "parent deletes all inherited traits": (
+        "\tdelete_included_values = { trait }\n",
+        _upgrade_override(f"available = {{ {_STANDARD_AVAILABLE} }}"),
+        False,
+        ["mio-upgrade-payment"],
+    ),
+    "parent removes the referenced trait": (
+        "\tremove_trait = { upgrade }\n",
+        _upgrade_override(f"available = {{ {_STANDARD_AVAILABLE} }}"),
+        False,
+        ["mio-upgrade-payment"],
+    ),
+    "parent override replaces the original weight": (
+        _upgrade_override("ai_will_do = { base = 10 }"),
+        _upgrade_override(f"available = {{ {_STANDARD_AVAILABLE} }}"),
+        False,
+        ["mio-upgrade-ai-weight"],
+    ),
+    "parent adds a paid trait": (
+        _upgrade_trait(
+            _PAY_STANDARD,
+            _STANDARD_AVAILABLE,
+            _STANDARD_WEIGHT,
+            kind="add_trait",
+            token="added",
+        ),
+        _upgrade_override("available = { always = yes }", token="added"),
+        False,
+        ["mio-upgrade-available"],
     ),
 }
 
 
 @pytest.mark.parametrize(
-    "override,staged,categories", _UPGRADE_OVERRIDES.values(), ids=_UPGRADE_OVERRIDES
+    "middle,override,staged,categories",
+    _UPGRADE_OVERRIDES.values(),
+    ids=_UPGRADE_OVERRIDES,
 )
 def test_mio_upgrade_affordability_follows_trait_includes(
-    tmp_path, monkeypatch, override, staged, categories
+    tmp_path, monkeypatch, middle, override, staged, categories
 ):
     base = f"{V.ORG_DIR}/base.txt"
     derived = f"{V.ORG_DIR}/derived.txt"
@@ -1938,20 +2036,22 @@ def test_mio_upgrade_affordability_follows_trait_includes(
     write_under(
         tmp_path,
         f"{V.ORG_DIR}/middle.txt",
-        "generic_middle = { include = generic_base }\n",
+        f"generic_middle = {{\n\tinclude = generic_base\n{middle}}}\n",
     )
     write_under(
         tmp_path,
         derived,
-        "generic_derived = {\n\tinclude = generic_middle\n"
-        f"\toverride_trait = {{ token = upgrade {override} }}\n}}\n",
+        f"generic_derived = {{\n\tinclude = generic_middle\n{override}}}\n",
     )
     if staged:
         monkeypatch.setenv("MD_STAGED_FILES", base)
     v = run_validator(V.Validator, tmp_path, staged_only=staged)
-    issues = [i for i in v._issues if i.category.startswith("mio-upgrade-")]
+    issues = [
+        i
+        for i in v._issues
+        if i.file == derived and i.category.startswith("mio-upgrade-")
+    ]
     _assert_issues(issues, [(category, "error line 3:") for category in categories])
-    assert [i.file for i in issues] == [derived] * len(categories)
 
 
 # ---- edge-case files through a full run ------------------------------------
