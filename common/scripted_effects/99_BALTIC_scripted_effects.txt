@@ -7,28 +7,34 @@ BALTIC_join_defence_cooperation = {
 			set_variable = { global.BALTIC_defence_posture = 0 }
 			set_variable = { global.BALTIC_posture_defence = 0 }
 			set_variable = { global.BALTIC_posture_bunker_speed = 0 }
-			set_variable = { global.BALTIC_posture_dig_in = 0 }
 		}
 		add_to_array = { global.BALTIC_defence_members = THIS }
 		add_dynamic_modifier = { modifier = BALTIC_defence_posture_modifier }
 	}
 }
 
-# Effect: BALTIC_add_defence_posture
-# Purpose: Changes the shared Baltic defence posture (0 to 10) and refreshes BALTIC_defence_posture_modifier
-# Parameters:
-# - BALTIC_posture_change: posture levels to add, negative to remove
 BALTIC_add_defence_posture = {
-	add_to_variable = { global.BALTIC_defence_posture = BALTIC_posture_change }
+	add_to_variable = { global.BALTIC_defence_posture = 1 }
 	clamp_variable = { var = global.BALTIC_defence_posture min = 0 max = 10 }
-	if = {
-		limit = { check_variable = { BALTIC_posture_change > 0 } }
-		custom_effect_tooltip = BALTIC_posture_up_tt
-	}
-	else = {
-		custom_effect_tooltip = BALTIC_posture_down_tt
-	}
+	custom_effect_tooltip = BALTIC_posture_up_tt
 	set_variable = { global.BALTIC_posture_defence = { value = global.BALTIC_defence_posture multiply = 0.01 } }
 	set_variable = { global.BALTIC_posture_bunker_speed = { value = global.BALTIC_defence_posture multiply = 0.03 } }
-	set_variable = { global.BALTIC_posture_dig_in = { value = global.BALTIC_defence_posture multiply = 0.01 } }
+}
+
+BALTIC_expand_domestic_surveillance = {
+	add_political_power = -50
+	set_temp_variable = { defense_var = 3 }
+	add_to_variable = { ct_home_defense_var = defense_var }
+	set_temp_variable = { intel_gain_var = 3 }
+	add_to_variable = { ct_global_base_detect_var = intel_gain_var }
+	custom_effect_tooltip = is_ct_dom_suv_tt
+}
+
+# Expels diplomats after a sabotage event. FROM is the event sender.
+BALTIC_expel_diplomats_after_sabotage = {
+	add_war_support = 0.02
+	FROM = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+	set_temp_variable = { percent_change = -3 }
+	set_temp_variable = { tag_index = FROM.id }
+	change_influence_percentage = yes
 }
