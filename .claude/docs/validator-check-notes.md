@@ -759,8 +759,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_math_expressions.py
 
-- `math-sibling-operator`, `math-from-read` (ERROR). The traps are in
-  `hoi4-data-structures.md`. Plain `set_temp_variable = { x = FROM.y }` copies are valid.
+- `math-sibling-operator`, `math-from-read`, `math-limit-trigger` (ERROR). The traps are
+  in `hoi4-data-structures.md`. Plain `set_temp_variable = { x = FROM.y }` copies are
+  valid. Only expressions in variable effects are scanned, not `check_expr`.
 - `math-divisor-zero` (WARNING): the inferred range of a `divide` operand in a
   variable expression includes zero, not necessarily a runtime failure. The scan
   follows nested operands, ordered `min`, `max`, `clamp`, addition, subtraction
