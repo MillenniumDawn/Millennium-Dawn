@@ -828,6 +828,13 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - Gates: org-id format, `allowed = { original_tag = TAG }`, non-empty `on_complete`,
   initial-trait naming, and trait-grid x above 9. Negative x is the standard
   first column. `generic_` orgs and `generic_` initial traits are exempt.
+- `mio-upgrade-payment-scope` (ERROR) catches payments that
+  change scope, run conditionally, or bypass the standard MIO payment effects.
+  `mio-upgrade-payment` catches guards without a payment and unsupported payment
+  sequences. `mio-upgrade-available` and `mio-upgrade-ai-weight` require the guard
+  for the ordered charges in both `available` and a zero-weight modifier after
+  any `base` or `add` operations. The check reads effective payment and guard
+  blocks through `include` and `override_trait`.
 - `initial-trait-missing` (ERROR): neither the org nor its `include` chain has an
   `initial_trait`. The AI crashes the game when it rates such an org as a designer. An
   unknown or circular `include` supplies none, and `delete_included_values` can remove
@@ -845,9 +852,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   trait's required parents and `any_parent` alternatives. The check follows
   `include` and `add_trait` across files and prunes supersets. Missing or
   ambiguous tokens, cycles, counted parents, removals, overrides and searches
-  exceeding 64 builds are unknown, not conflicts. A staged base change rechecks
-  only reachability in unchanged derived organizations. A direct geometry error
+  exceeding 64 builds are unknown, not conflicts. A direct geometry error
   suppresses a second warning for the same exclusive parents.
+- A staged base change rechecks trait reachability and overridden payment and
+  affordability blocks in unchanged derived organizations.
 - Localisation (ERROR): `header-text-not-tokenized` (a literal quoted `tree_header_text`
   is printed verbatim and cannot be translated), `header-text-loc-missing`,
   `trait-loc-missing`. Key resolution mirrors the engine: `TAG_<key>` wins, else the
