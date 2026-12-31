@@ -163,18 +163,36 @@ def test_effect_level_check_variable_comparators_are_clean():
     assert scan_text(script) == []
 
 
-def test_check_variable_inside_expression_limit_is_not_judged():
+# case: (expression limit, categories)
+_EXPRESSION_LIMITS = {
+    "math comparison": ("value = test equals = 0", []),
+    "trigger": (
+        "check_variable = { test = 0 compare = equals }",
+        ["math-limit-trigger"],
+    ),
+    "comparison without a value statement": (
+        "value_gained > 1",
+        ["math-limit-trigger"],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "limit,expected", _EXPRESSION_LIMITS.values(), ids=_EXPRESSION_LIMITS
+)
+def test_expression_limit_must_be_an_expression(limit, expected):
     script = (
         "set_temp_variable = {\n"
         "\tX = {\n"
         "\t\tvalue = 1\n"
-        "\t\tif = { limit = { check_variable = { test = 0 compare = equals } } "
-        "add = 2 }\n"
+        f"\t\tif = {{ limit = {{ {limit} }} add = 2 }}\n"
         "\t}\n"
         "}\n"
     )
 
-    assert scan_text(script) == []
+    assert [(line, category) for line, category, _ in scan_text(script)] == [
+        (4, category) for category in expected
+    ]
 
 
 def test_from_read_in_expression_is_flagged():
@@ -327,19 +345,30 @@ def test_validator_reports_file_and_line(tmp_path):
     assert all(i.severity == "error" for i in v._issues)
 
 
-def test_validator_reports_math_from_read_as_error(tmp_path):
+# case: (expression, category)
+_EXPRESSION_ERRORS = {
+    "FROM read": ("value = FROM.debt_bailout", "math-from-read"),
+    "trigger limit": (
+        "value = 1 if = { limit = { always = yes } add = 1 }",
+        "math-limit-trigger",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "expression,category", _EXPRESSION_ERRORS.values(), ids=_EXPRESSION_ERRORS
+)
+def test_validator_reports_expression_traps_as_errors(tmp_path, expression, category):
     _write(
         tmp_path,
-        "common/scripted_effects/from_read.txt",
-        "set_temp_variable = {\n\tchange = {\n\t\tvalue = FROM.debt_bailout\n\t}\n}\n",
+        "common/scripted_effects/traps.txt",
+        f"set_temp_variable = {{ change = {{ {expression} }} }}\n",
     )
 
     v = _validator(tmp_path)
     v.run_validations()
 
-    assert [(i.severity, i.category) for i in v._issues] == [
-        ("error", "math-from-read")
-    ]
+    assert [(i.severity, i.category) for i in v._issues] == [("error", category)]
 
 
 _ZERO = "math-divisor-zero"
