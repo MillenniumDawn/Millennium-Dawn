@@ -395,6 +395,28 @@ ai_is_fiscally_stressed = {
 	}
 }
 
+ai_should_limit_project_spending = {
+	OR = {
+		ai_is_fiscally_stressed = yes
+		check_variable = { debt_ratio > 1 }
+	}
+}
+
+# Price bands keep the AI from treating a weekly surplus as cash for a one-off bill.
+ai_should_delay_project = {
+	OR = {
+		ai_should_limit_project_spending = yes
+		check_expr = { value = gdp_total multiply = 0.01 greater_than = treasury }
+	}
+}
+
+ai_should_delay_major_project = {
+	OR = {
+		ai_should_limit_project_spending = yes
+		check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury }
+	}
+}
+
 ai_should_delay_civilian_factory_focus = {
 	ai_is_fiscally_stressed = yes
 	check_expr = {
