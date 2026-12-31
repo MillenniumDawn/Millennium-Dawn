@@ -1,0 +1,110 @@
+mio_standard_upgrade_available = {
+	hidden_trigger = {
+		trigger_if = {
+			limit = { FROM = { is_ai = yes } }
+			ai_mio_can_pick_upgrade = yes
+			OR = {
+				FROM = { has_country_flag = MD_skip_treasury_cost }
+				check_variable = { free_trait_picks > 0 }
+				FROM = { ai_can_pay_for_standard_mio_upgrade = yes }
+			}
+		}
+	}
+}
+
+mio_medium_upgrade_available = {
+	hidden_trigger = {
+		trigger_if = {
+			limit = { FROM = { is_ai = yes } }
+			ai_mio_can_pick_upgrade = yes
+			OR = {
+				FROM = { has_country_flag = MD_skip_treasury_cost }
+				check_variable = { free_trait_picks > 0 }
+				FROM = {
+					ai_can_pay_for_mio_upgrade = yes
+					check_expr = { value = gdp_total multiply = 0.004 less_than_or_equals = treasury }
+				}
+			}
+		}
+	}
+}
+
+mio_large_upgrade_available = {
+	hidden_trigger = {
+		trigger_if = {
+			limit = { FROM = { is_ai = yes } }
+			ai_mio_can_pick_upgrade = yes
+			OR = {
+				FROM = { has_country_flag = MD_skip_treasury_cost }
+				check_variable = { free_trait_picks > 0 }
+				FROM = {
+					ai_can_pay_for_mio_upgrade = yes
+					check_expr = { value = gdp_total multiply = 0.006 less_than_or_equals = treasury }
+				}
+			}
+		}
+	}
+}
+
+mio_medium_then_standard_upgrade_available = {
+	hidden_trigger = {
+		trigger_if = {
+			limit = { FROM = { is_ai = yes } }
+			ai_mio_can_pick_upgrade = yes
+			OR = {
+				FROM = { has_country_flag = MD_skip_treasury_cost }
+				check_variable = { free_trait_picks > 1 }
+				AND = {
+					check_variable = { free_trait_picks > 0 }
+					FROM = { ai_can_pay_for_standard_mio_upgrade = yes }
+				}
+				AND = {
+					check_variable = { free_trait_picks < 1 }
+					FROM = {
+						ai_can_pay_for_mio_upgrade = yes
+						check_expr = { value = gdp_total multiply = 0.004 add = { value = gdp_total multiply = 0.002 } less_than_or_equals = treasury }
+					}
+				}
+			}
+		}
+	}
+}
+
+mio_two_standard_upgrades_available = {
+	hidden_trigger = {
+		trigger_if = {
+			limit = { FROM = { is_ai = yes } }
+			ai_mio_can_pick_upgrade = yes
+			OR = {
+				FROM = { has_country_flag = MD_skip_treasury_cost }
+				check_variable = { free_trait_picks > 1 }
+				AND = {
+					check_variable = { free_trait_picks > 0 }
+					FROM = { ai_can_pay_for_standard_mio_upgrade = yes }
+				}
+				AND = {
+					check_variable = { free_trait_picks < 1 }
+					FROM = {
+						ai_can_pay_for_mio_upgrade = yes
+						check_expr = { value = gdp_total multiply = 0.002 add = { value = gdp_total multiply = 0.002 } less_than_or_equals = treasury }
+					}
+				}
+			}
+		}
+	}
+}
+
+ai_mio_can_pick_upgrade = {
+	is_mio_assigned_to_task = yes
+	FROM = { NOT = { has_country_flag = ai_mio_upgrade_cooldown } }
+}
+
+ai_can_pay_for_standard_mio_upgrade = {
+	ai_can_pay_for_mio_upgrade = yes
+	check_expr = { value = gdp_total multiply = 0.002 less_than_or_equals = treasury }
+}
+
+ai_can_pay_for_mio_upgrade = {
+	check_variable = { gdp_total > 0 }
+	check_variable = { var = treasury_rate_with_interest value = 0 compare = greater_than_or_equals }
+}
