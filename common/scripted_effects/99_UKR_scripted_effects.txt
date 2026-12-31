@@ -28617,7 +28617,9 @@ UKR_btr7_create_variant = {
 				icon = "GFX_UKR_LAND_AFV_Wheeled_BTR_70_BTR_7"
 			}
 		}
-		country_event = ukraine_btr_production.12
+		set_temp_variable = { ukr_line = token:UKR_sov_production_btr_7 }
+		set_temp_variable = { ukr_line_state = 1086 }
+		UKR_offer_line = yes
 		1086 = { add_state_modifier = { modifier = { state_productivity_growth_modifier = 0.04 } } }
 		UKR_check_light_armour_forge = yes
 	}
@@ -28635,6 +28637,17 @@ UKR_offer_line = {
 		limit = { check_variable = { UKR_line_offer^num = 1 } }
 		country_event = ukraine_production.1
 	}
+}
+
+# Effect: UKR_offer_line_delayed
+# Purpose: Offers a finished design on the shared series production event in 30 days
+# Parameters:
+# - ukr_line: token of the design's production effect
+# - ukr_line_state: state of the plant
+UKR_offer_line_delayed = {
+	add_to_array = { UKR_line_pending = ukr_line }
+	add_to_array = { UKR_state_pending = ukr_line_state }
+	country_event = { id = ukraine_production.2 days = 30 }
 }
 
 # Drops the answered offer and shows the next one
@@ -30116,6 +30129,37 @@ UKR_pts_2_kba_27_production = {
 	}
 }
 
+# Signs the Oplot-155 contract with the targeted partner (FROM)
+UKR_oplot_155_sign = {
+	if = {
+		limit = { FROM = { original_tag = POL } }
+		set_variable = { UKR_oplot_155_partner = 1 }
+	}
+	else = { set_variable = { UKR_oplot_155_partner = 2 } }
+	custom_effect_tooltip = UKR_oplot_155_partner_payment_tt
+	FROM = { country_event = ukraine_oplot_155.3 }
+}
+
+UKR_oplot_155_finish = {
+	UKR_count_domestic_development = yes
+	set_country_flag = UKR_oplot_155_completed_flag
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:UKR_kmdb_tank_manufacturer = {
+			complete_mio_trait = {
+				trait = UKR_kmdb_tank_manufacturer_spg_chassis
+				show_modifiers = no
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { UKR_oplot_155_partner = 1 } }
+		UKR_oplot_155_krab_variant = yes
+	}
+	else = { UKR_oplot_155_firtina_variant = yes }
+	country_event = ukraine_oplot_155.1
+}
+
 UKR_oplot_155_research = {
 	if = {
 		limit = { has_dlc = "No Step Back" }
@@ -30269,6 +30313,62 @@ UKR_export_payment = {
 
 # Effect: UKR_mtlb_export_deal
 # Purpose: In buyer scope with FROM = Ukraine, settles opinion and hulls for a set of 40 MT-LB
+# MT-LB export results, called in Ukraine's scope from the buyer's event (ROOT)
+UKR_mtlb_export_sold = {
+	if = {
+		limit = { ROOT = { original_tag = BRM } date < 2012.01.01 }
+		add_to_variable = { UKR_mtlb_myanmar_sets = 1 }
+		UKR_mtlb_sale_angers_west = yes
+		UKR_mtlb_sale_angers_rival = yes
+	}
+	else_if = {
+		limit = { ROOT = { original_tag = BRM } }
+		add_to_variable = { UKR_mtlb_myanmar2_sets = 1 }
+		UKR_mtlb_sale_angers_west = yes
+		UKR_mtlb_sale_angers_rival = yes
+	}
+	else_if = {
+		limit = { ROOT = { original_tag = IRQ } }
+		add_to_variable = { UKR_mtlb_iraq_sets = 1 }
+		UKR_mtlb_sale_pleases_west = yes
+		UKR_mtlb_sale_angers_rival = yes
+	}
+	else_if = {
+		limit = { ROOT = { original_tag = SUD } }
+		add_to_variable = { UKR_mtlb_sudan_sets = 1 }
+		UKR_mtlb_sale_angers_west = yes
+		UKR_mtlb_sale_angers_rival = yes
+	}
+	else = {
+		add_to_variable = { UKR_mtlb_chad_sets = 1 }
+		UKR_mtlb_sale_pleases_west = yes
+	}
+	country_event = ukraine_mtlb_export.6
+}
+
+UKR_mtlb_export_refused = {
+	if = {
+		limit = { ROOT = { original_tag = BRM } date < 2012.01.01 }
+		set_variable = { UKR_mtlb_myanmar_sets = 1 }
+	}
+	else_if = {
+		limit = { ROOT = { original_tag = BRM } }
+		set_variable = { UKR_mtlb_myanmar2_sets = 3 }
+	}
+	else_if = {
+		limit = { ROOT = { original_tag = IRQ } }
+		set_variable = { UKR_mtlb_iraq_sets = 3 }
+	}
+	else_if = {
+		limit = { ROOT = { original_tag = SUD } }
+		set_variable = { UKR_mtlb_sudan_sets = 2 }
+	}
+	else = {
+		set_variable = { UKR_mtlb_chad_sets = 2 }
+	}
+	country_event = ukraine_mtlb_export.7
+}
+
 UKR_mtlb_export_deal = {
 	add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
 	FROM = {
