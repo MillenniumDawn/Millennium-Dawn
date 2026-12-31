@@ -156,28 +156,6 @@ SOV_influences_this_30 = {
 }
 
 # AI Has Treasury Rate +-
-ai_has_acceptable_deficit = {
-	OR = {
-		AND = {
-			has_communist_government = yes
-			check_variable = { ai_budget_balance > -7.50 }
-		}
-		AND = {
-			has_socialist_government = yes
-			check_variable = { ai_budget_balance > -6.75 }
-		}
-		AND = {
-			has_liberal_government = yes
-			check_variable = { ai_budget_balance > -5.50 }
-		}
-		AND = {
-			has_conservative_government = yes
-			check_variable = { ai_budget_balance > -3.00 }
-		}
-	}
-	# The amounts above are sized for large economies; small ones also stay within 10% of income.
-	check_variable = { budget_balance_ratio > -0.10 }
-}
 ai_has_acceptable_surplus = {
 	OR = {
 		AND = {
@@ -392,6 +370,28 @@ ai_is_fiscally_stressed = {
 			check_variable = { debt_ratio > 0.5 }
 			check_variable = { interest_rate > 8 }
 		}
+	}
+}
+
+ai_should_limit_project_spending = {
+	OR = {
+		ai_is_fiscally_stressed = yes
+		check_variable = { debt_ratio > 1 }
+	}
+}
+
+# Price bands keep the AI from treating a weekly surplus as cash for a one-off bill.
+ai_should_delay_project = {
+	OR = {
+		ai_should_limit_project_spending = yes
+		check_expr = { value = gdp_total multiply = 0.01 greater_than = treasury }
+	}
+}
+
+ai_should_delay_major_project = {
+	OR = {
+		ai_should_limit_project_spending = yes
+		check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury }
 	}
 }
 
