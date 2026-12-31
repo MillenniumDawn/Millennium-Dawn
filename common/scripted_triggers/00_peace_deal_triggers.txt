@@ -35,9 +35,23 @@ CPD_AI_is_stalemated = {
 	surrender_progress < 0.4
 }
 
-# A ceasefire white-peaces the whole war and freezes a civil war as a partition.
 CPD_AI_valid_peace_target = {
+	has_war_with = ROOT
+	NOT = { tag = ZOM }
+	NOT = { tag = ALN }
+	ROOT = {
+		NOT = { civilwar_target = PREV }
+		NOT = { has_country_flag = CPD_recently_offered_peace@PREV }
+		NOT = { has_war_with_wargoal_against = { target = PREV type = civil_war } }
+	}
+	if = {
+		limit = { is_subject = yes }
+		CPD_is_an_autonomy_allowed_to_receive_deal = yes
+	}
+	CPD_is_a_custom_civil_war = yes
+	# A ceasefire can freeze a civil war as a partition.
 	is_dynamic_country = no
+	NOT = { has_war_with_wargoal_against = { target = ROOT type = civil_war } }
 	NOT = { any_allied_country = { is_dynamic_country = yes } }
 	NOT = { any_enemy_country = { is_dynamic_country = yes } }
 }
@@ -67,6 +81,14 @@ CPD_AI_will_offer_peace = {
 		# Stalemate — long indecisive war
 		check_variable = { months_at_war > 18 }
 	}
+}
+
+# Check the index before reading the ruling party's support.
+CPD_receiver_has_weak_ruling_party = {
+	has_variable = ruling_party
+	NOT = { check_variable = { ruling_party < 0 } }
+	check_variable = { ruling_party < party_pop_array^num }
+	check_variable = { party_pop_array^ruling_party < 0.4 }
 }
 
 CPD_calculate_recent_refusal = {
@@ -131,7 +153,6 @@ CPD_calculate_relative_strength = {
 	always = yes
 }
 
-# Mirrors CPD_full_annexation_aversion in 01_peace_deal_diplomatic_actions.txt
 CPD_calculate_full_annexation_aversion = {
 	set_temp_variable = { CPD_receiver_controlled_states = THIS.num_of_controlled_states }
 	set_temp_variable = { CPD_FA_aversion_temp = 0 }
@@ -145,30 +166,27 @@ CPD_calculate_full_annexation_aversion = {
 	always = yes
 }
 
-# Victory points can be fractional, so only one tier may apply
+# Score the net deal cost regardless of the open tab. Only one tier may apply.
 CPD_calculate_sender_contribution = {
 	set_temp_variable = { CPD_SWC_temp = 0 }
 	if = {
 		limit = {
-			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
 			check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 0 }
-			check_variable = { ROOT.CPD_VP@PREV < 1 }
+			check_variable = { ROOT.CPD_VP@THIS < 1 }
 		}
 		set_temp_variable = { CPD_SWC_temp = -100 }
 	}
 	else_if = {
 		limit = {
-			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
 			check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 5 }
-			check_variable = { ROOT.CPD_VP@PREV < 10 }
+			check_variable = { ROOT.CPD_VP@THIS < 10 }
 		}
 		set_temp_variable = { CPD_SWC_temp = -50 }
 	}
 	else_if = {
 		limit = {
-			NOT = { ROOT = { has_country_flag = CPD_giving_concessions } }
 			check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 10 }
-			check_variable = { ROOT.CPD_VP@PREV < 25 }
+			check_variable = { ROOT.CPD_VP@THIS < 25 }
 		}
 		set_temp_variable = { CPD_SWC_temp = -25 }
 	}
@@ -211,7 +229,7 @@ CPD_AI_will_accept_calculation = {
 	set_temp_variable = {
 		var = CPD_RBW_temp
 		value = {
-			value = ROOT.CPD_VP@PREV
+			value = ROOT.CPD_VP@THIS
 			subtract = THIS.CPD_VP@ROOT
 			round = yes
 			clamp = { min = -150 max = 150 }
@@ -373,7 +391,7 @@ CPD_AI_will_accept_calculation = {
 		limit = { ROOT = { has_country_flag = CPD_regime_change_demand } }
 		set_temp_variable = { CPD_RC_aversion_temp = -80 }
 		if = {
-			limit = { check_variable = { party_pop_array^ruling_party < 0.4 } }
+			limit = { CPD_receiver_has_weak_ruling_party = yes }
 			add_to_temp_variable = { CPD_RC_aversion_temp = 30 }
 		}
 	}

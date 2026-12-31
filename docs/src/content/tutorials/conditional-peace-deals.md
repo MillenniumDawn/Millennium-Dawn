@@ -39,9 +39,9 @@ Switch between them with the tabs at the top of the window.
 
 **Demands** are terms you impose on the enemy. They cost VP. The more you demand, the less likely the AI is to accept. To make demands, you need a positive victory point total against the enemy or more than three months at war.
 
-**Concessions** are terms you offer to the enemy. They give VP. Offering concessions makes the AI more likely to accept. You can only concede states you own and control (you cannot offer your subjects' or allies' territory).
+**Concessions** are terms you offer to the enemy. They give VP. You can only select states you own and control. A losing AI can also offer you its own non-capital states that you occupy.
 
-The deal total (shown at the bottom) is the net VP cost. A positive number means you're demanding more than you're offering. A negative number means you're offering more than you're demanding.
+The deal total (shown at the bottom) is the net VP cost. A positive number means you're demanding more than you're offering. A negative number means you're offering more than you're demanding. The AI weighs your war contribution against the net cost regardless of which tab is open.
 
 ---
 
@@ -98,7 +98,7 @@ You need war contribution to send a deal with demands. The send button shows a g
 Click **Send** to deliver the deal to the enemy. The AI evaluates it immediately:
 
 - If accepted: all terms execute, the war ends, and a truce is set (360 days normally, 720 days for ceasefires).
-- If rejected: you get a 360-day cooldown before you can send another deal to the same target.
+- If rejected, the recipient is less willing to accept another deal from you for 30 days. An AI sender waits 360 days before approaching the same opponent again.
 
 The send button's tooltip shows a full breakdown of why the AI will accept or reject, including each factor's contribution to the acceptance score.
 
@@ -110,26 +110,26 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 
 ### Factors that increase acceptance (AI more likely to accept)
 
-| Factor                            | Max Effect | Notes                                             |
-| --------------------------------- | ---------- | ------------------------------------------------- |
-| High interest rate / debt default | Up to +25  | Economic pressure makes peace attractive          |
-| Low war support                   | Up to +100 | At 0% war support, +100; at 50%, 0; at 100%, -100 |
-| Weaker than sender                | Up to +200 | Based on enemies_strength_ratio                   |
-| Close to surrender                | Up to +100 | At 50% surrender, +50; at 100%, +100              |
-| Desperation to end war            | Up to +50  | +25 above 50% surrender, +50 above 75%            |
-| Sender has more victory points    | Up to +150 | Clamped to ±150                                   |
-| Long war duration                 | Up to +120 | 2 points per month, capped at 120                 |
-| Concessions offered               | Up to +50  | 5 points per VP of concessions                    |
-| Non-power ranking                 | +15        | Minor nations more willing to accept              |
-| Ceasefire (stalemate)             | +40        | When war > 18 months and surrender < 40%          |
-| Civilian difficulty               | +15        | Recruit has no effect                             |
+| Factor                            | Max Effect | Notes                                    |
+| --------------------------------- | ---------- | ---------------------------------------- |
+| High interest rate / debt default | Up to +25  | Economic pressure makes peace attractive |
+| Low war support                   | Up to +101 | +101 at 0%, +1 at 50%, -99 at 100%       |
+| Weaker than sender                | Up to +200 | Based on enemies_strength_ratio          |
+| Close to surrender                | Up to +100 | At 50% surrender, +50; at 100%, +100     |
+| Desperation to end war            | Up to +50  | +25 above 50% surrender, +50 above 75%   |
+| Sender has more victory points    | Up to +150 | Clamped to ±150                          |
+| Long war duration                 | Up to +120 | 2 points per month, capped at 120        |
+| Concessions offered               | Up to +50  | 5 points per VP of concessions           |
+| Non-power ranking                 | +15        | Minor nations more willing to accept     |
+| Ceasefire (stalemate)             | +40        | When war > 18 months and surrender < 40% |
+| Civilian difficulty               | +15        | Recruit has no effect                    |
 
 ### Factors that decrease acceptance (AI less likely to accept)
 
 | Factor                               | Max Effect | Notes                                                                        |
 | ------------------------------------ | ---------- | ---------------------------------------------------------------------------- |
 | Demands with low war contribution    | Up to -100 | Penalised for demanding without earning VP                                   |
-| High deal cost                       | Up to -100 | Progressive penalty above 20/40/60/100 VP                                    |
+| High deal cost                       | Up to -250 | Progressive penalty above 20/40/60/100 VP                                    |
 | Super power ranking                  | -60        | Major powers rarely accept dictated terms                                    |
 | Great power ranking                  | -45        |                                                                              |
 | Large power ranking                  | -30        |                                                                              |
