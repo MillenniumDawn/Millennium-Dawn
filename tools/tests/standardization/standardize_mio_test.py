@@ -10,6 +10,7 @@ import sys
 
 import pytest
 import standardize_mio
+from shared_utils import extract_block_from_text
 from standardize_api import standardize_text
 from standardize_mio import MIOStandardizer
 
@@ -155,13 +156,105 @@ def test_normalize_on_complete_drops_pick_grants_and_keeps_the_rest():
     ]
     assert MIOStandardizer().normalize_on_complete(block) == [
         "\t\ton_complete = {",
+        "\t\t\texpenditure_for_mio_upgrade = yes",
         "\t\t\tadd_political_power = 1",
         "\t\t\thidden_effect = {",
         "\t\t\t\tset_country_flag = TST_done",
         "\t\t\t}",
-        "\t\t\texpenditure_for_mio_upgrade = yes",
         "\t\t}",
     ]
+
+
+_STANDARD_CHARGE = "expenditure_for_mio_upgrade = yes"
+_MEDIUM_CHARGE = "expenditure_medium_for_mio_upgrade = yes"
+
+# case: (effect accompanying the legacy payment, needs a replacement payment)
+_LEGACY_PAYMENTS = {
+    "display only": (f"effect_tooltip = {{ {_STANDARD_CHARGE} }}", True),
+    "limit": (f"if = {{ limit = {{ {_STANDARD_CHARGE} }} }}", True),
+    "country scope": (f"FROM = {{ {_STANDARD_CHARGE} }}", True),
+    "disabled": ("expenditure_for_mio_upgrade = no", True),
+    "hidden payment": (f"hidden_effect = {{ {_MEDIUM_CHARGE} }}", False),
+    "large payment": ("expenditure_large_for_mio_upgrade = yes", False),
+}
+
+
+@pytest.mark.parametrize(
+    "effect,replace", _LEGACY_PAYMENTS.values(), ids=_LEGACY_PAYMENTS
+)
+def test_legacy_upgrade_keeps_an_executable_payment(effect, replace):
+    original = [
+        "on_complete = {",
+        "\tif = { limit = { check_variable = { free_trait_picks > 0 } } free_trait_picks_used = yes }",
+        "\telse = { FROM = { small_expenditure = yes } }",
+        f"\t{effect}",
+        "}",
+    ]
+    expected = [original[0], original[3]]
+    if replace:
+        expected.append(f"\t{_STANDARD_CHARGE}")
+    expected.append("}")
+    normalized = MIOStandardizer().normalize_on_complete(original)
+    assert normalized == expected
+    assert MIOStandardizer().normalize_on_complete(normalized) == normalized
+
+
+_PICK = (
+    "limit = { check_variable = { free_trait_picks > 0 } } free_trait_picks_used = yes"
+)
+_CASH = "FROM = { small_expenditure = yes }"
+_TOOLTIP = f"effect_tooltip = {{ {_STANDARD_CHARGE} }}"
+
+# case: (on_complete body, expected executable payment)
+_LEGACY_BRANCHES = {
+    "tooltip in pick branch": (
+        f"\n\t\t\tif = {{ {_PICK} {_TOOLTIP} }}\n\t\t\telse = {{ {_CASH} }}\n\t\t",
+        _STANDARD_CHARGE,
+    ),
+    "tooltip in cash branch": (
+        f"\n\t\t\tif = {{ {_PICK} }}\n\t\t\telse = {{ {_CASH} {_TOOLTIP} }}\n\t\t",
+        _STANDARD_CHARGE,
+    ),
+    "compact legacy payment": (
+        f" if = {{ {_PICK} }} else = {{ {_CASH} {_TOOLTIP} }} ",
+        _STANDARD_CHARGE,
+    ),
+    "compact with repeated payments": (
+        f" if = {{ {_PICK} }} else = {{ {_CASH} {_TOOLTIP} }} {_STANDARD_CHARGE} {_STANDARD_CHARGE} ",
+        f"{_STANDARD_CHARGE} {_STANDARD_CHARGE}",
+    ),
+}
+
+
+# case: ordered body of the first trait's on_complete block
+_PAYMENT_BODIES = {
+    "two standard payments": f"\n\t\t\t{_STANDARD_CHARGE}\n\t\t\t{_STANDARD_CHARGE}\n\t\t",
+    "two payments on one line": f" {_STANDARD_CHARGE} {_STANDARD_CHARGE} ",
+    "different payments with a reward in between": (
+        f"\n\t\t\t{_STANDARD_CHARGE}\n\t\t\tadd_political_power = 1"
+        f"\n\t\t\t{_MEDIUM_CHARGE}\n\t\t"
+    ),
+}
+
+
+_PAYMENT_CASES = {
+    **{name: (body, body) for name, body in _PAYMENT_BODIES.items()},
+    **_LEGACY_BRANCHES,
+}
+
+
+@pytest.mark.parametrize(
+    "payments,expected", _PAYMENT_CASES.values(), ids=_PAYMENT_CASES
+)
+def test_upgrades_keep_payment_order_and_multiplicity_on_every_pass(payments, expected):
+    original = _MIO.replace(
+        f"on_complete = {{ {_STANDARD_CHARGE} }}", f"on_complete = {{{payments}}}", 1
+    )
+    once = standardize_text("mio", original)
+    assert once is not None
+    completion, _ = extract_block_from_text(once, once.index("on_complete"))
+    assert completion.split() == expected.split()
+    assert standardize_text("mio", once) == once
 
 
 def test_token_list_reads_a_brace_on_the_next_line():
