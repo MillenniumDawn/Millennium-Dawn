@@ -25,12 +25,12 @@ When reporting a vulnerability, please include:
 
 ## Dependency Vulnerability Monitoring and Updates
 
-This project uses Dependabot alerts from GitHub's dependency graph to monitor dependencies for known vulnerabilities, plus Dependabot version updates and Bun lockfile snapshots.
+This project uses Dependabot alerts from GitHub's dependency graph to monitor dependencies for known vulnerabilities, alongside Dependabot version updates and `bun audit` checks.
 
 ### Alerts and Dependency Graph Coverage
 
 - **Python (`pyproject.toml`)**: Direct dependencies in `[dependency-groups]` are reported through Dependabot alerts. Python has no lockfile, so transitive Python packages are not tracked by Dependabot.
-- **JavaScript / Bun (`package.json` and `bun.lock`)**: GitHub's dependency graph does not read `bun.lock` on its own. The `Bun Dependency Submission` workflow submits resolved lockfile dependencies for `/package.json` and `/docs/package.json` through the GitHub Dependency Submission API so Dependabot alerts cover both direct and transitive npm packages at their installed versions.
+- **JavaScript / Bun (`package.json` and `bun.lock`)**: GitHub's dependency graph does not read `bun.lock` on its own, so Dependabot alerts only cover the direct version ranges declared in `/package.json` and `/docs/package.json`, not transitive packages at their locked versions. Run `bun audit` in `/` and `/docs` to check full lockfiles against known vulnerabilities, and apply fixes with `bun audit fix` or version constraints.
 - **GitHub Actions**: Workflows are in the dependency graph, but GitHub only generates Dependabot alerts for actions referenced by semantic version tags, not commit SHAs. Because this repository pins actions to commit SHAs, Dependabot security alerts do not fire for actions; weekly SHA updates are the mitigation.
 
 ### Version Update Configuration (`.github/dependabot.yml`)
