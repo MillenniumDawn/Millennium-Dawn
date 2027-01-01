@@ -29658,6 +29658,14 @@ UKR_car_recalculate = {
 		set_temp_variable = { car_c = UKR_car_oblast^car_i }
 		set_temp_variable = { car_type = UKR_car_type^car_i }
 		set_variable = { UKR_car_held^car_i = UKR_car_oblast_held^car_c }
+		# The Kyiv Motorcycle Plant needs the city as well as the oblast
+		if = {
+			limit = {
+				check_variable = { car_p = 130 }
+				NOT = { UKR_site_kyiv_controlled = yes }
+			}
+			set_variable = { UKR_car_held^car_i = 0 }
+		}
 		set_variable = { UKR_car_euro_need^car_i = UKR_car_norm_need^car_type }
 		set_variable = { UKR_car_euro_newest^car_i = UKR_car_norm_open^car_type }
 		set_variable = { UKR_car_works^car_i = UKR_car_held^car_i }
@@ -30123,6 +30131,10 @@ UKR_car_monthly = {
 			limit = {
 				check_variable = { UKR_car_project^car_i > 0 }
 				check_variable = { UKR_car_held^car_i = 1 }
+				OR = {
+					NOT = { check_variable = { UKR_car_maker^car_i = 108 } }
+					UKR_site_kyiv_controlled = yes
+				}
 			}
 			add_to_variable = { UKR_car_months^car_i = -1 }
 			if = {
@@ -30173,6 +30185,10 @@ UKR_car_monthly = {
 			limit = {
 				check_variable = { UKR_car_org_job^car_company > 0 }
 				check_variable = { UKR_car_oblast_held^car_c = 1 }
+				OR = {
+					NOT = { check_variable = { car_company = 108 } }
+					UKR_site_kyiv_controlled = yes
+				}
 			}
 			add_to_variable = { UKR_car_org_months^car_company = -1 }
 			if = {
@@ -30210,7 +30226,7 @@ UKR_car_monthly = {
 			is_ai = yes
 			has_country_flag = UKR_car_kmz_choice_open_flag
 			check_variable = { UKR_car_kmz_choice = 0 }
-			check_variable = { UKR_car_oblast_held^8 = 1 }
+			UKR_site_kyiv_controlled = yes
 			check_variable = { treasury > 0.3 }
 		}
 		set_temp_variable = { car_company = 108 }
