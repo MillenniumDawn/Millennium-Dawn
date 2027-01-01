@@ -597,4 +597,31 @@ on_actions = {
 			}
 		}
 	}
+	# Crushing a revolt costs the rebels' party half of its popularity
+	on_civil_war_end = {
+		effect = {
+			if = {
+				limit = {
+					ROOT = { tag = UKR }
+					FROM = {
+						original_tag = UKR
+						has_variable = ruling_party
+					}
+				}
+				ROOT = {
+					set_temp_variable = { party_index = FROM.ruling_party }
+					# A revolt can carry the government's own party or a coalition partner, which keeps its support
+					if = {
+						limit = {
+							NOT = { check_variable = { party_index = ruling_party } }
+							NOT = { is_in_array = { gov_coalition_array = party_index } }
+						}
+						set_temp_variable = { party_popularity_increase = { value = party_pop_array^party_index multiply = -0.5 } }
+						set_temp_variable = { temp_outlook_increase = party_popularity_increase }
+						change_relative_party_popularity = yes
+					}
+				}
+			}
+		}
+	}
 }
