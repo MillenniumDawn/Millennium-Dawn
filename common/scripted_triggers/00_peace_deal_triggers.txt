@@ -42,11 +42,23 @@ CPD_one_year_stalemate = {
 	CPD_balanced_war = yes
 }
 
-# A ceasefire white-peaces the whole war and freezes a civil war as a partition.
 CPD_AI_valid_peace_target = {
+	has_war_with = ROOT
+	NOT = { tag = ZOM }
+	NOT = { tag = ALN }
+	ROOT = {
+		NOT = { civilwar_target = PREV }
+		NOT = { has_country_flag = CPD_recently_offered_peace@PREV }
+		NOT = { has_war_with_wargoal_against = { target = PREV type = civil_war } }
+	}
+	if = {
+		limit = { is_subject = yes }
+		CPD_is_an_autonomy_allowed_to_receive_deal = yes
+	}
+	CPD_is_a_custom_civil_war = yes
+	# A ceasefire can freeze a civil war as a partition.
 	is_dynamic_country = no
 	NOT = { has_war_with_wargoal_against = { target = ROOT type = civil_war } }
-	ROOT = { NOT = { has_war_with_wargoal_against = { target = PREV type = civil_war } } }
 	NOT = { any_allied_country = { is_dynamic_country = yes } }
 	NOT = { any_enemy_country = { is_dynamic_country = yes } }
 }
@@ -67,24 +79,17 @@ CPD_receiver_favors_stalemate_ceasefire = {
 	}
 }
 
+CPD_has_low_support_and_weariness = {
+	NOT = { has_global_flag = GAME_RULE_disable_anti_bully }
+	has_war_support < 0.30
+	check_variable = { pww_level > 0 }
+}
+
 # PREV is the country seeking peace, ROOT is the actual sender (possibly its overlord).
 CPD_AI_will_offer_peace = {
-	has_war_with = ROOT
-	NOT = { tag = ZOM }
-	NOT = { tag = ALN }
-	ROOT = {
-		NOT = { civilwar_target = PREV }
-		NOT = { has_country_flag = CPD_recently_offered_peace@PREV }
-	}
-	if = {
-		limit = { is_subject = yes }
-		CPD_is_an_autonomy_allowed_to_receive_deal = yes
-	}
+	CPD_AI_valid_peace_target = yes
 	OR = {
-		PREV = {
-			has_war_support < 0.30
-			check_variable = { pww_level > 0 }
-		}
+		PREV = { CPD_has_low_support_and_weariness = yes }
 		PREV = { has_active_mission = debt_default_main_mission }
 		AND = {
 			war_length_with = { tag = PREV months > 6 }
@@ -98,11 +103,9 @@ CPD_AI_will_offer_peace = {
 		war_length_with = { tag = PREV months > 18 }
 		CPD_one_year_stalemate = yes
 	}
-	CPD_is_a_custom_civil_war = yes
-	CPD_AI_valid_peace_target = yes
 }
 
-# Applies only to the regime-change term. Never interpret a missing party slot as zero support.
+# Check the index before reading the ruling party's support.
 CPD_receiver_has_weak_ruling_party = {
 	has_variable = ruling_party
 	NOT = { check_variable = { ruling_party < 0 } }
@@ -119,18 +122,46 @@ CPD_calculate_recent_refusal = {
 	always = yes
 }
 
-CPD_calculate_economic_pressure = {
+CPD_calculate_economic_acceptance = {
 	set_temp_variable = {
-		CPD_IR_temp = {
+		var = CPD_IR_temp
+		value = {
 			value = 0
-			add = { value = interest_rate greater_than = 4.99 multiply = 2 }
-			add = { value = interest_rate greater_than = 9.99 multiply = 2 }
-			add = { value = interest_rate greater_than = 12.99 multiply = 2 }
-			add = { value = interest_rate greater_than = 14.99 multiply = 2 }
+			if = {
+				limit = { value = interest_rate greater_than = 4.99 }
+				add = 2
+			}
+			if = {
+				limit = { value = interest_rate greater_than = 8 }
+				add = 2
+			}
+			if = {
+				limit = { value = interest_rate greater_than = 9.99 }
+				add = 2
+			}
+			if = {
+				limit = { value = interest_rate greater_than = 12.99 }
+				add = 2
+			}
+			if = {
+				limit = { value = interest_rate greater_than = 14.99 }
+				add = 2
+			}
 		}
 	}
-	if = { limit = { interest_rate_higher_than_8 = yes } add_to_temp_variable = { CPD_IR_temp = 2 } }
-	if = { limit = { has_active_mission = debt_default_main_mission } add_to_temp_variable = { CPD_IR_temp = 15 } }
+	if = {
+		limit = { has_active_mission = debt_default_main_mission }
+		add_to_temp_variable = { CPD_IR_temp = 15 }
+	}
+	always = yes
+}
+
+CPD_calculate_public_war_weariness = {
+	set_temp_variable = { CPD_PWW_temp = 0 }
+	if = {
+		limit = { NOT = { has_global_flag = GAME_RULE_disable_anti_bully } }
+		set_temp_variable = { CPD_PWW_temp = { value = THIS.pww_level multiply = 1.2 } }
+	}
 	always = yes
 }
 
@@ -198,7 +229,8 @@ CPD_AI_will_accept_calculation = {
 	set_temp_variable = { CPD_cost_raw_temp = ROOT.CPD_total_cost_of_built_peace_deal }
 
 	CPD_calculate_recent_refusal = yes
-	CPD_calculate_economic_pressure = yes
+	CPD_calculate_economic_acceptance = yes
+	CPD_calculate_public_war_weariness = yes
 	CPD_calculate_relative_strength = yes
 	CPD_calculate_full_annexation_aversion = yes
 	CPD_calculate_sender_contribution = yes
@@ -275,9 +307,6 @@ CPD_AI_will_accept_calculation = {
 		limit = { is_sco = yes }
 		add_to_temp_variable = { CPD_FB_temp = -25 }
 	}
-
-	# Public War Weariness (up to 120)
-	set_temp_variable = { CPD_PWW_temp = { value = THIS.pww_level multiply = 1.2 } }
 
 	# Desperation bonus — when surrender passes 50 % the AI becomes
 	# progressively more willing to end the war, offsetting power-rank

@@ -97,9 +97,12 @@ Either qualifies you to send demands. You can offer a ceasefire alone or make co
 
 ## Sending the Deal
 
-Click **Send** to deliver the deal to the enemy. The AI evaluates it immediately:
+You can have one offer awaiting a reply at a time, and you cannot change its terms while it is pending.
 
-- If accepted: all terms execute, the war ends, and a truce is set (360 days normally, 720 days for ceasefires).
+Click **Send** to deliver the deal. An AI recipient evaluates it immediately. An AI sender waits 180 days after sending any offer before it can send another.
+
+- If the sender no longer owns a state it conceded, the whole offer lapses. An AI offer also lapses if the recipient loses control of a state offered for annexation or it becomes a capital. Any offer lapses if a demanded state now belongs to another country that is at peace with the sender. Both sides keep their VP and the war continues.
+- If the offer is still valid and accepted, all terms execute, the war ends, and a truce is set (360 days normally, 720 days for ceasefires).
 - If rejected, the recipient is less willing to accept another deal from you for 30 days. An AI sender waits 360 days before approaching the same opponent again.
 
 The send button's tooltip shows a full breakdown of why the AI will accept or reject, including each factor's contribution to the acceptance score.
@@ -112,39 +115,41 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 
 ### Factors that increase acceptance (AI more likely to accept)
 
-| Factor                            | Max Effect | Notes                                        |
-| --------------------------------- | ---------- | -------------------------------------------- |
-| High interest rate / debt default | Up to +25  | Economic pressure makes peace attractive     |
-| Low war support                   | Up to +101 | +101 at 0%, +1 at 50%, -99 at 100%           |
-| Relative military strength        | Up to +200 | Quartered if the sender is outside a faction |
-| Close to surrender                | Up to +100 | At 50% surrender, +50. At 100%, +100         |
-| Desperation to end war            | Up to +50  | +25 above 50% surrender, +50 above 75%       |
-| Sender's VP advantage             | Up to +150 | Difference between scores, capped at ±150    |
-| Public War Weariness              | Up to +120 | 1.2 points per point of the AI's Weariness   |
-| Concessions offered               | Up to +50  | 5 points per VP of concessions               |
-| Non-power ranking                 | +15        | Minor nations more willing to accept         |
-| Ceasefire (stalemate)             | +40        | Balanced at 12 months, or war > 18 months    |
-| Civilian difficulty               | +15        | Recruit has no effect                        |
+| Factor                            | Max Effect | Notes                                         |
+| --------------------------------- | ---------- | --------------------------------------------- |
+| High interest rate / debt default | Up to +25  | Economic pressure makes peace attractive      |
+| Low war support                   | Up to +101 | +101 at 0%, +1 at 50%, -99 at 100%            |
+| Relative military strength        | Up to +200 | Quartered if the sender is outside a faction  |
+| Close to surrender                | Up to +100 | At 50% surrender, +50. At 100%, +100          |
+| Desperation to end war            | Up to +50  | +25 above 50% surrender, +50 above 75%        |
+| Sender's VP advantage             | Up to +150 | Difference between scores, capped at ±150     |
+| Public War Weariness              | Up to +120 | 1.2 points per point of the AI's Weariness    |
+| Concessions offered               | Up to +50  | 5 points per VP of concessions                |
+| Non-power ranking                 | +15        | Minor nations more willing to accept          |
+| Ceasefire (stalemate)             | +40        | Balanced at 12mo, or >18mo and <40% surrender |
+| Civilian difficulty               | +15        | Recruit has no effect                         |
 
 ### Factors that decrease acceptance (AI less likely to accept)
 
-| Factor                               | Max Effect | Notes                                      |
-| ------------------------------------ | ---------- | ------------------------------------------ |
-| Demands with low war contribution    | Up to -100 | Penalised for demanding without earning VP |
-| Recent refusal                       | -25        | Same sender within 30 days                 |
-| Demand cost                          | Up to -500 | 5 points per net VP demanded               |
-| High deal cost                       | Up to -250 | Extra penalties above 20/40/60/100 VP      |
-| Full annexation                      | -200       | Demanding all controlled states            |
-| Super power ranking                  | -60        | Major powers rarely accept dictated terms  |
-| Great power ranking                  | -45        |                                            |
-| Large power ranking                  | -30        |                                            |
-| NATO/CSTO membership                 | -25        | Faction backing provides confidence        |
-| Full puppet demanded                 | -200       | +100 if already a subject                  |
-| Regime change demanded               | -80        | +30 if ruling party is weak (<40%)         |
-| Forced neutrality demanded           | -60        | -20 base, -40 more if in a faction         |
-| Military basing demanded             | -25        |                                            |
-| Resource rights demanded (>3 states) | -40        | -15 for any, -25 more if >3 states         |
-| Regular or higher difficulty         | -30        | -15 on Regular, -30 on Veteran and Elite   |
+| Factor                               | Max Effect | Notes                                     |
+| ------------------------------------ | ---------- | ----------------------------------------- |
+| Demands with low war contribution    | Up to -100 | Net demands are scored on either tab      |
+| Recent refusal                       | -25        | Any diplomatic offer in the last 30 days  |
+| Demand cost                          | Up to -500 | 5 points per net VP demanded              |
+| High deal cost                       | Up to -250 | Extra penalties above 20/40/60/100 VP     |
+| Full annexation demanded             | -200       | See state-count threshold below           |
+| Super power ranking                  | -60        | Major powers rarely accept dictated terms |
+| Great power ranking                  | -45        |                                           |
+| Large power ranking                  | -30        |                                           |
+| NATO/CSTO membership                 | -25        | Faction backing provides confidence       |
+| Full puppet demanded                 | -200       | +100 if already a subject                 |
+| Regime change demanded               | -80        | +30 if ruling party is weak (<40%)        |
+| Forced neutrality demanded           | -60        | -20 base, -40 more if in a faction        |
+| Military basing demanded             | -25        |                                           |
+| Resource rights demanded (>3 states) | -40        | -15 for any, -25 more if >3 states        |
+| Regular or higher difficulty         | -30        | -15 on Regular, -30 on Veteran and Elite  |
+
+The full annexation penalty applies when you demand at least one state for annexation and the number demanded equals or exceeds the number of states the recipient controls.
 
 ---
 

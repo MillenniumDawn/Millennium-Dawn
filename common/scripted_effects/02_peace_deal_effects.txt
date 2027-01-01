@@ -571,20 +571,7 @@ CPD_sign_peace_deal = {
 		ROOT = {
 			for_each_scope_loop = {
 				array = CPD_annex_state_CONCESSIONS
-				# Occupation can change while an AI offer awaits a reply.
-				if = {
-					limit = {
-						is_owned_by = ROOT
-						OR = {
-							ROOT = { is_ai = no }
-							AND = {
-								is_controlled_by = var:CPD_taker
-								is_capital = no
-							}
-						}
-					}
-					CPD_annex_state_effect = yes
-				}
+				CPD_annex_state_effect = yes
 			}
 		}
 	}
@@ -1096,9 +1083,7 @@ CPD_AI_commit_peace_offer = {
 		limit = { CPD_deal_is_sendable = yes }
 		ROOT = { set_variable = { CPD_AI_wants_peace_with = PREV.id } }
 	}
-	else = {
-		CPD_reset_built_peace_deal = yes
-	}
+	else = { CPD_reset_built_peace_deal = yes }
 }
 
 
@@ -1146,10 +1131,7 @@ CPD_AI_build_peace_deal = {
 			OR = {
 				CPD_one_year_stalemate = yes
 				AND = {
-					ROOT = {
-						has_war_support < 0.30
-						check_variable = { pww_level > 0 }
-					}
+					ROOT = { CPD_has_low_support_and_weariness = yes }
 					NOT = { CPD_has_war_contribution = yes }
 					CPD_balanced_war = yes
 				}
