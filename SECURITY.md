@@ -44,5 +44,5 @@ All version updates run weekly on Monday:
 
 ### Security Update Pull Requests
 
-- **Dependabot security-update PRs** require the repository's Dependabot security updates setting in GitHub settings (not enabled by `dependabot.yml` alone). They are supported for Python (`pip`), not for `bun` or `pre-commit`.
-- For Bun and pre-commit, dependency fixes land through the weekly version-update PRs above (and manual `bun audit fix` or pre-commit updates). Python security-update groups are preconfigured in `dependabot.yml` for when the repository setting is enabled.
+- The repository's Dependabot security updates setting is intentionally left disabled. Dependencies are kept on current versions through the weekly grouped version-update PRs above, plus `bun audit` / `bun update` runs for Bun lockfiles.
+- GitHub's Dependabot security updates toggle is free for public repositories (unlike paid Code Security features such as custom auto-triage rules or code scanning), but it is not needed for this version-update workflow.
