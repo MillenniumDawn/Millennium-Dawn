@@ -331,6 +331,15 @@ def test_python_version_declarations_agree():
     assert f"Python {version}" in TOOLS_README.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize(
+    "hook_id", ["tools-pytest-config", "tools-pytest", "md-validate-asset-data"]
+)
+def test_checkout_dependency_hooks_use_managed_python(hook_id):
+    hook = _precommit_hooks()[hook_id]
+    assert hook["language"] == "python"
+    assert shlex.split(hook["entry"])[0] == "python"
+
+
 def test_tools_checkout_exposes_consumed_configuration():
     checkout = suite_workflow()["jobs"]["tools-tests"]["steps"][0]
     sparse = set(checkout["with"]["sparse-checkout"].split())
