@@ -37,6 +37,11 @@ for directory in (HERE.parent, HERE):
     if str(directory) not in sys.path:
         sys.path.insert(0, str(directory))
 
+from _python_version import require_python
+
+if __name__ == "__main__":
+    require_python()
+
 import check_accessibility_basics as _a11y  # noqa: E402
 import check_content_html as _content_html  # noqa: E402
 import check_dev_diaries as _dev_diaries  # noqa: E402

@@ -6,7 +6,7 @@
 
 - Node.js 24 LTS or newer ([nodejs.org](https://nodejs.org/))
 - [Bun](https://bun.com/). See **Bun version** below.
-- Python 3.14+ (for `check:links`, `check:og`, `check:a11y`, `check:perf`)
+- Latest stable patch of Python 3.14 or 3.15 for the docs checks. Activate your Python environment before running them.
 
 ### Bun version
 

@@ -2,6 +2,7 @@
 
 import os
 import re
+import shlex
 import subprocess
 import sys
 from collections import namedtuple
@@ -10,13 +11,13 @@ from types import SimpleNamespace
 
 import dev_setup
 import pytest
+from assets import md_art_convert
 from shared.suite import run_git, run_tool_script
 from shared.suite import write_text as write
 
 Version = namedtuple("Version", "major minor micro releaselevel serial")
 
 CHECKS = {
-    "check_python": True,
     "check_pre_commit": True,
     "check_hooks_installed": True,
     "check_pip_packages": True,
@@ -182,7 +183,7 @@ def test_resolve_tool_survives_an_unreadable_candidate(monkeypatch, tmp_path):
 def test_imagemagick_check_uses_the_art_tools_probe(monkeypatch, capsys, binary):
     calls = []
     monkeypatch.setattr(
-        dev_setup,
+        md_art_convert,
         "find_imagemagick",
         lambda *names: calls.append(names) or binary,
     )
@@ -202,7 +203,6 @@ def test_in_virtualenv_detects_a_diverging_base_prefix(monkeypatch):
 
 
 def test_in_virtualenv_is_false_for_a_system_interpreter(monkeypatch):
-    monkeypatch.delattr(sys, "real_prefix", raising=False)
     monkeypatch.setattr(sys, "base_prefix", "/usr", raising=False)
     monkeypatch.setattr(sys, "prefix", "/usr")
 
@@ -308,41 +308,14 @@ def test_reexec_with_hands_the_argv_tail_to_the_new_interpreter(monkeypatch, cap
 # ── individual checks ───────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize(
-    ("version", "ok"),
-    [
-        ((3, 15, 1), True),
-        ((3, 14, 0), True),
-        ((3, 13, 4), False),
-    ],
-)
-def test_check_python_grades_the_interpreter(version, ok, monkeypatch, capsys):
-    monkeypatch.setattr(
-        sys,
-        "version_info",
-        Version(version[0], version[1], version[2], "final", 0),
-    )
-
-    assert dev_setup.check_python() is ok
-    output = capsys.readouterr().out
-    printed = f"{version[0]}.{version[1]}.{version[2]}"
-    assert printed in output
-    if ok:
-        assert "too old" not in output
-    else:
-        assert "too old" in output
-        assert f"{dev_setup.MIN_PYTHON[0]}.{dev_setup.MIN_PYTHON[1]}+" in output
-
-
 def test_check_pre_commit_reports_the_module_version(monkeypatch, capsys):
     monkeypatch.setattr(dev_setup, "get_version", lambda cmd: "4.5.0")
-    monkeypatch.setattr(dev_setup, "venv_python_path", lambda: None)
 
     assert dev_setup.check_pre_commit() is True
     assert "pre-commit: 4.5.0" in capsys.readouterr().out
 
 
-def test_check_pre_commit_falls_back_to_path_without_a_venv(monkeypatch):
+def test_check_pre_commit_probes_only_the_selected_interpreter(monkeypatch, capsys):
     probed = []
 
     def fake_version(cmd):
@@ -350,24 +323,9 @@ def test_check_pre_commit_falls_back_to_path_without_a_venv(monkeypatch):
         return "4.5.0" if cmd[0] == "pre-commit" else None
 
     monkeypatch.setattr(dev_setup, "get_version", fake_version)
-    monkeypatch.setattr(dev_setup, "venv_python_path", lambda: None)
-
-    assert dev_setup.check_pre_commit() is True
-    assert probed[-1] == ["pre-commit", "--version"]
-
-
-def test_check_pre_commit_does_not_leave_the_venv(monkeypatch, tmp_path, capsys):
-    probed = []
-
-    def fake_version(cmd):
-        probed.append(cmd)
-        return None
-
-    monkeypatch.setattr(dev_setup, "get_version", fake_version)
-    monkeypatch.setattr(dev_setup, "venv_python_path", lambda: tmp_path / "python")
 
     assert dev_setup.check_pre_commit() is False
-    assert len(probed) == 1
+    assert probed == [[sys.executable, "-m", "pre_commit", "--version"]]
     assert "pre-commit: not installed" in capsys.readouterr().out
 
 
@@ -407,11 +365,7 @@ def test_check_hooks_installed_requires_commit_and_push_hooks(
     assert dev_setup.check_hooks_installed() is expected
 
 
-def test_check_hooks_installed_requires_the_venv_interpreter(
-    monkeypatch, hook_dir, capsys
-):
-    monkeypatch.setattr(dev_setup, "in_virtualenv", lambda: True)
-    monkeypatch.setattr(dev_setup, "venv_python_path", lambda: hook_dir / "python")
+def test_check_hooks_installed_requires_the_selected_interpreter(hook_dir, capsys):
     write_hook(hook_dir / "pre-push.legacy", f"#!/usr/bin/env sh\n{guard_text()}")
     hooks = [hook_dir / name for name in ("pre-commit", "pre-push")]
     for hook in hooks:
@@ -782,7 +736,10 @@ def guard_text():
 
 def write_hook(path, text=None, *, python=sys.executable):
     if text is None:
-        text = f"#!/bin/sh\n{dev_setup._PRE_COMMIT_HEADER.decode()}\n{python}\n"
+        text = (
+            f"#!/bin/sh\n{dev_setup._PRE_COMMIT_HEADER.decode()}\n"
+            f"INSTALL_PYTHON={shlex.quote(python)}\n"
+        )
     write(path, text)
     path.chmod(0o755)
 
@@ -947,15 +904,30 @@ def test_main_reexecs_into_the_local_venv(setup_env, monkeypatch, tmp_path):
     assert "reexec" in setup_env.calls
 
 
-def test_main_stops_on_an_unsupported_python(setup_env, monkeypatch, capsys):
-    setup_env.state["check_python"] = False
+@pytest.mark.parametrize(
+    "version",
+    [
+        Version(3, 9, 25, "final", 0),
+        Version(3, 16, 0, "final", 0),
+        Version(3, 14, 0, "candidate", 1),
+    ],
+    ids=["older", "newer", "prerelease"],
+)
+def test_main_stops_on_an_unsupported_python(setup_env, monkeypatch, version):
+    monkeypatch.setattr(sys, "version_info", version)
 
-    assert run_main(monkeypatch) == 1
-    assert (
-        f"Python {dev_setup.MIN_PYTHON[0]}.{dev_setup.MIN_PYTHON[1]}+ is required"
-        in capsys.readouterr().out
-    )
-    assert not any(name.startswith("install_") for name in setup_env.calls)
+    message = run_main(monkeypatch, "--check")
+
+    assert "require stable Python 3.14 or 3.15" in message
+    assert "python3.14" in message and "py -3.14" in message
+    assert setup_env.calls == []
+
+
+@pytest.mark.parametrize(("minor", "patch"), [(14, 0), (14, 11), (15, 3)])
+def test_setup_accepts_supported_patch_releases(setup_env, monkeypatch, minor, patch):
+    monkeypatch.setattr(sys, "version_info", Version(3, minor, patch, "final", 0))
+
+    assert run_main(monkeypatch, "--check") == 0
 
 
 def test_main_installs_only_what_is_missing(setup_env, monkeypatch, capsys):

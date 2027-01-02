@@ -140,9 +140,10 @@ def test_hook_uses_the_scoped_fixer_without_a_whole_file_whitespace_hook():
     hooks = [hook for repo in config["repos"] for hook in repo["hooks"]]
     assert not any(hook["id"] == "trailing-whitespace" for hook in hooks)
     hook = next(hook for hook in hooks if hook["id"] == "md-trailing-whitespace")
+    assert hook["language"] == "python"
     assert (
         hook["entry"]
-        == "python3 tools/linting/fix_styling.py --trailing-whitespace-only"
+        == "python tools/linting/fix_styling.py --trailing-whitespace-only"
     )
     assert hook["types"] == ["text"]
     assert hook.get("pass_filenames", True)

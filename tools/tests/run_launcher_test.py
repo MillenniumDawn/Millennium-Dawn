@@ -106,7 +106,7 @@ def test_print_list_groups_tools_by_directory(tmp_path, monkeypatch, capsys):
 @pytest.mark.parametrize("argv", [(), ("--help",), ("-h",)])
 def test_bare_invocation_prints_usage_and_exits_zero(argv, monkeypatch, capsys):
     assert invoke(monkeypatch, *argv) == 0
-    assert "python3 tools/run.py <tool-name>" in capsys.readouterr().out
+    assert "python tools/run.py <tool-name>" in capsys.readouterr().out
 
 
 def test_list_flag_prints_the_catalogue(tmp_path, monkeypatch, capsys):

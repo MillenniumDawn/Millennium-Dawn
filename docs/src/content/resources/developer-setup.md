@@ -17,7 +17,7 @@ branch. If you only want to play, use [Getting Started](/getting-started/) inste
 | Tool            | Version              | Purpose                              |
 | --------------- | -------------------- | ------------------------------------ |
 | **Git**         | Any recent version   | Version control                      |
-| **Python**      | 3.14+                | Dev tools, validators, standardizers |
+| **Python**      | 3.14 or 3.15         | Dev tools, validators, standardizers |
 | **Text editor** | VS Code recommended  | Editing script files                 |
 | **HOI4**        | Match mod descriptor | Testing changes in-game              |
 
@@ -96,29 +96,44 @@ on a development checkout for a long-running campaign.
 
 # One-Command Setup
 
-The setup script installs pre-commit hooks and Python tool dependencies:
+Install the latest stable patch of Python 3.14 or 3.15 from [Python.org](https://www.python.org/downloads/) or a version manager. CI uses 3.14. Create and activate a virtual environment in the checkout before running the tooling commands below. If you installed 3.15, substitute `3.15` for `3.14` in the environment setup commands.
 
 ```bash
-python3 tools/dev_setup.py
+python3.14 -m venv .venv
+source .venv/bin/activate
+```
+
+On Windows (PowerShell):
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+Install pre-commit hooks and Python tool dependencies:
+
+```bash
+python tools/dev_setup.py
 ```
 
 The push hook rejects branches that contain pre-cut repository history. It also
 runs the full tools test suite (about a minute) when a push changes `tools/` or
 config files.
 
-In an existing clone, rerun `python3 tools/dev_setup.py` to install the history
-guard. `pre-commit install` alone does not add it.
+After upgrading Python, recreate `.venv` with the updated interpreter,
+activate it, and rerun `python tools/dev_setup.py`. Run `python -m pre_commit clean`
+so the next commit builds hook environments with the updated interpreter.
 
 To verify your environment at any time:
 
 ```bash
-python3 tools/dev_setup.py --check
+python tools/dev_setup.py --check
 ```
 
 For docs site work, also install the Node and Bun dependencies (see the [Contributing Guide](/dev-resources/contributing/):
 
 ```bash
-python3 tools/dev_setup.py --docs
+python tools/dev_setup.py --docs
 ```
 
 ---
@@ -174,10 +189,10 @@ CI map, including per-validator strictness, lives in
 All development scripts live in `tools/` and can be run by short name:
 
 ```bash
-python3 tools/run.py --list                           # see all tools
-python3 tools/run.py estimate_gdp USA                 # run by name
-python3 tools/run.py find_idea common/ideas/99_GRE_ideas.txt # partial match works
-python3 tools/run.py publish_workshop release --full  # pass args through
+python tools/run.py --list                           # see all tools
+python tools/run.py estimate_gdp USA                 # run by name
+python tools/run.py find_idea common/ideas/99_GRE_ideas.txt # partial match works
+python tools/run.py publish_workshop release --full  # pass args through
 ```
 
 ## Tool Directory Layout

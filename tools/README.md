@@ -4,10 +4,13 @@ Development tools and scripts used by the Millennium Dawn team for quality assur
 
 ## Requirements
 
-Python 3.14 or newer is required. CI installs 3.14 on Linux, macOS, and Windows.
-Ruff, mypy, pylint, and pyright target 3.14 in `pyproject.toml`.
-If your `.venv` uses an older Python, recreate it with Python 3.14 before
-running `tools/dev_setup.py`. Setup reuses an existing `.venv`.
+Use the latest stable patch of Python 3.14 or 3.15. CI selects the latest 3.14
+patch on Linux, macOS, and Windows. Ruff, mypy, pylint, and pyright target 3.14 in
+`pyproject.toml`.
+
+Activate your Python environment before running the commands below. If
+you upgraded Python, follow the [setup guide](../docs/src/content/resources/developer-setup.md#one-command-setup)
+to recreate `.venv`, reinstall the hooks, and clear the pre-commit cache.
 
 Some scripts rely on non-native packages for Python. The dependency lists live
 in `pyproject.toml` under `[dependency-groups]`. Install them from the repo root
@@ -51,8 +54,8 @@ Validators, lint scripts, docs checks, `pytest -n auto` and the quality runner
 use up to four available CPUs locally. CI uses all available CPUs. Set
 `MD_MAX_WORKERS` to a positive integer to override either default, for example
 `MD_MAX_WORKERS=8 python -m pytest -n auto`. Git hooks inherit the setting.
-On Python 3.15 the quality runner always gives pylint one worker, because its
-`dill` dependency has no release that supports 3.15.
+On Python 3.15 the quality runner uses one Pylint worker because released `dill`
+cannot serialize its worker state on 3.15.
 Plain pytest stays serial. An explicit `-n N` selects that many pytest workers.
 These are worker counts, not OS limits on CPU usage.
 
@@ -231,7 +234,7 @@ same Python 3.14 environment and `pyproject.toml` dependency groups as the
 tools suite. First verify the relevant test file passes without changes:
 
 ```bash
-python3.14 tools/run_suite.py tools/tests/validation/validate_mios_test.py -o addopts= -q
+python tools/run_suite.py tools/tests/validation/validate_mios_test.py -o addopts= -q
 ```
 
 Make one deliberate change to the rule and rerun the file. The row should
@@ -251,22 +254,22 @@ also does not match the suite's flat imports.
 Use `run.py` to run any tool by short name — no need to remember subdirectory paths:
 
 ```bash
-python3 tools/run.py --list                              # see all available tools
-python3 tools/run.py estimate_gdp USA --all              # run a tool by name
-python3 tools/run.py find_idea common/ideas/99_GRE_ideas.txt    # partial names work too
-python3 tools/run.py publish_workshop release --version 1.12.3  # pass args through
-python3 tools/run.py gfx_entry_generator                   # works on any platform
-python3 tools/balance/mio_report.py REPORT_ALL             # export an Excel MIO balance report
-python3 tools/balance/mio_report.py <equipment_archetype>  # rank MIOs for a specific archetype
+python tools/run.py --list                              # see all available tools
+python tools/run.py estimate_gdp USA --all              # run a tool by name
+python tools/run.py find_idea common/ideas/99_GRE_ideas.txt    # partial names work too
+python tools/run.py publish_workshop release --version 1.12.3  # pass args through
+python tools/run.py gfx_entry_generator                   # works on any platform
+python tools/balance/mio_report.py REPORT_ALL             # export an Excel MIO balance report
+python tools/balance/mio_report.py <equipment_archetype>  # rank MIOs for a specific archetype
 ```
 
 ### Clean up the changelog
 
 ```bash
-python3 tools/merge_changelog.py --fix                 # clean and sort the current version
-python3 tools/merge_changelog.py --preview             # report duplicates and merge candidates
-python3 tools/merge_changelog.py --beta                # fix, then update the beta changelog page
-python3 tools/merge_changelog.py --release "The Name"  # fix, then write the release page
+python tools/merge_changelog.py --fix                 # clean and sort the current version
+python tools/merge_changelog.py --preview             # report duplicates and merge candidates
+python tools/merge_changelog.py --beta                # fix, then update the beta changelog page
+python tools/merge_changelog.py --release "The Name"  # fix, then write the release page
 ```
 
 `--fix` touches only the current version. Older versions stay as they are.
@@ -307,7 +310,7 @@ from both sides, then clean up and push:
 ```bash
 git fetch origin
 git merge origin/main
-python3 tools/merge_changelog.py --fix
+python tools/merge_changelog.py --fix
 git commit -m "Sort the changelog" Changelog.txt
 ```
 
@@ -320,7 +323,7 @@ If both sides edited the same entry, you get both versions. Delete the old one.
 To merge such edits into one entry, opt in to the merge driver once per clone:
 
 ```bash
-git config merge.changelog.driver "python3 tools/merge_changelog.py %O %A %B"
+git config merge.changelog.driver "python3 tools/_python_version.py tools/merge_changelog.py %O %A %B"
 echo "Changelog.txt merge=changelog" >> .git/info/attributes
 ```
 
@@ -364,7 +367,7 @@ samples is not an accepted baseline and does not support a speed claim. Then
 run:
 
 ```bash
-python3 tools/run.py validation_timing_report timing-*.json
+python tools/run.py validation_timing_report timing-*.json
 ```
 
 The report lists each real Actions job and step, overall run span, and summed
@@ -574,14 +577,14 @@ as A8R8G8B8, because the game logs "forbidden compression" for those. Mipmaps th
 halves model textures until their longer side fits.
 
 ```bash
-python3 tools/assets/audit_models.py gfx/models/units/tanks/SOV
-python3 tools/assets/optimize_mesh.py gfx/models/units/tanks/SOV/T72A.mesh
-python3 tools/assets/optimize_mesh.py --write gfx/models/units/tanks/SOV/T72A.mesh
-python3 tools/assets/dds_mipmaps.py gfx/models/units/tanks
-python3 tools/assets/dds_mipmaps.py --fix --write gfx/models/units/tanks
-python3 tools/assets/dds_mipmaps.py --tint in.dds out.dds
-python3 tools/assets/dds_standardize.py gfx/interface/technologies
-python3 tools/assets/dds_standardize.py --fix --write gfx/interface/technologies
+python tools/assets/audit_models.py gfx/models/units/tanks/SOV
+python tools/assets/optimize_mesh.py gfx/models/units/tanks/SOV/T72A.mesh
+python tools/assets/optimize_mesh.py --write gfx/models/units/tanks/SOV/T72A.mesh
+python tools/assets/dds_mipmaps.py gfx/models/units/tanks
+python tools/assets/dds_mipmaps.py --fix --write gfx/models/units/tanks
+python tools/assets/dds_mipmaps.py --tint in.dds out.dds
+python tools/assets/dds_standardize.py gfx/interface/technologies
+python tools/assets/dds_standardize.py --fix --write gfx/interface/technologies
 ```
 
 ### Analysis (`analysis/`)
@@ -630,7 +633,7 @@ To check focus pacing, use a benchmark log and text saves from the same run. Pas
 checkout so the report reads the right tree and joint focus definitions.
 
 ```bash
-python3 tools/analysis/focus_pacing.py --log game.log --save midgame.hoi4 --save final.hoi4 --gap-days 90 --max-gaps 0
+python tools/analysis/focus_pacing.py --log game.log --save midgame.hoi4 --save final.hoi4 --gap-days 90 --max-gaps 0
 ```
 
 - `gaps` measures days between a tag's own logged completions, bounded by its first and
@@ -685,9 +688,9 @@ A directory reads only the newest report, `--last N` reads the newest N, and fil
 one by one are all read.
 
 ```bash
-python3 tools/analysis/script_test_report.py
-python3 tools/analysis/script_test_report.py --last 3 --json
-python3 tools/analysis/script_test_report.py tests_2026_11_28_21_55_34.log
+python tools/analysis/script_test_report.py
+python tools/analysis/script_test_report.py --last 3 --json
+python tools/analysis/script_test_report.py tests_2026_11_28_21_55_34.log
 ```
 
 Per test it prints the OK and FAIL counts, the fail rate, the `acceptable_fail_rate` from
@@ -708,7 +711,7 @@ three. It does not start the game. Save each run with `headless_run.py save`, th
 from the checkout that was played:
 
 ```bash
-python3 tools/analysis/headless_batch_report.py run1 run2 run3 --baseline accepted/error.log --max-gaps 5 --out batch-report
+python tools/analysis/headless_batch_report.py run1 run2 run3 --baseline accepted/error.log --max-gaps 5 --out batch-report
 ```
 
 Each report is saved under `--out`. Exit `1` means a check failed, `2` means none failed
@@ -817,7 +820,7 @@ Provide your Steam username in one of two ways:
 export STEAM_USERNAME=YourSteamUser
 
 # Or via CLI flag
-python3 tools/publishing/publish_workshop.py release --version 1.12.3 --username YourSteamUser
+python tools/publishing/publish_workshop.py release --version 1.12.3 --username YourSteamUser
 ```
 
 SteamCMD will prompt for your password and Steam Guard code interactively.
@@ -829,7 +832,7 @@ SteamCMD will prompt for your password and Steam Guard code interactively.
 Uploads the entire mod (minus dev/CI files) to the release Workshop item:
 
 ```bash
-python3 tools/publishing/publish_workshop.py release --version 1.12.3
+python tools/publishing/publish_workshop.py release --version 1.12.3
 ```
 
 #### Full Upload (beta)
@@ -837,7 +840,7 @@ python3 tools/publishing/publish_workshop.py release --version 1.12.3
 Same as above but targets the beta Workshop item:
 
 ```bash
-python3 tools/publishing/publish_workshop.py beta --version 1.12.3b
+python tools/publishing/publish_workshop.py beta --version 1.12.3b
 ```
 
 #### Full Upload (test)
@@ -845,7 +848,7 @@ python3 tools/publishing/publish_workshop.py beta --version 1.12.3b
 Uploads to the test Workshop item with `TEST` banners:
 
 ```bash
-python3 tools/publishing/publish_workshop.py test --version 2.0.1
+python tools/publishing/publish_workshop.py test --version 2.0.1
 ```
 
 All modes stage tracked `HEAD`; commit the intended content before publishing.
@@ -856,7 +859,7 @@ The optional `--full` flag explicitly selects the default full upload.
 Uploads only files changed since a given git ref. Useful for pushing incremental beta updates without re-uploading the entire mod:
 
 ```bash
-python3 tools/publishing/publish_workshop.py beta --base-ref v1.12.3b --version 1.12.4b
+python tools/publishing/publish_workshop.py beta --base-ref v1.12.3b --version 1.12.4b
 ```
 
 The script uses `git diff` against the base ref to identify changed files, copies
@@ -915,7 +918,7 @@ Workshop item safe to run at once.
 Public Workshop descriptions stay unchanged unless `--sync-description` is supplied:
 
 ```bash
-python3 tools/publishing/publish_workshop.py release --version 2.0.1 --sync-description
+python tools/publishing/publish_workshop.py release --version 2.0.1 --sync-description
 ```
 
 This reads `descriptions/descriptions_EN.txt` from tracked `HEAD` in the staging
