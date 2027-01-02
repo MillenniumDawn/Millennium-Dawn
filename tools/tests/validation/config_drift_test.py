@@ -10,6 +10,7 @@ import tomllib
 import dev_setup
 import pytest
 import yaml
+from _python_version import SUPPORTED_PYTHONS
 from change_groups import GROUP_PATTERNS, classify
 from coverage import Coverage
 from precommit_validate import _REGISTRY
@@ -64,11 +65,11 @@ def _workflow_trigger(workflow):
     return config.get("on", config.get(True, {}))
 
 
-def _setup_python_version(steps):
+def _setup_python_inputs(steps):
     for step in steps:
         uses = str(step.get("uses", ""))
         if "actions/setup-python@" in uses:
-            return step["with"]["python-version"]
+            return step["with"]
     raise AssertionError("no actions/setup-python step")
 
 
@@ -290,9 +291,8 @@ def test_tools_tests_install_only_the_test_group():
 
 
 def test_python_version_declarations_agree():
-    major, minor = dev_setup.MIN_PYTHON
-    assert (major, minor) == (3, 14)
-    assert not hasattr(dev_setup, "REC_PYTHON")
+    assert SUPPORTED_PYTHONS == ((3, 14), (3, 15))
+    major, minor = SUPPORTED_PYTHONS[0]
     version = f"{major}.{minor}"
     pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert re.search(rf'^target-version\s*=\s*"py{major}{minor}"\s*$', pyproject, re.M)
@@ -313,17 +313,21 @@ def test_python_version_declarations_agree():
         assert path.is_file(), path
 
     action = yaml.safe_load(SETUP_MD_PYTHON.read_text(encoding="utf-8"))
-    cache = yaml.safe_load(VALIDATOR_CACHE_WORKFLOW.read_text(encoding="utf-8"))
-    assert _setup_python_version(action["runs"]["steps"]) == version
-    assert _setup_python_version(cache["jobs"]["build-cache"]["steps"]) == version
-    docs_steps = suite_workflow()["jobs"]["docs-quality"]["steps"]
-    assert _setup_python_version(docs_steps) == version
-    assert "3.x" not in SETUP_MD_PYTHON.read_text(encoding="utf-8")
-    assert "3.x" not in VALIDATOR_CACHE_WORKFLOW.read_text(encoding="utf-8")
+    workflows = sorted(CI_ENTRY.parent.glob("*.yml"))
+    step_groups = [action["runs"]["steps"]]
+    for path in workflows:
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        step_groups.extend(job.get("steps", []) for job in workflow["jobs"].values())
+    for steps in step_groups:
+        if any("actions/setup-python@" in step.get("uses", "") for step in steps):
+            setup = _setup_python_inputs(steps)
+            assert setup["python-version"] == version
+            assert setup["check-latest"] is True
 
+    precommit = yaml.safe_load(PRECOMMIT.read_text(encoding="utf-8"))
+    assert "python" not in precommit.get("default_language_version", {})
     setup_doc = DEVELOPER_SETUP.read_text(encoding="utf-8")
-    assert f"{version}+" in setup_doc
-    assert "3.10+" not in setup_doc
+    assert f"Python {version} or 3.15" in setup_doc
     assert f"Python {version}" in TOOLS_README.read_text(encoding="utf-8")
 
 

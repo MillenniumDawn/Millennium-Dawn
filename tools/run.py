@@ -3,22 +3,24 @@
 run.py — Run any Millennium Dawn tool by short name.
 
 Usage:
-    python3 tools/run.py <tool-name> [args...]
-    python3 tools/run.py --list
+    python tools/run.py <tool-name> [args...]
+    python tools/run.py --list
 
 Examples:
-    python3 tools/run.py estimate_gdp --all
-    python3 tools/run.py gfx_entry_generator
-    python3 tools/run.py publish_workshop release --full
-    python3 tools/run.py find_idea_references common/ideas/99_GRE_ideas.txt
-    python3 tools/run.py standardize focus common/national_focus/SER.txt
-    python3 tools/run.py review_branch main
+    python tools/run.py estimate_gdp --all
+    python tools/run.py gfx_entry_generator
+    python tools/run.py publish_workshop release --full
+    python tools/run.py find_idea_references common/ideas/99_GRE_ideas.txt
+    python tools/run.py standardize focus common/national_focus/SER.txt
+    python tools/run.py review_branch main
 """
 
 import os
 import subprocess
 import sys
 from pathlib import Path
+
+from _python_version import require_python
 
 TOOLS_DIR = Path(__file__).resolve().parent
 
@@ -99,6 +101,7 @@ def print_list(tools: dict[str, Path]) -> None:
 
 
 def main() -> None:
+    require_python()
     if len(sys.argv) < 2 or sys.argv[1] in ("--help", "-h"):
         print((__doc__ or "").strip())
         sys.exit(0)
@@ -127,7 +130,7 @@ def main() -> None:
                 sys.exit(1)
             else:
                 print(f"Unknown tool: '{tool_name}'")
-                print("Run 'python3 tools/run.py --list' to see available tools.")
+                print("Run 'python tools/run.py --list' to see available tools.")
                 sys.exit(1)
 
     script_path = tools[tool_name]

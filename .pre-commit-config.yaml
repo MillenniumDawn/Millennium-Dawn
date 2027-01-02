@@ -37,6 +37,7 @@ exclude: "^resources/"
 minimum_pre_commit_version: "3.2.0"
 default_install_hook_types: [pre-commit, pre-push]
 default_stages: [pre-commit]
+# Run pre-commit with the supported Python used to install it via dev_setup.py.
 
 # Concurrent file batches would each spend the full worker budget.
 repos:
@@ -45,23 +46,23 @@ repos:
       - id: md-trailing-whitespace
         require_serial: true
         name: Trim trailing whitespace on staged-diff lines
-        entry: python3 tools/linting/fix_styling.py --trailing-whitespace-only
-        language: system
+        entry: python tools/linting/fix_styling.py --trailing-whitespace-only
+        language: python
         types: [text]
         exclude: '\.mod$|^(gfx|map|interface|music|sound)/'
       # Localisation fixers run before check-yaml below.
       - id: fix-localization-encoding
         require_serial: true
         name: Validate and fix HOI4 localization UTF-8 BOM
-        entry: python3 tools/linting/validate_localization_encoding.py --fix
-        language: system
+        entry: python tools/linting/validate_localization_encoding.py --fix
+        language: python
         files: 'localisation/english/.*\.yml$|localisation/.*_l_english\.yml$'
         pass_filenames: true
       - id: fix-loc-yaml
         require_serial: true
         name: Fix localisation YAML issues (quotes, tabs, colon-space, key:0)
-        entry: python3 tools/linting/fix_loc_yaml.py --fix
-        language: system
+        entry: python tools/linting/fix_loc_yaml.py --fix
+        language: python
         files: 'localisation/english/.*\.yml$|localisation/.*_l_english\.yml$'
         pass_filenames: true
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -189,30 +190,30 @@ repos:
       - id: check-mod-file-encoding
         require_serial: true
         name: Check .mod file UTF-8 encoding
-        entry: python3 tools/linting/validate_mod_encoding.py
-        language: system
+        entry: python tools/linting/validate_mod_encoding.py
+        language: python
         files: '\.mod$'
         pass_filenames: true
       - id: docs-link-syntax
         require_serial: true
         name: Check docs Markdown link syntax (no unclosed links)
-        entry: python3 tools/docs_checks/check_link_syntax.py
-        language: system
+        entry: python tools/docs_checks/check_link_syntax.py
+        language: python
         files: '^docs/src/content/.*\.(md|mdx)$'
         pass_filenames: true
       - id: check-changelog
         require_serial: true
         name: Check Changelog.txt entry ordering
-        entry: python3 tools/linting/check_changelog.py
-        language: system
+        entry: python tools/linting/check_changelog.py
+        language: python
         files: '^Changelog\.txt$'
         pass_filenames: true
       - id: fix-changelog
         name: Clean and sort Changelog.txt (manual)
         # Opt-in: run after merging main into your branch.
         #   pre-commit run fix-changelog --hook-stage manual
-        entry: python3 tools/merge_changelog.py --fix
-        language: system
+        entry: python tools/merge_changelog.py --fix
+        language: python
         always_run: true
         pass_filenames: false
         stages: [manual]
@@ -242,8 +243,8 @@ repos:
       - id: md-fix-styling
         name: MD Fix Styling (fix spacing warnings on the staged diff's lines)
         entry: >-
-          python3 tools/linting/fix_styling.py --mode staged --changed-lines
-        language: system
+          python tools/linting/fix_styling.py --mode staged --changed-lines
+        language: python
         files: '\.txt$'
         exclude: 'Changelog\.txt$|AUTHORS\.txt$|descriptions.*\.txt$'
         pass_filenames: false
@@ -262,8 +263,8 @@ repos:
         # cross-reference validators run in CI only. Routing and the
         # per-validator --strict flags live in tools/precommit_validate.py;
         # tools/tests/precommit_validate_test.py pins coverage against drift.
-        entry: python3 tools/precommit_validate.py --no-color
-        language: system
+        entry: python tools/precommit_validate.py --no-color
+        language: python
         files: '\.(txt|yml|gfx|gui)$'
         pass_filenames: true
         # Each run validates the whole staged set, so pre-commit must not
@@ -272,24 +273,24 @@ repos:
       - id: md-validate-defines
         name: MD Validate defines against vanilla
         entry: >-
-          python3 tools/validation/validate_defines.py --staged --strict
+          python tools/validation/validate_defines.py --staged --strict
           --no-color
-        language: system
+        language: python
         files: 'common/defines/.*\.lua$'
         pass_filenames: false
       - id: md-validate-descriptors
         name: MD Validate mod descriptors (replace_path sync)
         entry: >-
-          python3 tools/validation/validate_mod_descriptors.py --staged
+          python tools/validation/validate_mod_descriptors.py --staged
           --strict --no-color
-        language: system
+        language: python
         files: '\.mod$'
         pass_filenames: false
       - id: md-validate-entity-references
         name: MD Validate visual event nodes
         # The hosted entity reference check has definitions but no mesh binaries.
-        entry: python3 tools/validation/validate_entity_references.py --staged --no-color
-        language: system
+        entry: python tools/validation/validate_entity_references.py --staged --no-color
+        language: python
         files: '^gfx/(entities|models)/.*\.(asset|gfx|mesh)$'
         pass_filenames: false
         verbose: true
@@ -299,18 +300,17 @@ repos:
         # gfx/entities, so this hook is the gate. Any staged gfx/ texture can
         # clash with a model's texture name, so all of gfx/ triggers it.
         entry: >-
-          python3 tools/validation/validate_mesh_textures.py --staged --strict
+          python tools/validation/validate_mesh_textures.py --staged --strict
           --no-color
-        language: system
+        language: python
         files: '^gfx/'
         pass_filenames: false
       - id: md-validate-asset-data
         name: MD Validate 3D model meshes and texture data
-        # CI checks changed DDS headers only. Here verbose also shows the
-        # triangle count and model texture size warnings.
+        # Use the checkout .venv when present so the hook can load optional numpy.
         entry: >-
-          python3 tools/validation/validate_asset_data.py --staged --strict
-          --no-color
+          python3 tools/_python_version.py tools/validation/validate_asset_data.py
+          --staged --strict --no-color
         language: system
         files: '(?i)^((gfx|map)/.*\.dds|gfx/models/.*\.mesh)$'
         pass_filenames: false
@@ -321,8 +321,8 @@ repos:
         # textures and meshes. CI cannot run it. Run before mod-size cleanup
         # passes:
         #   pre-commit run md-validate-unused-textures --hook-stage manual
-        entry: python3 tools/validation/validate_unused_textures.py --no-color
-        language: system
+        entry: python tools/validation/validate_unused_textures.py --no-color
+        language: python
         always_run: true
         pass_filenames: false
         stages: [manual]

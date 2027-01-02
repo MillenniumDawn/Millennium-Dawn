@@ -1,14 +1,19 @@
 """Run Ruff, Black or pylint with the shared worker budget."""
 
+from __future__ import annotations
+
 import argparse
 import os
 import subprocess
 import sys
 
-from shared_utils import cpu_budget
+from _python_version import require_python
 
 
 def main(argv: list[str] | None = None) -> int:
+    require_python()
+    from shared_utils import cpu_budget
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tool", choices=("ruff", "black", "pylint"))
     parser.add_argument("args", nargs=argparse.REMAINDER)
@@ -22,9 +27,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.tool == "black":
         command.extend(["--workers", workers])
     else:
-        # Parallel pylint needs dill, whose latest release (0.4.1) crashes on 3.15.
-        serial = sys.version_info >= (3, 15)
-        command.extend(["-j", "1" if serial else workers])
+        # dill 0.4.1 cannot serialize Pylint's workers on Python 3.15.
+        command.extend(["-j", "1" if sys.version_info[:2] == (3, 15) else workers])
     return subprocess.run([*command, *args.args], env=env, check=False).returncode
 
 

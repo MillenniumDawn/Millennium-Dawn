@@ -2,9 +2,10 @@
 
 import os
 import sys
+from pathlib import Path
 
 import pytest
-import run_suite
+from _python_version import dev_python
 from shared.suite import write_text
 
 VENV_PYTHON = "Scripts/python.exe" if os.name == "nt" else "bin/python"
@@ -23,9 +24,9 @@ def test_dev_python_picks_the_first_venv(tmp_path, with_venv, expected):
     for name in with_venv:
         write_text(tmp_path / name / ".venv" / VENV_PYTHON, "")
 
-    picked = run_suite.dev_python(roots)
+    picked = dev_python(roots)
 
     if expected is None:
-        assert picked == sys.executable
+        assert picked == Path(sys.executable)
     else:
-        assert picked == str(roots[expected] / ".venv" / VENV_PYTHON)
+        assert picked == roots[expected] / ".venv" / VENV_PYTHON
