@@ -1,81 +1,125 @@
-# SOV AI Strategies
-#Stockpile
-SOV_NSB_wartime_reserve_stockpile = { # 50% of NSB OOB starting needs
-	allowed = { 
+#Production
+SOV_small_arms_exporter = {
+	allowed = {
 		original_tag = SOV
-		has_dlc = "No Step Back" 
 	}
 	enable = {
 		date > 2000.1.1
-		has_war = no
+		has_equipment = { infantry_weapons_type < 100000 }
 	}
 	abort_when_not_enabled = yes
 
-	ai_strategy = { type = save_equipment id = train_equipment value = 600 }
-	ai_strategy = { type = save_equipment id = convoy value = 2000 }	
-
-	ai_strategy = { type = save_equipment id = infantry_weapons_type value = 200000 }
-	ai_strategy = { type = save_equipment id = cnc_equipment_type value = 40000 }
-	ai_strategy = { type = save_equipment id = anti_tank_type value = 8000 }
-	ai_strategy = { type = save_equipment id = heavy_anti_tank_type value = 500 }
-	ai_strategy = {	type = save_equipment id = anti_air_type value = 6000 }
-	ai_strategy = {	type = save_equipment id = artillery_type value = 1000 }
-	ai_strategy = {	type = save_equipment id = util_vehicle_type value = 20000 }
-	ai_strategy = {	type = save_equipment id = heavy_util_vehicle_type value = 100 }
-
-	ai_strategy = { type = save_equipment id = medium_tank_chassis value = 5000 }
-	ai_strategy = { type = save_equipment id = medium_tank_destroyer_chassis value = 1200 }
-	ai_strategy = { type = save_equipment id = medium_tank_flame_chassis value = 4000 }
-	ai_strategy = { type = save_equipment id = medium_tank_amphibious_chassis value = 3500 }
-	ai_strategy = { type = save_equipment id = medium_tank_rocket_chassis value = 500 }
-	ai_strategy = {	type = save_equipment id = medium_tank_artillery_chassis value = 2200 }
-	ai_strategy = {	type = save_equipment id = medium_tank_aa_chassis value = 1300 }
-	ai_strategy = {	type = save_equipment id = heavy_tank_amphibious_chassis value = 450 }
-	ai_strategy = {	type = save_equipment id = heavy_tank_chassis value = 600 }	
+	ai_strategy = { type = equipment_market_max_for_sale id = infantry value = 100000 }
+	ai_strategy = { type = equipment_production_min_factories_archetype id = infantry_weapons_type value = 1 }
 }
-SOV_BBA_wartime_reserve_stockpile = { #Store half of a squadron's as backup airframes
-	allowed = { 
+SOV_ATGM_exporter = {
+	allowed = {
 		original_tag = SOV
-		has_dlc = "By Blood Alone"
 	}
 	enable = {
 		date > 2000.1.1
-		has_war = no
+		has_equipment = { anti_tank_type < 20000 }
 	}
 	abort_when_not_enabled = yes
 
-	ai_strategy = { type = save_equipment id = small_plane_airframe value = 0 } #Sell MiG-29's
-	ai_strategy = { type = save_equipment id = small_plane_cas_airframe value = 12 }
-	ai_strategy = { type = save_equipment id = small_plane_strike_airframe value = 0 } #Don't stock MiG-29M's
-	ai_strategy = { type = save_equipment id = cv_small_plane_strike_airframe value = 0 } #Don't stock MiG-29K's
-
-	ai_strategy = { type = save_equipment id = medium_plane_airframe value = 12 }
-	ai_strategy = { type = save_equipment id = medium_plane_fighter_airframe value = 12 }
-	ai_strategy = { type = save_equipment id = medium_plane_cas_airframe value = 12 }
-	ai_strategy = { type = save_equipment id = cv_medium_plane_fighter_airframe value = 0 } #Don't stock Su-33's
-
-	ai_strategy = { type = save_equipment id = large_plane_air_transport_airframe value = 4 }
-	ai_strategy = { type = save_equipment id = large_plane_airframe value = 4 }
-	ai_strategy = { type = save_equipment id = large_plane_maritime_patrol_airframe value = 0 }
-	ai_strategy = { type = save_equipment id = large_plane_awacs_airframe value = 0 }
-
+	ai_strategy = { type = equipment_production_min_factories_archetype id = anti_tank_type value = 1 }
 }
-SOV_missile_wartime_reserve_stockpile = { #Preserve wartime reserves, sell surplus
+SOV_manpad_exporter = {
+	allowed = {
+		original_tag = SOV
+	}
+	enable = {
+		date > 2000.1.1
+		has_equipment = { anti_air_type < 20000 }
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = equipment_production_min_factories_archetype id = anti_air_type value = 1 }
+}
+SOV_IRBM_INF_treaty = {
+	allowed = { 
+		original_tag = SOV
+		has_dlc = "Gotterdammerung"
+		is_historical_focus_on = yes
+	}
+	enable = { 
+		date < 2019.1.31
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = equipment_variant_production_factor id = ballistic_missile_equipment value = -10000 }
+	ai_strategy = { type = equipment_variant_production_factor id = nuclear_ballistic_missile_equipment value = -10000 }
+}
+SOV_IMV_Production = {
+	allowed = { 
+		original_tag = SOV
+	}
+	enable = { 
+		NOT = { has_tech = IMV_5 }
+		check_expr = { value = num_target_equipment_in_armies_k@heavy_util_vehicle_type multiply = 800 greater_than = num_equipment@heavy_util_vehicle_type }
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = equipment_variant_production_factor id = heavy_util_vehicle_type value = -10000 }
+}
+SOV_iskander_production = {
 	allowed = { 
 		original_tag = SOV
 		has_dlc = "Gotterdammerung"
 	}
 	enable = {
-		date > 2000.1.1
-		has_war = no
+		has_tech = GLCM5
+		has_equipment = { guided_missile_equipment < 1600 }
 	}
 	abort_when_not_enabled = yes
 
-	ai_strategy = { type = save_equipment id = sam_missile_equipment value = 5000 }
-	ai_strategy = { type = save_equipment id = guided_missile_equipment value = 1000 }	
-	ai_strategy = { type = save_equipment id = ballistic_missile_equipment value = 0 }
-	ai_strategy = { type = save_equipment id = nuclear_ballistic_missile_equipment value = 0 }
-	ai_strategy = { type = save_equipment id = nuclear_missile_equipment value = 2000 }
+	ai_strategy = { type = equipment_production_min_factories_archetype id = guided_missile_equipment value = 1 }
+}
+SOV_oreshnik_production = {
+	allowed = { 
+		original_tag = SOV
+		has_dlc = "Gotterdammerung"
+	}
+	enable = { 
+		date > 2019.2.1
+		has_tech = IRBM5
+		has_equipment = { ballistic_missile_equipment < 1000 }
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = equipment_production_min_factories_archetype id = ballistic_missile_equipment value = 1 }
+	ai_strategy = { type = save_equipment id = ballistic_missile_equipment value = 1000 }
+	ai_strategy = { type = equipment_variant_production_factor id = ballistic_missile_equipment value = 200 }
+}
+SOV_su_34_production = {
+	allowed = { original_tag = SOV }
+	enable = {
+		date > 2006.1.1
+		has_equipment = { medium_plane_cas_airframe < 200 }
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = equipment_production_min_factories_archetype id = medium_plane_cas_airframe value = 1 }
+}
+SOV_su_35_production = {
+	allowed = { original_tag = SOV }
+	enable = {
+		date > 2008.1.1
+		has_equipment = { medium_plane_airframe < 200 }
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = equipment_production_min_factories_archetype id = medium_plane_airframe value = 1 }
+}
+SOV_su_57_production = {
+	allowed = { original_tag = SOV }
+	enable = {
+		has_completed_focus = SOV_pakfa
+		has_equipment = { medium_plane_fighter_airframe < 200 }
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = equipment_production_min_factories_archetype id = medium_plane_fighter_airframe value = 1 }
 }
 #Market
 SOV_sell_USSR_stockpile = {
@@ -95,6 +139,15 @@ SOV_sell_USSR_stockpile = {
 	ai_strategy = { type = equipment_market_for_sale_threshold id = infantry value = 40000 }
 	ai_strategy = { type = equipment_market_for_sale_threshold id = anti_tank value = 8000 }
 	ai_strategy = { type = equipment_market_for_sale_threshold id = anti_air value = 6000 }
+}
+SOV_stop_selling_our_strategic_bombers = {
+	allowed = { original_tag = SOV }
+	enable = {
+		country_exists = SOV
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = equipment_market_for_sale_factor id = strategic_bomber value = -100 }
 }
 #Research
 SOV_we_want_the_ak12_early = {
@@ -214,74 +267,6 @@ SOV_oreshnik_research = {
 	ai_strategy = { type = research_tech id = IRBM4 value = 100 }
 	ai_strategy = { type = research_tech id = IRBM5 value = 100 }
 	ai_strategy = { type = research_tech id = IRBM6 value = 100 }
-}
-#Production
-SOV_IRBM_INF_treaty = {
-	allowed = { 
-		original_tag = SOV
-		has_dlc = "Gotterdammerung"
-		is_historical_focus_on = yes
-	}
-	enable = { 
-		date < 2019.1.31
-	}
-	abort_when_not_enabled = yes
-
-	ai_strategy = { type = equipment_variant_production_factor id = ballistic_missile_equipment value = -10000 }
-	ai_strategy = { type = equipment_variant_production_factor id = nuclear_ballistic_missile_equipment value = -10000 }
-}
-SOV_IMV_Production = {
-	allowed = { 
-		original_tag = SOV
-	}
-	enable = { 
-		NOT = { has_tech = IMV_5 }
-		check_expr = { value = num_target_equipment_in_armies_k@heavy_util_vehicle_type multiply = 800 greater_than = num_equipment@heavy_util_vehicle_type }
-	}
-	abort_when_not_enabled = yes
-
-	ai_strategy = { type = equipment_variant_production_factor id = heavy_util_vehicle_type value = -10000 }
-}
-SOV_iskander_production = {
-	allowed = { 
-		original_tag = SOV
-		has_dlc = "Gotterdammerung"
-	}
-	enable = {
-		has_tech = GLCM5
-		has_equipment = { guided_missile_equipment < 1600 }
-	}
-	abort_when_not_enabled = yes
-
-	ai_strategy = { type = equipment_production_min_factories_archetype id = guided_missile_equipment value = 1 }
-}
-SOV_oreshnik_production = {
-	allowed = { 
-		original_tag = SOV
-		has_dlc = "Gotterdammerung"
-	}
-	enable = { 
-		date > 2019.2.1
-		has_tech = IRBM5
-		has_equipment = { ballistic_missile_equipment < 1000 }
-	}
-	abort_when_not_enabled = yes
-
-	ai_strategy = { type = equipment_production_min_factories_archetype id = ballistic_missile_equipment value = 1 }
-	ai_strategy = { type = save_equipment id = ballistic_missile_equipment value = 1000 }
-	ai_strategy = { type = equipment_variant_production_factor id = ballistic_missile_equipment value = 200 }
-}
-SOV_keep_flanker_lines = {
-	allowed = {
-		original_tag = SOV
-		has_dlc = "By Blood Alone"
-	}
-	enable = { always = yes }
-	abort_when_not_enabled = yes
-
-	ai_strategy = { type = equipment_production_min_factories_archetype id = medium_plane_airframe value = 1 }
-	ai_strategy = { type = equipment_production_min_factories_archetype id = medium_plane_fighter_airframe value = 1 }
-	ai_strategy = { type = equipment_production_min_factories_archetype id = medium_plane_cas_airframe value = 1 }
 }
 
 #General
@@ -907,6 +892,7 @@ SOV_cancel_war_SER = {
 
 	ai_strategy = { type = declare_war id = "SER" value = -4000 }
 }
+#Ratios
 SOV_air_space_force_breakdown_nonBBA = {
 	allowed = {
 		original_tag = SOV
