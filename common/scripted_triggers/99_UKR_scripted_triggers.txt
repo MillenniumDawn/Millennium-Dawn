@@ -163,11 +163,29 @@ UKR_promote_western_interests_available = {
 	}
 }
 
+# Crimean Tatar focuses move the Crimean balance of power only while Ukraine holds Crimea and no settlement or war has frozen it
+UKR_mejlis_crimea_influence_possible = {
+	has_country_flag = UKR_crimean_bop_initialized_flag
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+	NOT = { UKR_crimean_bop_war_blocks_actions = yes }
+}
+
+# SDPU(o) sits in the western autocracy slot; after event ukr_history.85 Ukrainian checks count it as pro-Russian until the slot becomes People's Front
+UKR_sdpu_is_pro_russian = {
+	has_country_flag = UKR_sdpu_pro_russian
+	western_autocrats_are_in_power = yes
+	NOT = { date > 2014.9.10 }
+}
+
 UKR_is_pro_west = {
 	custom_trigger_tooltip = {
 		tooltip = UKR_is_pro_west_tt
 		OR = {
-			western_autocrats_are_in_power = yes
+			AND = {
+				western_autocrats_are_in_power = yes
+				UKR_sdpu_is_pro_russian = no
+			}
 			western_conservatism_are_in_power = yes
 			western_liberals_are_in_power = yes
 			western_social_democrats_are_in_power = yes
@@ -192,6 +210,7 @@ UKR_is_pro_east = {
 			salafist_caliphate_are_in_power = yes
 			neutrality_neutral_social_are_in_power = yes
 			neutrality_neutral_communism_are_in_power = yes
+			UKR_sdpu_is_pro_russian = yes
 		}
 	}
 }
@@ -209,6 +228,49 @@ UKR_pro_russian_support_30 = {
 		}
 	}
 }
+# Pro-Russian parties (KPU, Regions, PSPU, Union of Communists, and SDPU(o) after its turn to Moscow) together have less support than the nationalist parties
+UKR_pro_russian_below_nationalists = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_pro_russian_below_nationalists_tt
+		set_temp_variable = { UKR_pro_russian_pop = party_pop_array^4 }
+		if = {
+			limit = { has_country_flag = UKR_sdpu_pro_russian }
+			add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^0 }
+		}
+		add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^6 }
+		add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^7 }
+		add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^19 }
+		set_temp_variable = { UKR_nationalist_pop = party_pop_array^20 }
+		add_to_temp_variable = { UKR_nationalist_pop = party_pop_array^21 }
+		add_to_temp_variable = { UKR_nationalist_pop = party_pop_array^22 }
+		add_to_temp_variable = { UKR_nationalist_pop = party_pop_array^23 }
+		check_variable = { UKR_nationalist_pop > UKR_pro_russian_pop }
+	}
+}
+# Who gets the Kharkiv Pact offer from Russia in spring 2010
+UKR_kharkiv_pact_2010_eligible = {
+	# President: a pro-Russian party by index; SDPU(o) only after its turn to Moscow
+	OR = {
+		UKR_sdpu_is_pro_russian = yes
+		check_variable = { ruling_party = 4 }
+		check_variable = { ruling_party = 7 }
+		check_variable = { ruling_party = 19 }
+		AND = {
+			check_variable = { ruling_party = 6 }
+			NOT = { has_completed_focus = UKR_back_yanukovych_presidency }
+			NOT = { has_completed_focus = UKR_spu_back_yanukovych }
+		}
+	}
+	# Government: no pro-Western or nationalist party in the coalition
+	NOT = { is_in_array = { gov_coalition_array = 1 } }
+	NOT = { is_in_array = { gov_coalition_array = 2 } }
+	NOT = { is_in_array = { gov_coalition_array = 3 } }
+	NOT = { is_in_array = { gov_coalition_array = 20 } }
+	NOT = { is_in_array = { gov_coalition_array = 21 } }
+	NOT = { is_in_array = { gov_coalition_array = 22 } }
+	NOT = { is_in_array = { gov_coalition_array = 23 } }
+}
+
 UKR_novorossiya_participant_eligible = {
 	OR = {
 		is_subject_of = UKR
@@ -542,6 +604,20 @@ UKR_ai_not_red_path = {
 		has_global_flag = UKR_REGIONS_FOCUS_PATH
 		has_global_flag = UKR_NATIONALIST_FOCUS_PATH
 		has_global_flag = UKR_VITRENKO_FOCUS_PATH
+	}
+}
+
+UKR_ai_left_path = {
+	OR = {
+		UKR_ai_red_path = yes
+		has_global_flag = UKR_VITRENKO_FOCUS_PATH
+	}
+}
+
+UKR_ai_without_kuchma_path = {
+	OR = {
+		UKR_ai_left_path = yes
+		has_global_flag = UKR_NATIONALIST_FOCUS_PATH
 	}
 }
 
@@ -6494,6 +6570,706 @@ UKR_parade_full_ready = {
 		has_country_flag = UKR_donets_done_flag
 		has_country_flag = UKR_zsu_23_4u_done_flag
 	}
+}
+
+UKR_applied_to_union_state = {
+	OR = {
+		has_completed_focus = UKR_apply_to_union_state
+		has_completed_focus = UKR_kuchma_union_state
+		has_completed_focus = UKR_symonenko_union_state
+		has_completed_focus = UKR_vitrenko_union_state
+	}
+}
+
+# After a third Kuchma term or Kinakh's presidency the successor can come from any of the party trees
+UKR_kuchma_third_term_succession = {
+	OR = {
+		has_completed_focus = UKR_kuchma_declare_winner
+		has_completed_focus = UKR_kinakh_end_of_term
+	}
+	neutrality_neutral_conservatism_are_in_power = yes
+}
+
+# Presidencies that open the anti-corruption mini-branch
+UKR_anti_corruption_branch_open = {
+	OR = {
+		has_completed_focus = UKR_our_ukraine_start
+		has_completed_focus = UKR_tymoshenko_presidency
+		has_completed_focus = UKR_moroz_presidency
+		has_completed_focus = UKR_symonenko_presidency
+		has_completed_focus = UKR_nationalist_presidency
+		has_completed_focus = UKR_svoboda_presidency
+	}
+}
+
+# 2010 presidential election: who won in 2004/2005
+UKR_2004_winner_yushchenko = {
+	OR = {
+		has_completed_focus = UKR_democratic_opposition_presidency
+		has_completed_focus = UKR_our_ukraine_secure_election_mandate
+		has_completed_focus = UKR_lyovochkin
+		has_completed_focus = UKR_spu_back_yushchenko
+	}
+}
+UKR_2004_winner_yanukovych = {
+	OR = {
+		has_completed_focus = UKR_back_yanukovych_presidency
+		has_completed_focus = UKR_spu_back_yanukovych
+	}
+}
+UKR_2004_winner_kuchma = {
+	has_completed_focus = UKR_kuchma_declare_winner
+}
+UKR_2004_winner_medvedchuk = {
+	has_completed_focus = UKR_medvedchuk_presidency
+}
+UKR_2004_winner_kinakh = {
+	has_completed_focus = UKR_kinakh_presidency
+}
+UKR_2004_winner_tymoshenko = {
+	has_completed_focus = UKR_tymoshenko_presidency
+}
+UKR_2004_winner_moroz = {
+	has_completed_focus = UKR_moroz_presidency
+}
+UKR_2004_winner_symonenko = {
+	has_completed_focus = UKR_symonenko_presidency
+}
+UKR_2004_winner_vitrenko = {
+	has_completed_focus = UKR_vitrenko_presidency
+}
+UKR_2004_winner_svoboda = {
+	has_completed_focus = UKR_svoboda_presidency
+}
+UKR_2004_winner_nationalist = {
+	has_completed_focus = UKR_nationalist_presidency
+}
+UKR_2004_president_chosen = {
+	OR = {
+		UKR_2004_winner_yushchenko = yes
+		UKR_2004_winner_yanukovych = yes
+		UKR_2004_winner_kuchma = yes
+		UKR_2004_winner_medvedchuk = yes
+		UKR_2004_winner_kinakh = yes
+		UKR_2004_winner_tymoshenko = yes
+		UKR_2004_winner_moroz = yes
+		UKR_2004_winner_symonenko = yes
+		UKR_2004_winner_vitrenko = yes
+		UKR_2004_winner_svoboda = yes
+		UKR_2004_winner_nationalist = yes
+	}
+}
+# Who is on the 2010 ballot. Main candidates depend only on the 2004 winner, the others also on party strength
+UKR_2010_candidate_yanukovych = {
+	OR = {
+		UKR_2004_winner_yushchenko = yes
+		UKR_2004_winner_yanukovych = yes
+		UKR_2004_winner_kuchma = yes
+		UKR_2004_winner_medvedchuk = yes
+		AND = {
+			UKR_2004_winner_kinakh = yes
+			check_variable = { party_pop_array^6 > 0.10 }
+		}
+		UKR_2004_winner_tymoshenko = yes
+		UKR_2004_winner_moroz = yes
+		AND = {
+			UKR_2004_winner_vitrenko = yes
+			check_variable = { party_pop_array^6 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_svoboda = yes
+			check_variable = { party_pop_array^6 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_nationalist = yes
+			check_variable = { party_pop_array^6 > 0.10 }
+		}
+	}
+}
+UKR_2010_candidate_tymoshenko = {
+	OR = {
+		UKR_2004_winner_yushchenko = yes
+		AND = {
+			UKR_2004_winner_yanukovych = yes
+			check_variable = { party_pop_array^3 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_kuchma = yes
+			check_variable = { party_pop_array^3 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_medvedchuk = yes
+			check_variable = { party_pop_array^3 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_kinakh = yes
+			check_variable = { party_pop_array^3 > 0.10 }
+		}
+		UKR_2004_winner_tymoshenko = yes
+		UKR_2004_winner_moroz = yes
+		UKR_2004_winner_symonenko = yes
+		AND = {
+			UKR_2004_winner_vitrenko = yes
+			check_variable = { party_pop_array^3 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_nationalist = yes
+			check_variable = { party_pop_array^3 > 0.10 }
+		}
+	}
+}
+UKR_2010_candidate_yushchenko = {
+	OR = {
+		AND = {
+			UKR_2004_winner_yushchenko = yes
+			check_variable = { party_pop_array^1 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_yanukovych = yes
+			check_variable = { party_pop_array^1 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_kuchma = yes
+			check_variable = { party_pop_array^1 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_medvedchuk = yes
+			check_variable = { party_pop_array^1 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_kinakh = yes
+			check_variable = { party_pop_array^1 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_tymoshenko = yes
+			check_variable = { party_pop_array^1 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_symonenko = yes
+			check_variable = { party_pop_array^1 > 0.10 }
+			NOT = { has_completed_focus = UKR_symonenko_soviet_republic }
+		}
+		UKR_2004_winner_nationalist = yes
+	}
+}
+UKR_2010_candidate_moroz = {
+	OR = {
+		AND = {
+			UKR_2004_winner_yushchenko = yes
+			check_variable = { party_pop_array^18 > 0.07 }
+			has_completed_focus = UKR_spu_back_yushchenko
+		}
+		AND = {
+			UKR_2004_winner_yanukovych = yes
+			check_variable = { party_pop_array^18 > 0.07 }
+			NOT = { has_completed_focus = UKR_spu_anticrisis_coalition }
+		}
+		AND = {
+			UKR_2004_winner_kuchma = yes
+			check_variable = { party_pop_array^18 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_kinakh = yes
+			check_variable = { party_pop_array^18 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_tymoshenko = yes
+			has_country_flag = UKR_tm_coalition_2004
+		}
+		UKR_2004_winner_moroz = yes
+		AND = {
+			UKR_2004_winner_symonenko = yes
+			check_variable = { party_pop_array^18 > 0.10 }
+		}
+	}
+}
+UKR_2010_candidate_symonenko = {
+	OR = {
+		UKR_2004_winner_medvedchuk = yes
+		AND = {
+			UKR_2004_winner_moroz = yes
+			check_variable = { party_pop_array^4 > 0.10 }
+		}
+		UKR_2004_winner_symonenko = yes
+		UKR_2004_winner_vitrenko = yes
+	}
+}
+UKR_2010_candidate_vitrenko = {
+	OR = {
+		AND = {
+			UKR_2004_winner_moroz = yes
+			check_variable = { party_pop_array^7 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_symonenko = yes
+			check_variable = { party_pop_array^7 > 0.10 }
+		}
+		UKR_2004_winner_vitrenko = yes
+	}
+}
+UKR_2010_candidate_tyahnybok = {
+	OR = {
+		AND = {
+			UKR_2004_winner_yushchenko = yes
+			check_variable = { party_pop_array^20 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_yanukovych = yes
+			check_variable = { party_pop_array^20 > 0.10 }
+		}
+		AND = {
+			UKR_2004_winner_tymoshenko = yes
+			check_variable = { party_pop_array^20 > 0.10 }
+		}
+		UKR_2004_winner_svoboda = yes
+		UKR_2004_winner_nationalist = yes
+	}
+}
+UKR_2010_candidate_medvedchuk = {
+	OR = {
+		UKR_2004_winner_medvedchuk = yes
+		AND = {
+			UKR_2004_winner_vitrenko = yes
+			check_variable = { party_pop_array^0 > 0.10 }
+		}
+	}
+}
+UKR_2010_candidate_kinakh = {
+	UKR_2004_winner_kinakh = yes
+}
+UKR_2010_candidate_tihipko = {
+	OR = {
+		AND = {
+			UKR_2004_winner_kuchma = yes
+			check_variable = { party_pop_array^13 > 0.05 }
+		}
+		AND = {
+			UKR_2004_winner_kinakh = yes
+			check_variable = { party_pop_array^13 > 0.05 }
+		}
+	}
+}
+UKR_2010_candidate_yatsenyuk = {
+	OR = {
+		AND = {
+			UKR_2004_winner_yushchenko = yes
+			check_variable = { party_pop_array^2 > 0.05 }
+		}
+		AND = {
+			UKR_2004_winner_yanukovych = yes
+			OR = {
+				check_variable = { party_pop_array^3 < 0.10 }
+				check_variable = { party_pop_array^1 < 0.10 }
+			}
+		}
+		AND = {
+			UKR_2004_winner_tymoshenko = yes
+			check_variable = { party_pop_array^2 > 0.05 }
+		}
+		UKR_2004_winner_svoboda = yes
+	}
+}
+UKR_2010_candidate_lytvyn = {
+	OR = {
+		AND = {
+			UKR_2004_winner_kuchma = yes
+			check_variable = { party_pop_array^14 > 0.05 }
+		}
+		AND = {
+			UKR_2004_winner_kinakh = yes
+			check_variable = { party_pop_array^14 > 0.05 }
+		}
+	}
+}
+# The event is held for this country; if not, the branches open the old way
+# A repeat of the 2004 run-off happened only if the Maidan did
+UKR_2004_third_round = {
+	OR = {
+		has_completed_focus = UKR_negotiate_orange_maidan
+		has_country_flag = UKR_orange_maidan_2004
+	}
+}
+
+# After the repeat run-off the winner takes office only in January 2005
+UKR_2004_inauguration_date_reached = {
+	OR = {
+		date > 2005.1.23
+		UKR_2004_third_round = no
+	}
+}
+
+# Power taken by force in 2002 starts the five year cycle there
+UKR_2002_power_seizure = {
+	has_country_flag = UKR_seized_power_2002
+	OR = {
+		has_government = communism
+		has_government = nationalist
+	}
+}
+
+# Power taken by force or Kuchma removed in 2002 starts the five year cycle there
+UKR_2002_change_of_power = {
+	OR = {
+		UKR_2002_power_seizure = yes
+		has_country_flag = UKR_impeached_2002
+	}
+}
+
+UKR_2004_election_date_reached = {
+	OR = {
+		date > 2007.10.27
+		AND = {
+			UKR_2002_change_of_power = no
+			OR = {
+				date > 2004.10.31
+				has_country_flag = UKR_ubk_early_election
+			}
+		}
+	}
+}
+
+# Five years after the last vote: 2012 after a change of power in 2002,
+# January 2010 after a third round in 2004, October 2009 without one
+UKR_2010_election_date_reached = {
+	OR = {
+		date > 2012.10.27
+		AND = {
+			UKR_2002_change_of_power = no
+			OR = {
+				date > 2010.1.17
+				AND = {
+					date > 2009.10.24
+					UKR_2004_third_round = no
+				}
+			}
+		}
+	}
+}
+
+# The government formed after that election
+UKR_2010_government_date_reached = {
+	OR = {
+		date > 2010.3.11
+		AND = {
+			date > 2009.12.17
+			UKR_2004_third_round = no
+		}
+	}
+}
+
+UKR_2010_election_due = {
+	original_tag = UKR
+	NOT = { AND = { is_ai = yes UKR_ai_historical_path = yes } }
+	NOT = { has_country_flag = ukr_revoult_bilo }
+	NOT = { has_completed_focus = UKR_symonenko_congress_of_councils }
+	OR = {
+		UKR_2004_winner_yushchenko = yes
+		UKR_2004_winner_yanukovych = yes
+		UKR_2004_winner_kuchma = yes
+		UKR_2004_winner_medvedchuk = yes
+		UKR_2004_winner_kinakh = yes
+		UKR_2004_winner_tymoshenko = yes
+		UKR_2004_winner_moroz = yes
+		UKR_2004_winner_symonenko = yes
+		UKR_2004_winner_vitrenko = yes
+		UKR_2004_winner_svoboda = yes
+		UKR_2004_winner_nationalist = yes
+	}
+}
+
+# 2010 branches open this way when no election is held for the country
+UKR_2010_moroz_old_way = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_2010_no_election_tt
+		UKR_2010_election_due = no
+	}
+	NOT = { has_completed_focus = UKR_kun2010_presidency }
+	NOT = { has_completed_focus = UKR_vit2010_presidency }
+	NOT = { has_completed_focus = UKR_med2010_presidency }
+	NOT = { has_completed_focus = UKR_tih2010_presidency }
+	NOT = { has_completed_focus = UKR_lyt2010_presidency }
+	NOT = { has_completed_focus = UKR_kin2010_presidency }
+	NOT = { has_completed_focus = UKR_yat2010_presidency }
+	NOT = { has_completed_focus = UKR_svo2010_presidency }
+	NOT = { has_completed_focus = UKR_kuch2010_presidency }
+	NOT = { has_completed_focus = UKR_sym2010_presidency }
+	NOT = { has_completed_focus = UKR_yan2010_presidency }
+	NOT = { has_completed_focus = UKR_tym2010_presidency }
+	NOT = { has_completed_focus = UKR_yus2010_presidency }
+	OR = {
+		UKR_kuchma_third_term_succession = yes
+		AND = {
+			neutrality_neutral_social_are_in_power = yes
+			OR = {
+				NOT = { has_completed_focus = UKR_moroz_presidency }
+				has_completed_focus = UKR_moroz_peoples_power
+			}
+		}
+	}
+}
+UKR_2010_yushchenko_old_way = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_2010_no_election_tt
+		UKR_2010_election_due = no
+	}
+	NOT = { has_completed_focus = UKR_kun2010_presidency }
+	NOT = { has_completed_focus = UKR_vit2010_presidency }
+	NOT = { has_completed_focus = UKR_med2010_presidency }
+	NOT = { has_completed_focus = UKR_tih2010_presidency }
+	NOT = { has_completed_focus = UKR_lyt2010_presidency }
+	NOT = { has_completed_focus = UKR_kin2010_presidency }
+	NOT = { has_completed_focus = UKR_yat2010_presidency }
+	NOT = { has_completed_focus = UKR_svo2010_presidency }
+	NOT = { has_completed_focus = UKR_kuch2010_presidency }
+	NOT = { has_completed_focus = UKR_sym2010_presidency }
+	NOT = { has_completed_focus = UKR_mor2010_presidency }
+	NOT = { has_completed_focus = UKR_yan2010_presidency }
+	NOT = { has_completed_focus = UKR_tym2010_presidency }
+	OR = {
+		UKR_kuchma_third_term_succession = yes
+		AND = {
+			western_conservatism_are_in_power = yes
+			OR = {
+				NOT = { has_completed_focus = UKR_our_ukraine_start }
+				has_completed_focus = UKR_our_ukraine_reduce_secretariat
+			}
+		}
+	}
+}
+UKR_2010_tymoshenko_old_way = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_2010_no_election_tt
+		UKR_2010_election_due = no
+	}
+	NOT = { has_completed_focus = UKR_kun2010_presidency }
+	NOT = { has_completed_focus = UKR_vit2010_presidency }
+	NOT = { has_completed_focus = UKR_med2010_presidency }
+	NOT = { has_completed_focus = UKR_tih2010_presidency }
+	NOT = { has_completed_focus = UKR_lyt2010_presidency }
+	NOT = { has_completed_focus = UKR_kin2010_presidency }
+	NOT = { has_completed_focus = UKR_yat2010_presidency }
+	NOT = { has_completed_focus = UKR_svo2010_presidency }
+	NOT = { has_completed_focus = UKR_kuch2010_presidency }
+	NOT = { has_completed_focus = UKR_sym2010_presidency }
+	NOT = { has_completed_focus = UKR_mor2010_presidency }
+	NOT = { has_completed_focus = UKR_yus2010_presidency }
+	NOT = { has_completed_focus = UKR_yan2010_presidency }
+	OR = {
+		UKR_kuchma_third_term_succession = yes
+		AND = {
+			western_social_democrats_are_in_power = yes
+			OR = {
+				NOT = { has_completed_focus = UKR_tymoshenko_presidency }
+				has_completed_focus = UKR_tymoshenko_eu_battlegroup
+				has_completed_focus = UKR_tymoshenko_fuel_price_controls
+			}
+		}
+	}
+}
+UKR_2010_yanukovych_old_way = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_2010_no_election_tt
+		UKR_2010_election_due = no
+	}
+	NOT = { has_completed_focus = UKR_kun2010_presidency }
+	NOT = { has_completed_focus = UKR_vit2010_presidency }
+	NOT = { has_completed_focus = UKR_med2010_presidency }
+	NOT = { has_completed_focus = UKR_tih2010_presidency }
+	NOT = { has_completed_focus = UKR_lyt2010_presidency }
+	NOT = { has_completed_focus = UKR_kin2010_presidency }
+	NOT = { has_completed_focus = UKR_yat2010_presidency }
+	NOT = { has_completed_focus = UKR_svo2010_presidency }
+	NOT = { has_completed_focus = UKR_kuch2010_presidency }
+	NOT = { has_completed_focus = UKR_sym2010_presidency }
+	NOT = { has_completed_focus = UKR_mor2010_presidency }
+	NOT = { has_completed_focus = UKR_yus2010_presidency }
+	NOT = { has_completed_focus = UKR_tym2010_presidency }
+	OR = {
+		UKR_kuchma_third_term_succession = yes
+		AND = {
+			OR = {
+				AND = {
+					NOT = { has_completed_focus = UKR_back_yanukovych_presidency }
+					NOT = { has_completed_focus = UKR_spu_back_yanukovych }
+				}
+				has_completed_focus = UKR_yanukovych_stability_course
+			}
+			NOT = {
+				has_country_leader = {
+					name = "Leonid Kuchma"
+					ruling_only = yes
+				}
+			}
+			emerging_reactionaries_are_in_power = yes
+		}
+	}
+}
+# The cruiser was already ordered before Kuchma's cruiser focus
+UKR_kuch2010_cruiser_experience = {
+	NOT = { has_country_flag = UKR_kuch2010_cruiser_offered }
+	OR = {
+		has_country_flag = UKR_reorganize_navy_finish_ukrayina_taken
+		has_country_flag = UKR_reorganize_navy_finish_ukrayina_no_tech_taken_flag
+		has_country_flag = UKR_reorganize_navy_finish_ukrayina_flag
+	}
+}
+UKR_2010_symonenko_old_way = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_2010_no_election_tt
+		UKR_2010_election_due = no
+	}
+	NOT = { has_completed_focus = UKR_kun2010_presidency }
+	NOT = { has_completed_focus = UKR_vit2010_presidency }
+	NOT = { has_completed_focus = UKR_med2010_presidency }
+	NOT = { has_completed_focus = UKR_tih2010_presidency }
+	NOT = { has_completed_focus = UKR_lyt2010_presidency }
+	NOT = { has_completed_focus = UKR_kin2010_presidency }
+	NOT = { has_completed_focus = UKR_yat2010_presidency }
+	NOT = { has_completed_focus = UKR_svo2010_presidency }
+	NOT = { has_completed_focus = UKR_kuch2010_presidency }
+	NOT = { has_completed_focus = UKR_mor2010_presidency }
+	NOT = { has_completed_focus = UKR_yus2010_presidency }
+	NOT = { has_completed_focus = UKR_tym2010_presidency }
+	NOT = { has_completed_focus = UKR_yan2010_presidency }
+	emerging_communist_state_are_in_power = yes
+	OR = {
+		NOT = { has_completed_focus = UKR_symonenko_presidency }
+		has_completed_focus = UKR_symonenko_five_year_plan
+		has_completed_focus = UKR_symonenko_red_revolt
+	}
+}
+UKR_2010_tyahnybok_old_way = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_2010_no_election_tt
+		UKR_2010_election_due = no
+	}
+	NOT = { has_completed_focus = UKR_kun2010_presidency }
+	NOT = { has_completed_focus = UKR_vit2010_presidency }
+	NOT = { has_completed_focus = UKR_med2010_presidency }
+	NOT = { has_completed_focus = UKR_tih2010_presidency }
+	NOT = { has_completed_focus = UKR_lyt2010_presidency }
+	NOT = { has_completed_focus = UKR_kin2010_presidency }
+	NOT = { has_completed_focus = UKR_yat2010_presidency }
+	NOT = { has_completed_focus = UKR_kuch2010_presidency }
+	NOT = { has_completed_focus = UKR_sym2010_presidency }
+	NOT = { has_completed_focus = UKR_mor2010_presidency }
+	NOT = { has_completed_focus = UKR_yus2010_presidency }
+	NOT = { has_completed_focus = UKR_tym2010_presidency }
+	NOT = { has_completed_focus = UKR_yan2010_presidency }
+	nationalist_right_wing_populists_are_in_power = yes
+	OR = {
+		NOT = { has_completed_focus = UKR_svoboda_presidency }
+		has_completed_focus = UKR_svoboda_hold_the_east
+		has_completed_focus = UKR_svoboda_sevastopol_ours
+		has_completed_focus = UKR_svoboda_fortify_crimea
+		has_completed_focus = UKR_svoboda_energy_independence
+	}
+}
+UKR_2010_vitrenko_old_way = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_2010_no_election_tt
+		UKR_2010_election_due = no
+	}
+	NOT = { has_completed_focus = UKR_kun2010_presidency }
+	NOT = { has_completed_focus = UKR_kuch2010_presidency }
+	NOT = { has_completed_focus = UKR_mor2010_presidency }
+	NOT = { has_completed_focus = UKR_yus2010_presidency }
+	NOT = { has_completed_focus = UKR_tym2010_presidency }
+	NOT = { has_completed_focus = UKR_yan2010_presidency }
+	NOT = { has_completed_focus = UKR_sym2010_presidency }
+	NOT = { has_completed_focus = UKR_svo2010_presidency }
+	NOT = { has_completed_focus = UKR_yat2010_presidency }
+	NOT = { has_completed_focus = UKR_kin2010_presidency }
+	NOT = { has_completed_focus = UKR_lyt2010_presidency }
+	NOT = { has_completed_focus = UKR_tih2010_presidency }
+	NOT = { has_completed_focus = UKR_med2010_presidency }
+	emerging_autocracy_are_in_power = yes
+	OR = {
+		NOT = { has_completed_focus = UKR_vitrenko_presidency }
+		has_completed_focus = UKR_vitrenko_victory_of_course
+	}
+}
+# When a nationalist president's term ends, two leaders of that camp fight for the office
+UKR_2010_nationalist_contest = {
+	OR = {
+		UKR_2004_winner_svoboda = yes
+		UKR_2004_winner_nationalist = yes
+	}
+}
+UKR_2010_ivchenko_old_way = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_2010_no_election_tt
+		UKR_2010_election_due = no
+	}
+	NOT = { has_completed_focus = UKR_kuch2010_presidency }
+	NOT = { has_completed_focus = UKR_mor2010_presidency }
+	NOT = { has_completed_focus = UKR_yus2010_presidency }
+	NOT = { has_completed_focus = UKR_tym2010_presidency }
+	NOT = { has_completed_focus = UKR_yan2010_presidency }
+	NOT = { has_completed_focus = UKR_sym2010_presidency }
+	NOT = { has_completed_focus = UKR_svo2010_presidency }
+	NOT = { has_completed_focus = UKR_yat2010_presidency }
+	NOT = { has_completed_focus = UKR_kin2010_presidency }
+	NOT = { has_completed_focus = UKR_lyt2010_presidency }
+	NOT = { has_completed_focus = UKR_tih2010_presidency }
+	NOT = { has_completed_focus = UKR_med2010_presidency }
+	NOT = { has_completed_focus = UKR_vit2010_presidency }
+	nationalist_fascist_are_in_power = yes
+	OR = {
+		NOT = { has_completed_focus = UKR_nationalist_presidency }
+		has_completed_focus = UKR_nationalist_membership_plan
+		has_completed_focus = UKR_nationalist_own_deterrent
+	}
+}
+# A 2010-2013 branch is taken or can still be taken
+UKR_2010_branch_possible = {
+	OR = {
+		has_completed_focus = UKR_kun2010_presidency
+		has_country_flag = UKR_2010_winner_ivchenko
+		UKR_2010_ivchenko_old_way = yes
+		has_completed_focus = UKR_vit2010_presidency
+		has_country_flag = UKR_2010_winner_vitrenko
+		UKR_2010_vitrenko_old_way = yes
+		has_completed_focus = UKR_med2010_presidency
+		has_country_flag = UKR_2010_winner_medvedchuk
+		has_completed_focus = UKR_tih2010_presidency
+		has_country_flag = UKR_2010_winner_tihipko
+		has_completed_focus = UKR_lyt2010_presidency
+		has_country_flag = UKR_2010_winner_lytvyn
+		has_completed_focus = UKR_kin2010_presidency
+		has_country_flag = UKR_2010_winner_kinakh
+		has_completed_focus = UKR_yat2010_presidency
+		has_country_flag = UKR_2010_winner_yatsenyuk
+		has_completed_focus = UKR_svo2010_presidency
+		has_country_flag = UKR_2010_winner_tyahnybok
+		UKR_2010_tyahnybok_old_way = yes
+		has_completed_focus = UKR_sym2010_presidency
+		has_country_flag = UKR_2010_winner_symonenko
+		UKR_2010_symonenko_old_way = yes
+		has_completed_focus = UKR_kuch2010_presidency
+		has_country_flag = UKR_2010_winner_kuchma
+		has_completed_focus = UKR_mor2010_presidency
+		has_country_flag = UKR_2010_winner_moroz
+		UKR_2010_moroz_old_way = yes
+		has_completed_focus = UKR_yus2010_presidency
+		has_country_flag = UKR_2010_winner_yushchenko
+		UKR_2010_yushchenko_old_way = yes
+		has_completed_focus = UKR_tym2010_presidency
+		has_country_flag = UKR_2010_winner_tymoshenko
+		UKR_2010_tymoshenko_old_way = yes
+		has_completed_focus = UKR_yan2010_presidency
+		has_country_flag = UKR_2010_winner_yanukovych
+		UKR_2010_yanukovych_old_way = yes
+	}
+}
+# The 2010 vote is over and its winner has no 2010-2013 branch, so the next elections open at once
+UKR_2010_winner_without_branch = {
+	has_completed_focus = UKR_2010_elections
+	OR = {
+		has_country_flag = UKR_2010_election_held
+		UKR_2010_election_due = no
+	}
+	UKR_2010_branch_possible = no
 }
 
 # A plant works only while we hold both its oblast and its city
