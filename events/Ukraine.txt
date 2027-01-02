@@ -126,6 +126,7 @@ add_namespace = ukraine_storage_s60
 add_namespace = ukraine_storage_ks19
 add_namespace = ukraine_kuvaldin
 add_namespace = ukraine_kyiv_motorcycle_plant
+add_namespace = ukraine_car_industry
 add_namespace = ukraine_new_afv
 add_namespace = ukraine_btr4_export
 ##############MAIDAN##############
@@ -51066,149 +51067,196 @@ country_event = {
 	option = {
 		name = ukraine_kyiv_motorcycle_plant.1.a
 		log = "[GetDateText]: [Root.GetTag]: ukraine_kyiv_motorcycle_plant.1.a executed"
-		set_temp_variable = { treasury_change = -3.6 }
-		modify_treasury_effect = yes
-		set_temp_variable = { percent_change = 2 }
-		change_domestic_influence_percentage = yes
-		set_country_flag = UKR_support_kyiv_motorcycle_plant_flag
-		unlock_decision_category_tooltip = UKR_kyiv_motorcycle_plant_category
-		custom_effect_tooltip = UKR_kyiv_motorcycle_plant_investment_event_tt
-		hidden_effect = { country_event = { id = ukraine_kyiv_motorcycle_plant.2 days = 120 random_days = 10 random_hours = 6 } }
+		custom_effect_tooltip = UKR_car_kmz_unlock_tt
+		hidden_effect = {
+			set_country_flag = UKR_car_kmz_choice_open_flag
+			UKR_car_recalculate = yes
+		}
+	}
+}
 
+# Car Industry
+# Annual report
+country_event = {
+	id = ukraine_car_industry.1
+	title = ukraine_car_industry.1.t
+	desc = ukraine_car_industry.1.d
+	picture = GFX_ukraine_car_industry_report
+	is_triggered_only = yes
+
+	minor_flavor = yes
+	option = { name = ukraine_car_industry.1.a }
+}
+
+# Annual report during the 2008-2009 crisis
+country_event = {
+	id = ukraine_car_industry.2
+	title = ukraine_car_industry.2.t
+	desc = ukraine_car_industry.2.d
+	picture = GFX_ukraine_car_industry_report
+	is_triggered_only = yes
+
+	minor_flavor = yes
+	option = { name = ukraine_car_industry.2.a }
+}
+
+# ZAZ-1102 Tavriya Nova: end of production
+country_event = {
+	id = ukraine_car_industry.3
+	title = ukraine_car_industry.3.t
+	desc = ukraine_car_industry.3.d
+	picture = GFX_ukraine_car_industry_tavriya_nova
+	is_triggered_only = yes
+
+	trigger = { check_variable = { UKR_car_closed^1 = 0 } }
+
+	option = {
+		name = ukraine_car_industry.3.a
+		log = "[GetDateText]: [Root.GetTag]: Event ukraine_car_industry.3.a"
+		custom_effect_tooltip = UKR_car_tavriya_nova_close_tt
+		hidden_effect = {
+			set_temp_variable = { car_model = 1 }
+			UKR_car_close_model = yes
+		}
+		ai_chance = { base = 90 }
+	}
+
+	option = {
+		name = ukraine_car_industry.3.b
+		log = "[GetDateText]: [Root.GetTag]: Event ukraine_car_industry.3.b"
+		set_temp_variable = { treasury_change = { value = UKR_car_postpone_cost^1 multiply = -1 } }
+		modify_treasury_effect = yes
+		custom_effect_tooltip = UKR_car_postpone_closure_tt
+		hidden_effect = {
+			set_temp_variable = { car_model = 1 }
+			UKR_car_postpone_closure = yes
+		}
 		ai_chance = {
 			base = 10
-			modifier = { factor = 0.25 check_variable = { treasury < 3.6 } }
-			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 check_variable = { UKR_car_postpone_cost^1 > 0.5 } }
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
+	}
+}
+
+# ZAZ-110247 Tavriya Nova Kombi: end of production
+country_event = {
+	id = ukraine_car_industry.4
+	title = ukraine_car_industry.4.t
+	desc = ukraine_car_industry.4.d
+	picture = GFX_ukraine_car_industry_kombi
+	is_triggered_only = yes
+
+	trigger = { check_variable = { UKR_car_closed^2 = 0 } }
+
+	option = {
+		name = ukraine_car_industry.4.a
+		log = "[GetDateText]: [Root.GetTag]: Event ukraine_car_industry.4.a"
+		custom_effect_tooltip = UKR_car_kombi_close_tt
+		hidden_effect = {
+			set_temp_variable = { car_model = 2 }
+			UKR_car_close_model = yes
+		}
+		ai_chance = { base = 90 }
 	}
 
 	option = {
-		name = ukraine_kyiv_motorcycle_plant.1.b
-		log = "[GetDateText]: [Root.GetTag]: ukraine_kyiv_motorcycle_plant.1.b executed"
-		set_temp_variable = { treasury_change = -0.3 }
+		name = ukraine_car_industry.4.b
+		log = "[GetDateText]: [Root.GetTag]: Event ukraine_car_industry.4.b"
+		set_temp_variable = { treasury_change = { value = UKR_car_postpone_cost^2 multiply = -1 } }
 		modify_treasury_effect = yes
-		set_temp_variable = { percent_change = 0.5 }
-		change_domestic_influence_percentage = yes
-		set_country_flag = UKR_support_kyiv_motorcycle_plant_flag
-		unlock_decision_category_tooltip = UKR_kyiv_motorcycle_plant_category
-		custom_effect_tooltip = UKR_kyiv_motorcycle_plant_support_event_tt
-		hidden_effect = { country_event = { id = ukraine_kyiv_motorcycle_plant.3 days = 30 random_days = 5 random_hours = 6 } }
-
+		custom_effect_tooltip = UKR_car_postpone_closure_tt
+		hidden_effect = {
+			set_temp_variable = { car_model = 2 }
+			UKR_car_postpone_closure = yes
+		}
 		ai_chance = {
-			base = 60
-			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			base = 10
+			modifier = { factor = 0 check_variable = { UKR_car_postpone_cost^2 > 0.5 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
+	}
+}
+
+# ZAZ-110550 Tavriya Pickup: end of production
+country_event = {
+	id = ukraine_car_industry.5
+	title = ukraine_car_industry.5.t
+	desc = ukraine_car_industry.5.d
+	picture = GFX_ukraine_car_industry_pickup
+	is_triggered_only = yes
+
+	trigger = { check_variable = { UKR_car_closed^3 = 0 } }
+
+	option = {
+		name = ukraine_car_industry.5.a
+		log = "[GetDateText]: [Root.GetTag]: Event ukraine_car_industry.5.a"
+		custom_effect_tooltip = UKR_car_pickup_close_tt
+		hidden_effect = {
+			set_temp_variable = { car_model = 3 }
+			UKR_car_close_model = yes
+		}
+		ai_chance = { base = 90 }
 	}
 
 	option = {
-		name = ukraine_kyiv_motorcycle_plant.1.c
-		log = "[GetDateText]: [Root.GetTag]: ukraine_kyiv_motorcycle_plant.1.c executed"
-		set_temp_variable = { treasury_change = 0.3 }
+		name = ukraine_car_industry.5.b
+		log = "[GetDateText]: [Root.GetTag]: Event ukraine_car_industry.5.b"
+		set_temp_variable = { treasury_change = { value = UKR_car_postpone_cost^3 multiply = -1 } }
 		modify_treasury_effect = yes
-		#Kyiv Oblast
-		698 = {
-			custom_effect_tooltip = {
-				localization_key = tooltip_remove_productivity_from_state
-				PRODUCTIVITY_AMOUNT = "5"
-			}
-			subtract_from_variable = { productivity_state_var = 5 }
-			add_state_modifier = {
-				modifier = {
-					local_manpower = -0.01
-					local_factories = -0.02
-				}
-			}
+		custom_effect_tooltip = UKR_car_postpone_closure_tt
+		hidden_effect = {
+			set_temp_variable = { car_model = 3 }
+			UKR_car_postpone_closure = yes
 		}
-
-		ai_chance = { base = 10 }
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0 check_variable = { UKR_car_postpone_cost^3 > 0.5 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 }
 
+# ZAZ-1103 Slavuta: end of production
 country_event = {
-	id = ukraine_kyiv_motorcycle_plant.2
-	title = ukraine_kyiv_motorcycle_plant.2.t
-	desc = ukraine_kyiv_motorcycle_plant.2.d
-	picture = GFX_UKR_Kyiv_Motorcycle_Plant_Interior
+	id = ukraine_car_industry.6
+	title = ukraine_car_industry.6.t
+	desc = ukraine_car_industry.6.d
+	picture = GFX_ukraine_car_industry_slavuta
 	is_triggered_only = yes
 
-	trigger = { original_tag = UKR }
+	trigger = { check_variable = { UKR_car_closed^4 = 0 } }
 
 	option = {
-		name = ukraine_kyiv_motorcycle_plant.2.a
-		log = "[GetDateText]: [Root.GetTag]: ukraine_kyiv_motorcycle_plant.2.a executed"
-		trigger = { UKR_site_kyiv_controlled = yes }
-		#Kyiv Oblast
-		698 = {
-			custom_effect_tooltip = {
-				localization_key = tooltip_add_productivity_to_state
-				PRODUCTIVITY_AMOUNT = "15"
-			}
-			add_to_variable = { productivity_state_var = 15 }
-			add_extra_state_shared_building_slots = 1
-			add_building_construction = {
-				type = industrial_complex
-				level = 1
-				instant_build = yes
-			}
-			add_state_modifier = {
-				modifier = {
-					state_productivity_growth_modifier = 0.02
-					state_production_speed_industrial_complex_factor = 0.02
-					local_manpower = 0.03
-					local_factories = 0.03
-				}
-			}
+		name = ukraine_car_industry.6.a
+		log = "[GetDateText]: [Root.GetTag]: Event ukraine_car_industry.6.a"
+		custom_effect_tooltip = UKR_car_slavuta_close_tt
+		hidden_effect = {
+			set_temp_variable = { car_model = 4 }
+			UKR_car_close_model = yes
 		}
-		set_country_flag = UKR_investments_to_kyiv_motorcycle_plant_flag
+		ai_chance = { base = 90 }
 	}
 
 	option = {
-		name = UKR_postpone_plant_lost
-		log = "[GetDateText]: [This.GetTag]: ukraine_kyiv_motorcycle_plant.2 postponed"
-		trigger = { NOT = { UKR_site_kyiv_controlled = yes } }
-		ai_chance = { base = 10 }
-		custom_effect_tooltip = UKR_postpone_plant_lost_tt
-		hidden_effect = { country_event = { id = ukraine_kyiv_motorcycle_plant.2 days = 300 } }
-	}
-}
-
-country_event = {
-	id = ukraine_kyiv_motorcycle_plant.3
-	title = ukraine_kyiv_motorcycle_plant.3.t
-	desc = ukraine_kyiv_motorcycle_plant.3.d
-	picture = GFX_UKR_Kyiv_Motorcycle_Plant_Interior
-	is_triggered_only = yes
-
-	trigger = { original_tag = UKR }
-
-	option = {
-		name = ukraine_kyiv_motorcycle_plant.3.a
-		log = "[GetDateText]: [Root.GetTag]: ukraine_kyiv_motorcycle_plant.3.a executed"
-		trigger = { UKR_site_kyiv_controlled = yes }
-		#Kyiv Oblast
-		698 = {
-			custom_effect_tooltip = {
-				localization_key = tooltip_add_productivity_to_state
-				PRODUCTIVITY_AMOUNT = "10"
-			}
-			add_to_variable = { productivity_state_var = 10 }
-			add_extra_state_shared_building_slots = 1
-			add_state_modifier = {
-				modifier = {
-					state_productivity_growth_modifier = 0.02
-				}
-			}
+		name = ukraine_car_industry.6.b
+		log = "[GetDateText]: [Root.GetTag]: Event ukraine_car_industry.6.b"
+		set_temp_variable = { treasury_change = { value = UKR_car_postpone_cost^4 multiply = -1 } }
+		modify_treasury_effect = yes
+		custom_effect_tooltip = UKR_car_postpone_closure_tt
+		hidden_effect = {
+			set_temp_variable = { car_model = 4 }
+			UKR_car_postpone_closure = yes
 		}
-	}
-
-	option = {
-		name = UKR_postpone_plant_lost
-		log = "[GetDateText]: [This.GetTag]: ukraine_kyiv_motorcycle_plant.3 postponed"
-		trigger = { NOT = { UKR_site_kyiv_controlled = yes } }
-		ai_chance = { base = 10 }
-		custom_effect_tooltip = UKR_postpone_plant_lost_tt
-		hidden_effect = { country_event = { id = ukraine_kyiv_motorcycle_plant.3 days = 300 } }
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0 check_variable = { UKR_car_postpone_cost^4 > 0.5 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 }
 

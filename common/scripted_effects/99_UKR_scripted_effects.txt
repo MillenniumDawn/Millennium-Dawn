@@ -27983,6 +27983,3509 @@ UKR_tech_discount_bm_oplot = {
 		add_tech_bonus = { name = UKR_discount_bm_oplot bonus = 0.25 uses = 1 technology = MBT_5 }
 	}
 }
+
+# Car Industry
+# Numbers: a model is 1 and up, a company is 101-110, a plant is 121-132. One number space, so v of a list entry can be any of them.
+# Arrays by model, slot 0 unused unless noted:
+# UKR_car_maker, UKR_car_plant, UKR_car_oblast, UKR_car_type = company, plant, oblast (1-8) and vehicle type (1 cars and vans, 2 motorcycles, 3 buses, 4 trucks)
+# UKR_car_rate, UKR_car_built = output a year and vehicles built, slot 0 is the total
+# The total of UKR_car_built is in whole thousands, because game variables cannot hold many millions. UKR_car_built_rest holds the rest of it.
+# UKR_car_cap, UKR_car_fill = plant capacity, and output as a percentage of it, slot 0 is progress of the national bonus
+# UKR_car_launched, UKR_car_closed, UKR_car_held = 1 when the model is launched, ended, or its state is ours
+# UKR_car_works = 1 when the state is ours and the model meets the required standard, else its output does not count
+# UKR_car_developed, UKR_car_raised, UKR_car_license = 1 when the design is finished, the one motorcycle increase is done, or the license is bought
+# UKR_car_euro, UKR_car_euro_next, UKR_car_euro_need, UKR_car_euro_newest = emission standard of the model, the one it moves to next, the required one and the newest we can move to
+# UKR_car_lock = why the model cannot be launched: 1 company not open, 2 no license, 3 Dnipro Solo output not raised, 4 no large investment
+# UKR_car_free_slot = 1 when the plant of the model can start one more project
+# UKR_car_state = 1 project, 2 production, 3 ready to launch, 4 later, 5 ended
+# UKR_car_from_year, UKR_car_start_rate = first year the model can be launched, and its first output
+# UKR_car_growth = percentage that one Increase project adds
+# UKR_car_launch_cost, UKR_car_increase_cost, UKR_car_euro_cost, UKR_car_postpone_cost = prices in billions
+# UKR_car_euro_price = price of the chosen standard, UKR_car_euro_cost and half of it more for each standard that is skipped
+# UKR_car_project, UKR_car_months, UKR_car_project_months = running project (1 Increase, 2 Euro, 3 Launch, 5 Develop), months left and its full length
+# UKR_car_kmz_choice = future of the Kyiv Motorcycle Plant: 0 not chosen, 1 large investment, 2 small support, 3 no support
+# Arrays by company and plant:
+# UKR_car_org_maker, UKR_car_org_oblast = company and oblast of a plant
+# UKR_car_org_steps, UKR_car_org_job, UKR_car_org_months, UKR_car_org_job_months = steps done to open a company (3 is open), the running step, its months left and full length
+# UKR_car_org_rate, UKR_car_org_built, UKR_car_org_cap, UKR_car_org_models, UKR_car_org_open = output, thousands built, capacity, models, models in production
+# UKR_car_org_plants, UKR_car_org_slots, UKR_car_org_busy = plants of a company, project slots and busy ones
+# UKR_car_norm_need, UKR_car_norm_open = emission standard that is required and the newest one we can move to, by vehicle type
+# UKR_car_history_year holds one entry a year, UKR_car_history holds one output for every model slot in each of these years
+# Window: UKR_car_page = 1 model, 2 company or plant, 3 all projects. UKR_car_selected is the model, UKR_car_view the company or plant, UKR_car_action the chosen project, 4 is Close.
+
+UKR_car_setup = {
+	# Slot 0
+	add_to_array = { UKR_car_maker = 0 }
+	add_to_array = { UKR_car_plant = 0 }
+	add_to_array = { UKR_car_oblast = 0 }
+	add_to_array = { UKR_car_type = 0 }
+	add_to_array = { UKR_car_rate = 0 }
+	add_to_array = { UKR_car_built = 0 }
+	add_to_array = { UKR_car_cap = 0 }
+	add_to_array = { UKR_car_fill = 0 }
+	add_to_array = { UKR_car_launched = 0 }
+	add_to_array = { UKR_car_closed = 0 }
+	add_to_array = { UKR_car_developed = 0 }
+	add_to_array = { UKR_car_raised = 0 }
+	add_to_array = { UKR_car_license = 0 }
+	add_to_array = { UKR_car_euro = 0 }
+	add_to_array = { UKR_car_euro_next = 0 }
+	add_to_array = { UKR_car_euro_need = 0 }
+	add_to_array = { UKR_car_euro_newest = 0 }
+	add_to_array = { UKR_car_held = 0 }
+	add_to_array = { UKR_car_works = 0 }
+	add_to_array = { UKR_car_lock = 0 }
+	add_to_array = { UKR_car_free_slot = 0 }
+	add_to_array = { UKR_car_state = 0 }
+	add_to_array = { UKR_car_from_year = 0 }
+	add_to_array = { UKR_car_start_rate = 0 }
+	add_to_array = { UKR_car_growth = 0 }
+	add_to_array = { UKR_car_launch_cost = 0 }
+	add_to_array = { UKR_car_increase_cost = 0 }
+	add_to_array = { UKR_car_euro_cost = 0 }
+	add_to_array = { UKR_car_euro_price = 0 }
+	add_to_array = { UKR_car_postpone_cost = 0 }
+	add_to_array = { UKR_car_launch_months = 0 }
+	add_to_array = { UKR_car_project = 0 }
+	add_to_array = { UKR_car_months = 0 }
+	add_to_array = { UKR_car_project_months = 0 }
+	add_to_array = { UKR_car_name_rank = 0 }
+	# ZAZ-1102 Tavriya Nova
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 1200 }
+	set_temp_variable = { car_built = 30000 }
+	set_temp_variable = { car_cap = 32400 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 32 }
+	set_temp_variable = { car_name_rank = 460 }
+	UKR_car_add_model = yes
+	# ZAZ-110247 Tavriya Nova Kombi
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 170 }
+	set_temp_variable = { car_built = 560 }
+	set_temp_variable = { car_cap = 5600 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 20 }
+	set_temp_variable = { car_name_rank = 450 }
+	UKR_car_add_model = yes
+	# ZAZ-110550 Tavriya Pickup
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 470 }
+	set_temp_variable = { car_built = 920 }
+	set_temp_variable = { car_cap = 9200 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 20 }
+	set_temp_variable = { car_name_rank = 490 }
+	UKR_car_add_model = yes
+	# ZAZ-1103 Slavuta
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 600 }
+	set_temp_variable = { car_built = 1200 }
+	set_temp_variable = { car_cap = 26800 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 28 }
+	set_temp_variable = { car_name_rank = 480 }
+	UKR_car_add_model = yes
+	# ZAZ Lanos
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 12000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 75000 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 1.5 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.6 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 520 }
+	UKR_car_add_model = yes
+	# ZAZ Sens
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 7000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 45000 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.8 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 530 }
+	UKR_car_add_model = yes
+	# ZAZ Forza
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 5000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 30000 }
+	set_temp_variable = { car_year = 2010 }
+	set_temp_variable = { car_launch_cost = 0.8 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 510 }
+	UKR_car_add_model = yes
+	# ZAZ Vida
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 4000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 30000 }
+	set_temp_variable = { car_year = 2012 }
+	set_temp_variable = { car_launch_cost = 0.8 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 560 }
+	UKR_car_add_model = yes
+	# LuAZ-1302 Volyn
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 150 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 5000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 25 }
+	set_temp_variable = { car_name_rank = 350 }
+	UKR_car_add_model = yes
+	# Lada from Lutsk
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 2250 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 40000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 40 }
+	set_temp_variable = { car_name_rank = 280 }
+	UKR_car_add_model = yes
+	# UAZ from Lutsk
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 648 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 8000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 25 }
+	set_temp_variable = { car_name_rank = 430 }
+	UKR_car_add_model = yes
+	# Kia and Hyundai
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 12000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 40000 }
+	set_temp_variable = { car_year = 2005 }
+	set_temp_variable = { car_launch_cost = 0.8 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 190 }
+	UKR_car_add_model = yes
+	# Lada from Kremenchuk
+	set_temp_variable = { car_maker = 103 }
+	set_temp_variable = { car_plant = 124 }
+	set_temp_variable = { car_oblast = 4 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 1500 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 12000 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 270 }
+	UKR_car_add_model = yes
+	# UAZ Hunter
+	set_temp_variable = { car_maker = 103 }
+	set_temp_variable = { car_plant = 124 }
+	set_temp_variable = { car_oblast = 4 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 600 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 5000 }
+	set_temp_variable = { car_year = 2004 }
+	set_temp_variable = { car_launch_cost = 0.2 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 440 }
+	UKR_car_add_model = yes
+	# SsangYong Rexton
+	set_temp_variable = { car_maker = 103 }
+	set_temp_variable = { car_plant = 124 }
+	set_temp_variable = { car_oblast = 4 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 800 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 8000 }
+	set_temp_variable = { car_year = 2005 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 420 }
+	UKR_car_add_model = yes
+	# Geely CK
+	set_temp_variable = { car_maker = 103 }
+	set_temp_variable = { car_plant = 124 }
+	set_temp_variable = { car_oblast = 4 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 3000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 15000 }
+	set_temp_variable = { car_year = 2007 }
+	set_temp_variable = { car_launch_cost = 0.4 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 150 }
+	UKR_car_add_model = yes
+	# Škoda Octavia
+	set_temp_variable = { car_maker = 104 }
+	set_temp_variable = { car_plant = 125 }
+	set_temp_variable = { car_oblast = 5 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 1500 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 35000 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.8 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 40 }
+	set_temp_variable = { car_name_rank = 400 }
+	UKR_car_add_model = yes
+	# Škoda Fabia
+	set_temp_variable = { car_maker = 104 }
+	set_temp_variable = { car_plant = 125 }
+	set_temp_variable = { car_oblast = 5 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 1000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 20000 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.4 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 40 }
+	set_temp_variable = { car_name_rank = 380 }
+	UKR_car_add_model = yes
+	# Škoda Superb
+	set_temp_variable = { car_maker = 104 }
+	set_temp_variable = { car_plant = 125 }
+	set_temp_variable = { car_oblast = 5 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 10000 }
+	set_temp_variable = { car_year = 2003 }
+	set_temp_variable = { car_launch_cost = 0.4 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 410 }
+	UKR_car_add_model = yes
+	# Škoda Kodiaq
+	set_temp_variable = { car_maker = 104 }
+	set_temp_variable = { car_plant = 125 }
+	set_temp_variable = { car_oblast = 5 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 1000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 15000 }
+	set_temp_variable = { car_year = 2017 }
+	set_temp_variable = { car_launch_cost = 0.6 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 390 }
+	UKR_car_add_model = yes
+	# Audi from Kherson
+	set_temp_variable = { car_maker = 105 }
+	set_temp_variable = { car_plant = 126 }
+	set_temp_variable = { car_oblast = 6 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 15000 }
+	set_temp_variable = { car_year = 2007 }
+	set_temp_variable = { car_launch_cost = 0.6 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 20 }
+	UKR_car_add_model = yes
+	# Ostcar
+	set_temp_variable = { car_maker = 105 }
+	set_temp_variable = { car_plant = 126 }
+	set_temp_variable = { car_oblast = 6 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 3000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 30000 }
+	set_temp_variable = { car_year = 2009 }
+	set_temp_variable = { car_launch_cost = 1 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 370 }
+	UKR_car_add_model = yes
+	# KrAZ-65055
+	set_temp_variable = { car_maker = 106 }
+	set_temp_variable = { car_plant = 127 }
+	set_temp_variable = { car_oblast = 4 }
+	set_temp_variable = { car_type = 4 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 3000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 25 }
+	set_temp_variable = { car_name_rank = 250 }
+	UKR_car_add_model = yes
+	# KrAZ-6510
+	set_temp_variable = { car_maker = 106 }
+	set_temp_variable = { car_plant = 127 }
+	set_temp_variable = { car_oblast = 4 }
+	set_temp_variable = { car_type = 4 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 400 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 2500 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 20 }
+	set_temp_variable = { car_name_rank = 260 }
+	UKR_car_add_model = yes
+	# KrAZ-6322
+	set_temp_variable = { car_maker = 106 }
+	set_temp_variable = { car_plant = 127 }
+	set_temp_variable = { car_oblast = 4 }
+	set_temp_variable = { car_type = 4 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 4000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 240 }
+	UKR_car_add_model = yes
+	# Bohdan A091
+	set_temp_variable = { car_maker = 107 }
+	set_temp_variable = { car_plant = 128 }
+	set_temp_variable = { car_oblast = 7 }
+	set_temp_variable = { car_type = 3 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 4000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 60 }
+	UKR_car_add_model = yes
+	# Bohdan 2110
+	set_temp_variable = { car_maker = 107 }
+	set_temp_variable = { car_plant = 128 }
+	set_temp_variable = { car_oblast = 7 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 8000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 60000 }
+	set_temp_variable = { car_year = 2009 }
+	set_temp_variable = { car_launch_cost = 0.8 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 30 }
+	UKR_car_add_model = yes
+	# Etalon A079
+	set_temp_variable = { car_maker = 109 }
+	set_temp_variable = { car_plant = 131 }
+	set_temp_variable = { car_oblast = 8 }
+	set_temp_variable = { car_type = 3 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 500 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 3000 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.2 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 120 }
+	UKR_car_add_model = yes
+	# ZAZ-110328 Ladoha
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 3000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 20000 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.4 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 470 }
+	UKR_car_add_model = yes
+	# Opel Astra Classic
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 3600 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 20000 }
+	set_temp_variable = { car_year = 2004 }
+	set_temp_variable = { car_launch_cost = 0.8 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 360 }
+	UKR_car_add_model = yes
+	# ZAZ A07A I-Van
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 3 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 3000 }
+	set_temp_variable = { car_year = 2005 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 500 }
+	UKR_car_add_model = yes
+	# Daewoo Nubira
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 122 }
+	set_temp_variable = { car_oblast = 2 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 400 }
+	set_temp_variable = { car_built = 900 }
+	set_temp_variable = { car_cap = 5000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 25 }
+	set_temp_variable = { car_name_rank = 110 }
+	UKR_car_add_model = yes
+	# Daewoo Leganza
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 122 }
+	set_temp_variable = { car_oblast = 2 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 100 }
+	set_temp_variable = { car_built = 300 }
+	set_temp_variable = { car_cap = 2000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 20 }
+	set_temp_variable = { car_name_rank = 100 }
+	UKR_car_add_model = yes
+	# ZAZ Zaporozhets 2
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 1500 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 20000 }
+	set_temp_variable = { car_year = 2003 }
+	set_temp_variable = { car_launch_cost = 1 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 570 }
+	UKR_car_add_model = yes
+	# ZAZ Slavuta Nova
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 3000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 30000 }
+	set_temp_variable = { car_year = 2016 }
+	set_temp_variable = { car_launch_cost = 1.2 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 540 }
+	UKR_car_add_model = yes
+	# ZAZ Tavriya Nova 2022
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 121 }
+	set_temp_variable = { car_oblast = 1 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 3000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 30000 }
+	set_temp_variable = { car_year = 2022 }
+	set_temp_variable = { car_launch_cost = 1.2 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.5 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 550 }
+	UKR_car_add_model = yes
+	# LuAZ-1301
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 500 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 6000 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.4 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 25 }
+	set_temp_variable = { car_name_rank = 290 }
+	UKR_car_add_model = yes
+	# LuAZ-1301-07 Ambulance
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 100 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 1500 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 20 }
+	set_temp_variable = { car_name_rank = 300 }
+	UKR_car_add_model = yes
+	# LuAZ-1301 Pickup
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 4000 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 25 }
+	set_temp_variable = { car_name_rank = 320 }
+	UKR_car_add_model = yes
+	# LuAZ-13019 6x6
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 100 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 1500 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 20 }
+	set_temp_variable = { car_name_rank = 310 }
+	UKR_car_add_model = yes
+	# LuAZ-13021-08 Ambulance
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 100 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 1500 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0.2 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 20 }
+	set_temp_variable = { car_name_rank = 340 }
+	UKR_car_add_model = yes
+	# LuAZ-1302-05 Foros
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 100 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 1500 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0.2 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 20 }
+	set_temp_variable = { car_name_rank = 330 }
+	UKR_car_add_model = yes
+	# IZh from Lutsk
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 1000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 8000 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.2 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 180 }
+	UKR_car_add_model = yes
+	# Isuzu and Foton Trucks
+	set_temp_variable = { car_maker = 102 }
+	set_temp_variable = { car_plant = 123 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 4 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 1200 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 8000 }
+	set_temp_variable = { car_year = 2005 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 170 }
+	UKR_car_add_model = yes
+	# GAZ from Kremenchuk
+	set_temp_variable = { car_maker = 103 }
+	set_temp_variable = { car_plant = 124 }
+	set_temp_variable = { car_oblast = 4 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 600 }
+	set_temp_variable = { car_built = 4000 }
+	set_temp_variable = { car_cap = 5000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 25 }
+	set_temp_variable = { car_name_rank = 140 }
+	UKR_car_add_model = yes
+	# FAW Trucks
+	set_temp_variable = { car_maker = 103 }
+	set_temp_variable = { car_plant = 124 }
+	set_temp_variable = { car_oblast = 4 }
+	set_temp_variable = { car_type = 4 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 5000 }
+	set_temp_variable = { car_year = 2005 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 130 }
+	UKR_car_add_model = yes
+	# Great Wall
+	set_temp_variable = { car_maker = 103 }
+	set_temp_variable = { car_plant = 124 }
+	set_temp_variable = { car_oblast = 4 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 700 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 10000 }
+	set_temp_variable = { car_year = 2007 }
+	set_temp_variable = { car_launch_cost = 0.4 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 160 }
+	UKR_car_add_model = yes
+	# Bohdan A092
+	set_temp_variable = { car_maker = 107 }
+	set_temp_variable = { car_plant = 128 }
+	set_temp_variable = { car_oblast = 7 }
+	set_temp_variable = { car_type = 3 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 800 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 5000 }
+	set_temp_variable = { car_year = 2003 }
+	set_temp_variable = { car_launch_cost = 0.4 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 70 }
+	UKR_car_add_model = yes
+	# Bohdan A069
+	set_temp_variable = { car_maker = 107 }
+	set_temp_variable = { car_plant = 129 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 3 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 200 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 1500 }
+	set_temp_variable = { car_year = 2006 }
+	set_temp_variable = { car_launch_cost = 0.2 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 25 }
+	set_temp_variable = { car_name_rank = 50 }
+	UKR_car_add_model = yes
+	# Bohdan A093
+	set_temp_variable = { car_maker = 107 }
+	set_temp_variable = { car_plant = 128 }
+	set_temp_variable = { car_oblast = 7 }
+	set_temp_variable = { car_type = 3 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 200 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 2000 }
+	set_temp_variable = { car_year = 2009 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 25 }
+	set_temp_variable = { car_name_rank = 80 }
+	UKR_car_add_model = yes
+	# Bohdan 2310
+	set_temp_variable = { car_maker = 107 }
+	set_temp_variable = { car_plant = 128 }
+	set_temp_variable = { car_oblast = 7 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 1000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 10000 }
+	set_temp_variable = { car_year = 2009 }
+	set_temp_variable = { car_launch_cost = 0.4 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 40 }
+	UKR_car_add_model = yes
+	# Bohdan A201
+	set_temp_variable = { car_maker = 107 }
+	set_temp_variable = { car_plant = 129 }
+	set_temp_variable = { car_oblast = 3 }
+	set_temp_variable = { car_type = 3 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 100 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 1000 }
+	set_temp_variable = { car_year = 2011 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 20 }
+	set_temp_variable = { car_name_rank = 90 }
+	UKR_car_add_model = yes
+	# Ataman A092H6
+	set_temp_variable = { car_maker = 110 }
+	set_temp_variable = { car_plant = 132 }
+	set_temp_variable = { car_oblast = 7 }
+	set_temp_variable = { car_type = 3 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 3000 }
+	set_temp_variable = { car_year = 2016 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 10 }
+	UKR_car_add_model = yes
+	# KMZ Dnipro Solo
+	set_temp_variable = { car_maker = 108 }
+	set_temp_variable = { car_plant = 130 }
+	set_temp_variable = { car_oblast = 8 }
+	set_temp_variable = { car_type = 2 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 500 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 3000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0.12 }
+	set_temp_variable = { car_launch_months = 2 }
+	set_temp_variable = { car_increase_cost = 0.36 }
+	set_temp_variable = { car_euro_cost = 0.06 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 40 }
+	set_temp_variable = { car_name_rank = 210 }
+	UKR_car_add_model = yes
+	# KMZ Dnipro Chopper
+	set_temp_variable = { car_maker = 108 }
+	set_temp_variable = { car_plant = 130 }
+	set_temp_variable = { car_oblast = 8 }
+	set_temp_variable = { car_type = 2 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 150 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 800 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0.02 }
+	set_temp_variable = { car_launch_months = 4 }
+	set_temp_variable = { car_increase_cost = 0.1 }
+	set_temp_variable = { car_euro_cost = 0.06 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 40 }
+	set_temp_variable = { car_name_rank = 200 }
+	UKR_car_add_model = yes
+	# KMZ Dnipro Vintage
+	set_temp_variable = { car_maker = 108 }
+	set_temp_variable = { car_plant = 130 }
+	set_temp_variable = { car_oblast = 8 }
+	set_temp_variable = { car_type = 2 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 100 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 500 }
+	set_temp_variable = { car_year = 2007 }
+	set_temp_variable = { car_launch_cost = 0.04 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.1 }
+	set_temp_variable = { car_euro_cost = 0.06 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 40 }
+	set_temp_variable = { car_name_rank = 220 }
+	UKR_car_add_model = yes
+	# KMZ Dynamite Enduro
+	set_temp_variable = { car_maker = 108 }
+	set_temp_variable = { car_plant = 130 }
+	set_temp_variable = { car_oblast = 8 }
+	set_temp_variable = { car_type = 2 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 2000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0.2 }
+	set_temp_variable = { car_launch_months = 4 }
+	set_temp_variable = { car_increase_cost = 0.1 }
+	set_temp_variable = { car_euro_cost = 0.06 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 40 }
+	set_temp_variable = { car_name_rank = 230 }
+	UKR_car_add_model = yes
+	# Mercedes-Benz E-Class
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 122 }
+	set_temp_variable = { car_oblast = 2 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 200 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 3000 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.6 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 355 }
+	UKR_car_add_model = yes
+	# Mercedes-Benz M-Class
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 122 }
+	set_temp_variable = { car_oblast = 2 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 150 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 2500 }
+	set_temp_variable = { car_year = 2002 }
+	set_temp_variable = { car_launch_cost = 0.6 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.4 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 357 }
+	UKR_car_add_model = yes
+	# LMZ Karpaty 4
+	set_temp_variable = { car_maker = 111 }
+	set_temp_variable = { car_plant = 133 }
+	set_temp_variable = { car_oblast = 9 }
+	set_temp_variable = { car_type = 2 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 1000 }
+	set_temp_variable = { car_built = 300 }
+	set_temp_variable = { car_cap = 20000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0.1 }
+	set_temp_variable = { car_launch_months = 4 }
+	set_temp_variable = { car_increase_cost = 0.1 }
+	set_temp_variable = { car_euro_cost = 0.06 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 40 }
+	set_temp_variable = { car_name_rank = 285 }
+	UKR_car_add_model = yes
+	# LMZ Lviv
+	set_temp_variable = { car_maker = 111 }
+	set_temp_variable = { car_plant = 133 }
+	set_temp_variable = { car_oblast = 9 }
+	set_temp_variable = { car_type = 2 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 800 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 15000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0.1 }
+	set_temp_variable = { car_launch_months = 4 }
+	set_temp_variable = { car_increase_cost = 0.1 }
+	set_temp_variable = { car_euro_cost = 0.06 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 40 }
+	set_temp_variable = { car_name_rank = 287 }
+	UKR_car_add_model = yes
+	# MYBRO Electric Motorcycle
+	set_temp_variable = { car_maker = 112 }
+	set_temp_variable = { car_plant = 134 }
+	set_temp_variable = { car_oblast = 2 }
+	set_temp_variable = { car_type = 2 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 100 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 3000 }
+	set_temp_variable = { car_year = 2017 }
+	set_temp_variable = { car_launch_cost = 0.05 }
+	set_temp_variable = { car_launch_months = 4 }
+	set_temp_variable = { car_increase_cost = 0.05 }
+	set_temp_variable = { car_euro_cost = 0.06 }
+	set_temp_variable = { car_euro = 5 }
+	set_temp_variable = { car_growth = 40 }
+	set_temp_variable = { car_name_rank = 358 }
+	UKR_car_add_model = yes
+	# ZAZ TATA LPT 613
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 122 }
+	set_temp_variable = { car_oblast = 2 }
+	set_temp_variable = { car_type = 4 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 600 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 8000 }
+	set_temp_variable = { car_year = 2004 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 425 }
+	UKR_car_add_model = yes
+	# ZAZ Dongfeng
+	set_temp_variable = { car_maker = 101 }
+	set_temp_variable = { car_plant = 122 }
+	set_temp_variable = { car_oblast = 2 }
+	set_temp_variable = { car_type = 4 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 200 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 5000 }
+	set_temp_variable = { car_year = 2005 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 115 }
+	UKR_car_add_model = yes
+	# Bohdan Isuzu NQR
+	set_temp_variable = { car_maker = 107 }
+	set_temp_variable = { car_plant = 128 }
+	set_temp_variable = { car_oblast = 7 }
+	set_temp_variable = { car_type = 4 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 1000 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 15000 }
+	set_temp_variable = { car_year = 2008 }
+	set_temp_variable = { car_launch_cost = 0.4 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 35 }
+	set_temp_variable = { car_name_rank = 95 }
+	UKR_car_add_model = yes
+	# Bohdan-6317
+	set_temp_variable = { car_maker = 107 }
+	set_temp_variable = { car_plant = 128 }
+	set_temp_variable = { car_oblast = 7 }
+	set_temp_variable = { car_type = 4 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 200 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 3000 }
+	set_temp_variable = { car_year = 2016 }
+	set_temp_variable = { car_launch_cost = 0.3 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.3 }
+	set_temp_variable = { car_euro_cost = 0.3 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 45 }
+	UKR_car_add_model = yes
+	# Electron Trucks
+	set_temp_variable = { car_maker = 113 }
+	set_temp_variable = { car_plant = 135 }
+	set_temp_variable = { car_oblast = 9 }
+	set_temp_variable = { car_type = 4 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 60 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 2000 }
+	set_temp_variable = { car_year = 2012 }
+	set_temp_variable = { car_launch_cost = 0.2 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.1 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 2 }
+	set_temp_variable = { car_growth = 40 }
+	set_temp_variable = { car_name_rank = 117 }
+	UKR_car_add_model = yes
+	# UAZ from Krasnodon
+	set_temp_variable = { car_maker = 114 }
+	set_temp_variable = { car_plant = 136 }
+	set_temp_variable = { car_oblast = 10 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 1 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 3000 }
+	set_temp_variable = { car_year = 2000 }
+	set_temp_variable = { car_launch_cost = 0 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 25 }
+	set_temp_variable = { car_name_rank = 427 }
+	UKR_car_add_model = yes
+	# UAZ-3165 Simba
+	set_temp_variable = { car_maker = 114 }
+	set_temp_variable = { car_plant = 136 }
+	set_temp_variable = { car_oblast = 10 }
+	set_temp_variable = { car_type = 1 }
+	set_temp_variable = { car_launched = 0 }
+	set_temp_variable = { car_rate = 300 }
+	set_temp_variable = { car_built = 0 }
+	set_temp_variable = { car_cap = 5000 }
+	set_temp_variable = { car_year = 2001 }
+	set_temp_variable = { car_launch_cost = 0.2 }
+	set_temp_variable = { car_launch_months = 6 }
+	set_temp_variable = { car_increase_cost = 0.2 }
+	set_temp_variable = { car_euro_cost = 0.2 }
+	set_temp_variable = { car_euro = 0 }
+	set_temp_variable = { car_growth = 30 }
+	set_temp_variable = { car_name_rank = 428 }
+	UKR_car_add_model = yes
+	# Need their design finished first
+	set_variable = { UKR_car_developed^57 = 0 }
+	set_variable = { UKR_car_developed^61 = 0 }
+	set_variable = { UKR_car_developed^69 = 0 }
+	# Need a foreign license first
+	set_variable = { UKR_car_license^21 = 0 }
+	set_variable = { UKR_car_license^22 = 0 }
+	# Companies and plants
+	resize_array = { array = UKR_car_org_maker size = 137 }
+	resize_array = { array = UKR_car_org_oblast size = 137 }
+	resize_array = { array = UKR_car_org_steps size = 137 }
+	resize_array = { array = UKR_car_org_job size = 137 }
+	resize_array = { array = UKR_car_org_months size = 137 }
+	resize_array = { array = UKR_car_org_job_months size = 137 }
+	resize_array = { array = UKR_car_org_from_year size = 137 }
+	resize_array = { array = UKR_car_org_name_rank size = 137 }
+	resize_array = { array = UKR_car_org_folded size = 137 }
+	# ZAZ
+	set_variable = { UKR_car_org_maker^101 = 101 }
+	set_variable = { UKR_car_org_name_rank^101 = 100 }
+	set_variable = { UKR_car_org_steps^101 = 3 }
+	# LuAZ
+	set_variable = { UKR_car_org_maker^102 = 102 }
+	set_variable = { UKR_car_org_name_rank^102 = 80 }
+	set_variable = { UKR_car_org_steps^102 = 3 }
+	# KrASZ
+	set_variable = { UKR_car_org_maker^103 = 103 }
+	set_variable = { UKR_car_org_name_rank^103 = 60 }
+	set_variable = { UKR_car_org_steps^103 = 3 }
+	# Eurocar
+	set_variable = { UKR_car_org_maker^104 = 104 }
+	set_variable = { UKR_car_org_name_rank^104 = 40 }
+	# Ostcar
+	set_variable = { UKR_car_org_maker^105 = 105 }
+	set_variable = { UKR_car_org_name_rank^105 = 90 }
+	set_variable = { UKR_car_org_from_year^105 = 2004 }
+	# KrAZ
+	set_variable = { UKR_car_org_maker^106 = 106 }
+	set_variable = { UKR_car_org_name_rank^106 = 70 }
+	set_variable = { UKR_car_org_steps^106 = 3 }
+	# Bohdan
+	set_variable = { UKR_car_org_maker^107 = 107 }
+	set_variable = { UKR_car_org_name_rank^107 = 20 }
+	set_variable = { UKR_car_org_steps^107 = 3 }
+	# KMZ
+	set_variable = { UKR_car_org_maker^108 = 108 }
+	set_variable = { UKR_car_kmz_choice = 0 }
+	set_variable = { UKR_car_org_name_rank^108 = 50 }
+	# Etalon
+	set_variable = { UKR_car_org_maker^109 = 109 }
+	set_variable = { UKR_car_org_name_rank^109 = 30 }
+	# Ataman
+	set_variable = { UKR_car_org_maker^110 = 110 }
+	set_variable = { UKR_car_org_name_rank^110 = 10 }
+	set_variable = { UKR_car_org_from_year^110 = 2015 }
+	# LMZ
+	set_variable = { UKR_car_org_maker^111 = 111 }
+	set_variable = { UKR_car_org_name_rank^111 = 75 }
+	# MYBRO
+	set_variable = { UKR_car_org_maker^112 = 112 }
+	set_variable = { UKR_car_org_name_rank^112 = 85 }
+	set_variable = { UKR_car_org_steps^112 = 3 }
+	# Electron
+	set_variable = { UKR_car_org_maker^113 = 113 }
+	set_variable = { UKR_car_org_name_rank^113 = 25 }
+	set_variable = { UKR_car_org_steps^113 = 3 }
+	# Avtoahrehat
+	set_variable = { UKR_car_org_maker^114 = 114 }
+	set_variable = { UKR_car_org_name_rank^114 = 15 }
+	set_variable = { UKR_car_org_steps^114 = 3 }
+	# Zaporizhzhia Automobile Plant
+	set_variable = { UKR_car_org_maker^121 = 101 }
+	set_variable = { UKR_car_org_oblast^121 = 1 }
+	set_variable = { UKR_car_org_name_rank^121 = 120 }
+	# Illichivsk Assembly Plant
+	set_variable = { UKR_car_org_maker^122 = 101 }
+	set_variable = { UKR_car_org_oblast^122 = 2 }
+	set_variable = { UKR_car_org_name_rank^122 = 40 }
+	# Lutsk Automobile Plant
+	set_variable = { UKR_car_org_maker^123 = 102 }
+	set_variable = { UKR_car_org_oblast^123 = 3 }
+	set_variable = { UKR_car_org_name_rank^123 = 90 }
+	# Kremenchuk Car Assembly Plant
+	set_variable = { UKR_car_org_maker^124 = 103 }
+	set_variable = { UKR_car_org_oblast^124 = 4 }
+	set_variable = { UKR_car_org_name_rank^124 = 70 }
+	# Solomonovo Assembly Plant
+	set_variable = { UKR_car_org_maker^125 = 104 }
+	set_variable = { UKR_car_org_oblast^125 = 5 }
+	set_variable = { UKR_car_org_name_rank^125 = 110 }
+	# Kherson Assembly Plant
+	set_variable = { UKR_car_org_maker^126 = 105 }
+	set_variable = { UKR_car_org_oblast^126 = 6 }
+	set_variable = { UKR_car_org_name_rank^126 = 50 }
+	# Kremenchuk Automobile Plant
+	set_variable = { UKR_car_org_maker^127 = 106 }
+	set_variable = { UKR_car_org_oblast^127 = 4 }
+	set_variable = { UKR_car_org_name_rank^127 = 60 }
+	# Cherkasy Plant
+	set_variable = { UKR_car_org_maker^128 = 107 }
+	set_variable = { UKR_car_org_oblast^128 = 7 }
+	set_variable = { UKR_car_org_name_rank^128 = 30 }
+	# Lutsk Bus Plant
+	set_variable = { UKR_car_org_maker^129 = 107 }
+	set_variable = { UKR_car_org_oblast^129 = 3 }
+	set_variable = { UKR_car_org_name_rank^129 = 100 }
+	# Kyiv Motorcycle Plant
+	set_variable = { UKR_car_org_maker^130 = 108 }
+	set_variable = { UKR_car_org_oblast^130 = 8 }
+	set_variable = { UKR_car_org_name_rank^130 = 80 }
+	# Boryspil Bus Plant
+	set_variable = { UKR_car_org_maker^131 = 109 }
+	set_variable = { UKR_car_org_oblast^131 = 8 }
+	set_variable = { UKR_car_org_name_rank^131 = 20 }
+	# Ataman Bus Plant
+	set_variable = { UKR_car_org_maker^132 = 110 }
+	set_variable = { UKR_car_org_oblast^132 = 7 }
+	set_variable = { UKR_car_org_name_rank^132 = 10 }
+	# Lviv Motorcycle Plant
+	set_variable = { UKR_car_org_maker^133 = 111 }
+	set_variable = { UKR_car_org_oblast^133 = 9 }
+	set_variable = { UKR_car_org_name_rank^133 = 105 }
+	# Odesa Electric Motorcycle Workshop
+	set_variable = { UKR_car_org_maker^134 = 112 }
+	set_variable = { UKR_car_org_oblast^134 = 2 }
+	set_variable = { UKR_car_org_name_rank^134 = 107 }
+	# ElectronMash Plant
+	set_variable = { UKR_car_org_maker^135 = 113 }
+	set_variable = { UKR_car_org_oblast^135 = 9 }
+	set_variable = { UKR_car_org_name_rank^135 = 35 }
+	# Krasnodon Avtoahrehat Plant
+	set_variable = { UKR_car_org_maker^136 = 114 }
+	set_variable = { UKR_car_org_oblast^136 = 10 }
+	set_variable = { UKR_car_org_name_rank^136 = 55 }
+	for_loop_effect = {
+		start = 0
+		end = 5
+		value = car_k
+		add_to_array = { UKR_car_type_tabs = car_k }
+	}
+	set_variable = { UKR_car_tier = 0 }
+	set_variable = { UKR_car_best_tier = 0 }
+	set_variable = { UKR_car_ui_dirty_var = 1 }
+	set_variable = { UKR_car_page = 1 }
+	set_variable = { UKR_car_type_selected = 0 }
+	set_variable = { UKR_car_oblast_selected = 0 }
+	set_variable = { UKR_car_list_by_plant = 0 }
+	set_variable = { UKR_car_sort_by_name = 0 }
+	set_variable = { UKR_car_list_first = 0 }
+	set_variable = { UKR_car_map_focus = 0 }
+	set_variable = { UKR_car_chart_back = 0 }
+	set_variable = { UKR_car_selected = 1 }
+	set_variable = { UKR_car_view = 101 }
+	set_variable = { UKR_car_action = 1 }
+	set_variable = { UKR_car_report_year = global.year }
+	UKR_car_recalculate = yes
+}
+
+# Effect: UKR_car_add_model
+# Purpose: Add one car model to the arrays
+# Parameters:
+# - car_maker, car_plant, car_oblast, car_type: company, plant, oblast and vehicle type
+# - car_launched: 1 if the model is in production at the start
+# - car_rate, car_built, car_cap: first output, vehicles built so far, plant capacity
+# - car_year: first year the model can be launched
+# - car_launch_cost, car_increase_cost, car_euro_cost: prices in billions
+# - car_launch_months: length of the Launch project
+# - car_euro: emission standard of the model, 0 to 5
+# - car_growth: percentage that one Increase project adds
+# - car_name_rank: place in the list sorted by name, lowest first
+UKR_car_add_model = {
+	set_temp_variable = { car_first_rate = { value = car_rate multiply = car_launched } }
+	add_to_array = { UKR_car_maker = car_maker }
+	add_to_array = { UKR_car_plant = car_plant }
+	add_to_array = { UKR_car_oblast = car_oblast }
+	add_to_array = { UKR_car_type = car_type }
+	add_to_array = { UKR_car_rate = car_first_rate }
+	add_to_array = { UKR_car_built = car_built }
+	add_to_array = { UKR_car_cap = car_cap }
+	add_to_array = { UKR_car_fill = 0 }
+	add_to_array = { UKR_car_launched = car_launched }
+	add_to_array = { UKR_car_closed = 0 }
+	add_to_array = { UKR_car_developed = 1 }
+	add_to_array = { UKR_car_raised = 0 }
+	add_to_array = { UKR_car_license = 1 }
+	add_to_array = { UKR_car_euro = car_euro }
+	add_to_array = { UKR_car_euro_next = 0 }
+	add_to_array = { UKR_car_euro_need = 0 }
+	add_to_array = { UKR_car_euro_newest = 0 }
+	add_to_array = { UKR_car_held = 0 }
+	add_to_array = { UKR_car_works = 0 }
+	add_to_array = { UKR_car_lock = 0 }
+	add_to_array = { UKR_car_free_slot = 0 }
+	add_to_array = { UKR_car_state = 0 }
+	add_to_array = { UKR_car_from_year = car_year }
+	add_to_array = { UKR_car_start_rate = car_rate }
+	add_to_array = { UKR_car_growth = car_growth }
+	add_to_array = { UKR_car_launch_cost = car_launch_cost }
+	add_to_array = { UKR_car_increase_cost = car_increase_cost }
+	add_to_array = { UKR_car_euro_cost = car_euro_cost }
+	add_to_array = { UKR_car_euro_price = 0 }
+	add_to_array = { UKR_car_postpone_cost = 0.2 }
+	add_to_array = { UKR_car_launch_months = car_launch_months }
+	add_to_array = { UKR_car_project = 0 }
+	add_to_array = { UKR_car_months = 0 }
+	add_to_array = { UKR_car_project_months = 0 }
+	add_to_array = { UKR_car_name_rank = car_name_rank }
+}
+
+UKR_car_touch_ui = {
+	if = {
+		limit = { check_variable = { UKR_car_ui_dirty_var < 10000 } }
+		add_to_variable = { UKR_car_ui_dirty_var = 1 }
+	}
+	else = { set_variable = { UKR_car_ui_dirty_var = 1 } }
+}
+
+# Emission standards by date. The cars follow Ukrainian law, the motorcycles follow the rules of the European Union, their main market.
+# A standard opens 3 years before it is required. Euro-3, Euro-4 and Euro-5 of the cars are so close that all three open with the first.
+UKR_car_update_norms = {
+	clear_array = UKR_car_norm_need
+	clear_array = UKR_car_norm_open
+	resize_array = { array = UKR_car_norm_need size = 5 }
+	resize_array = { array = UKR_car_norm_open size = 5 }
+	set_variable = { UKR_car_norm_need^2 = 1 }
+	set_variable = { UKR_car_norm_open^2 = 1 }
+	if = {
+		limit = { date > 2001.6.30 }
+		set_variable = { UKR_car_norm_open^1 = 2 }
+		set_variable = { UKR_car_norm_open^3 = 2 }
+		set_variable = { UKR_car_norm_open^4 = 2 }
+	}
+	if = {
+		limit = { date > 2002.6.30 }
+		set_variable = { UKR_car_norm_open^2 = 2 }
+	}
+	if = {
+		limit = { date > 2004.6.30 }
+		set_variable = { UKR_car_norm_open^2 = 3 }
+	}
+	if = {
+		limit = { date > 2004.6.30 }
+		set_variable = { UKR_car_norm_need^1 = 2 }
+		set_variable = { UKR_car_norm_need^3 = 2 }
+		set_variable = { UKR_car_norm_need^4 = 2 }
+	}
+	if = {
+		limit = { date > 2005.6.30 }
+		set_variable = { UKR_car_norm_need^2 = 2 }
+	}
+	if = {
+		limit = { date > 2007.6.30 }
+		set_variable = { UKR_car_norm_need^2 = 3 }
+	}
+	if = {
+		limit = { date > 2009.12.31 }
+		set_variable = { UKR_car_norm_open^1 = 5 }
+		set_variable = { UKR_car_norm_open^3 = 5 }
+		set_variable = { UKR_car_norm_open^4 = 5 }
+	}
+	if = {
+		limit = { date > 2012.12.31 }
+		set_variable = { UKR_car_norm_need^1 = 3 }
+		set_variable = { UKR_car_norm_need^3 = 3 }
+		set_variable = { UKR_car_norm_need^4 = 3 }
+	}
+	if = {
+		limit = { date > 2013.12.31 }
+		set_variable = { UKR_car_norm_open^2 = 4 }
+	}
+	if = {
+		limit = { date > 2013.12.31 }
+		set_variable = { UKR_car_norm_need^1 = 4 }
+		set_variable = { UKR_car_norm_need^3 = 4 }
+		set_variable = { UKR_car_norm_need^4 = 4 }
+	}
+	if = {
+		limit = { date > 2015.12.31 }
+		set_variable = { UKR_car_norm_need^1 = 5 }
+		set_variable = { UKR_car_norm_need^3 = 5 }
+		set_variable = { UKR_car_norm_need^4 = 5 }
+	}
+	if = {
+		limit = { date > 2016.12.31 }
+		set_variable = { UKR_car_norm_need^2 = 4 }
+	}
+	if = {
+		limit = { date > 2017.12.31 }
+		set_variable = { UKR_car_norm_open^2 = 5 }
+	}
+	if = {
+		limit = { date > 2020.12.31 }
+		set_variable = { UKR_car_norm_need^2 = 5 }
+	}
+	if = {
+		limit = { date > 2021.12.31 }
+		set_variable = { UKR_car_norm_open^1 = 6 }
+	}
+	if = {
+		limit = { date > 2023.12.31 }
+		set_variable = { UKR_car_norm_open^3 = 6 }
+		set_variable = { UKR_car_norm_open^4 = 6 }
+	}
+	if = {
+		limit = { date > 2024.12.31 }
+		set_variable = { UKR_car_norm_need^1 = 6 }
+	}
+	if = {
+		limit = { date > 2026.12.31 }
+		set_variable = { UKR_car_norm_need^3 = 6 }
+		set_variable = { UKR_car_norm_need^4 = 6 }
+	}
+}
+
+# A plant that is lost keeps its plan, but the plan does not count until the state is ours again
+UKR_car_recalculate = {
+	UKR_car_update_norms = yes
+	set_variable = { UKR_car_rate^0 = 0 }
+	set_variable = { UKR_car_built^0 = 0 }
+	set_variable = { UKR_car_built_rest = 0 }
+	set_variable = { UKR_car_models_left = 0 }
+	set_variable = { UKR_car_models_stopped = 0 }
+	set_variable = { UKR_car_models_due = 0 }
+	set_variable = { UKR_car_projects = 0 }
+	set_variable = { UKR_car_slots = 0 }
+	clear_array = UKR_car_org_rate
+	resize_array = { array = UKR_car_org_rate size = 137 }
+	clear_array = UKR_car_org_built
+	resize_array = { array = UKR_car_org_built size = 137 }
+	clear_array = UKR_car_org_cap
+	resize_array = { array = UKR_car_org_cap size = 137 }
+	clear_array = UKR_car_org_models
+	resize_array = { array = UKR_car_org_models size = 137 }
+	clear_array = UKR_car_org_open
+	resize_array = { array = UKR_car_org_open size = 137 }
+	clear_array = UKR_car_org_plants
+	resize_array = { array = UKR_car_org_plants size = 137 }
+	clear_array = UKR_car_org_slots
+	resize_array = { array = UKR_car_org_slots size = 137 }
+	clear_array = UKR_car_org_busy
+	resize_array = { array = UKR_car_org_busy size = 137 }
+	clear_array = UKR_car_org_slot_mark
+	resize_array = { array = UKR_car_org_slot_mark size = 137 }
+	clear_array = UKR_car_oblast_held
+	resize_array = { array = UKR_car_oblast_held size = 11 }
+	clear_array = UKR_car_oblast_rate
+	resize_array = { array = UKR_car_oblast_rate size = 11 }
+	if = { limit = { controls_state = 694 } set_variable = { UKR_car_oblast_held^1 = 1 } }
+	if = { limit = { controls_state = 695 } set_variable = { UKR_car_oblast_held^2 = 1 } }
+	if = { limit = { controls_state = 1110 } set_variable = { UKR_car_oblast_held^3 = 1 } }
+	if = { limit = { controls_state = 1089 } set_variable = { UKR_car_oblast_held^4 = 1 } }
+	if = { limit = { controls_state = 701 } set_variable = { UKR_car_oblast_held^5 = 1 } }
+	if = { limit = { controls_state = 1085 } set_variable = { UKR_car_oblast_held^6 = 1 } }
+	if = { limit = { controls_state = 1091 } set_variable = { UKR_car_oblast_held^7 = 1 } }
+	if = { limit = { controls_state = 698 } set_variable = { UKR_car_oblast_held^8 = 1 } }
+	if = { limit = { controls_state = 700 } set_variable = { UKR_car_oblast_held^9 = 1 } }
+	if = { limit = { controls_state = 1075 } set_variable = { UKR_car_oblast_held^10 = 1 } }
+	for_loop_effect = {
+		start = 1
+		end = UKR_car_maker^num
+		value = car_i
+		set_temp_variable = { car_m = UKR_car_maker^car_i }
+		set_temp_variable = { car_p = UKR_car_plant^car_i }
+		set_temp_variable = { car_c = UKR_car_oblast^car_i }
+		set_temp_variable = { car_type = UKR_car_type^car_i }
+		set_variable = { UKR_car_held^car_i = UKR_car_oblast_held^car_c }
+		# The Kyiv Motorcycle Plant needs the city as well as the oblast
+		if = {
+			limit = {
+				check_variable = { car_p = 130 }
+				NOT = { UKR_site_kyiv_controlled = yes }
+			}
+			set_variable = { UKR_car_held^car_i = 0 }
+		}
+		set_variable = { UKR_car_euro_need^car_i = UKR_car_norm_need^car_type }
+		set_variable = { UKR_car_euro_newest^car_i = UKR_car_norm_open^car_type }
+		set_variable = { UKR_car_works^car_i = UKR_car_held^car_i }
+		if = {
+			limit = {
+				check_variable = { UKR_car_launched^car_i = 1 }
+				check_variable = { UKR_car_closed^car_i = 0 }
+				check_variable = { UKR_car_held^car_i = 1 }
+			}
+			if = {
+				limit = { check_variable = { UKR_car_euro^car_i < UKR_car_euro_need^car_i } }
+				set_variable = { UKR_car_works^car_i = 0 }
+				add_to_variable = { UKR_car_models_stopped = 1 }
+			}
+			else_if = {
+				limit = { check_variable = { UKR_car_euro^car_i < UKR_car_euro_newest^car_i } }
+				add_to_variable = { UKR_car_models_due = 1 }
+			}
+		}
+		if = {
+			limit = { check_variable = { UKR_car_works^car_i = 1 } }
+			add_to_variable = { UKR_car_rate^0 = UKR_car_rate^car_i }
+			add_to_variable = { UKR_car_org_rate^car_m = UKR_car_rate^car_i }
+			add_to_variable = { UKR_car_org_rate^car_p = UKR_car_rate^car_i }
+			add_to_variable = { UKR_car_oblast_rate^car_c = UKR_car_rate^car_i }
+		}
+		set_temp_variable = { car_rest = { value = UKR_car_built^car_i mod = 1000 } }
+		set_temp_variable = { car_thousands = { value = UKR_car_built^car_i subtract = car_rest divide = 1000 } }
+		add_to_variable = { UKR_car_built^0 = car_thousands }
+		add_to_variable = { UKR_car_built_rest = car_rest }
+		set_temp_variable = { car_thousands = { value = UKR_car_built^car_i divide = 1000 } }
+		add_to_variable = { UKR_car_org_built^car_m = car_thousands }
+		add_to_variable = { UKR_car_org_built^car_p = car_thousands }
+		add_to_variable = { UKR_car_org_models^car_m = 1 }
+		add_to_variable = { UKR_car_org_models^car_p = 1 }
+		if = {
+			limit = { check_variable = { UKR_car_closed^car_i = 0 } }
+			add_to_variable = { UKR_car_models_left = 1 }
+			if = {
+				limit = { check_variable = { UKR_car_launched^car_i = 1 } }
+				add_to_variable = { UKR_car_org_open^car_m = 1 }
+				add_to_variable = { UKR_car_org_open^car_p = 1 }
+				add_to_variable = { UKR_car_org_cap^car_m = UKR_car_cap^car_i }
+				add_to_variable = { UKR_car_org_cap^car_p = UKR_car_cap^car_i }
+			}
+		}
+		if = {
+			limit = { check_variable = { UKR_car_project^car_i > 0 } }
+			add_to_variable = { UKR_car_projects = 1 }
+			add_to_variable = { UKR_car_org_busy^car_p = 1 }
+		}
+		set_variable = { UKR_car_fill^car_i = { value = UKR_car_rate^car_i divide = { value = UKR_car_cap^car_i clamp = { min = 1 max = 1000000 } } multiply = 100 } }
+	}
+	set_temp_variable = { car_rest = { value = UKR_car_built_rest mod = 1000 } }
+	set_temp_variable = { car_thousands = { value = UKR_car_built_rest subtract = car_rest divide = 1000 } }
+	add_to_variable = { UKR_car_built^0 = car_thousands }
+	set_variable = { UKR_car_built_rest = car_rest }
+	# A plant has one project slot, a second from 10000 vehicles a year and a third from 50000
+	for_loop_effect = {
+		start = 121
+		end = 137
+		value = car_p
+		set_temp_variable = { car_m = UKR_car_org_maker^car_p }
+		set_temp_variable = { car_slots = 1 }
+		if = { limit = { check_variable = { UKR_car_org_rate^car_p > 9999 } } add_to_temp_variable = { car_slots = 1 } }
+		if = { limit = { check_variable = { UKR_car_org_rate^car_p > 49999 } } add_to_temp_variable = { car_slots = 1 } }
+		if = {
+			limit = { check_variable = { UKR_car_org_job^car_m > 0 } }
+			add_to_variable = { UKR_car_projects = 1 }
+			add_to_variable = { UKR_car_org_busy^car_p = 1 }
+		}
+		# A project that already runs keeps its slot when the output falls
+		set_temp_variable = { car_slots = { value = car_slots max = UKR_car_org_busy^car_p } }
+		set_variable = { UKR_car_org_slots^car_p = car_slots }
+		add_to_variable = { UKR_car_slots = car_slots }
+		add_to_variable = { UKR_car_org_plants^car_m = 1 }
+		add_to_variable = { UKR_car_org_slots^car_m = car_slots }
+		add_to_variable = { UKR_car_org_busy^car_m = UKR_car_org_busy^car_p }
+		# Frame of the three slot marks: 1-2 for one slot, 3-5 for two, 6-9 for three
+		set_variable = { UKR_car_org_slot_mark^car_p = { value = car_slots add = 1 multiply = car_slots divide = 2 add = { value = UKR_car_org_busy^car_p min = car_slots } } }
+	}
+	for_loop_effect = {
+		start = 1
+		end = UKR_car_maker^num
+		value = car_i
+		set_temp_variable = { car_m = UKR_car_maker^car_i }
+		set_temp_variable = { car_p = UKR_car_plant^car_i }
+		set_variable = { UKR_car_free_slot^car_i = 0 }
+		if = {
+			limit = { check_variable = { UKR_car_org_busy^car_p < UKR_car_org_slots^car_p } }
+			set_variable = { UKR_car_free_slot^car_i = 1 }
+		}
+		# The lowest standard that is worth the move. Cars, buses and trucks go straight to Euro-2, because Ukraine never required Euro-1.
+		set_temp_variable = { car_level = { value = UKR_car_euro^car_i add = 1 max = UKR_car_euro_need^car_i } }
+		if = {
+			limit = { NOT = { check_variable = { UKR_car_type^car_i = 2 } } }
+			set_temp_variable = { car_level = { value = car_level max = 2 } }
+		}
+		if = {
+			limit = { check_variable = { UKR_car_project^car_i = 0 } }
+			# The choice of the player stays until the model moves on
+			set_variable = { UKR_car_euro_next^car_i = { value = UKR_car_euro_next^car_i max = car_level } }
+			if = {
+				limit = { is_ai = yes }
+				set_variable = { UKR_car_euro_next^car_i = { value = UKR_car_euro_next^car_i max = UKR_car_euro_newest^car_i } }
+			}
+			set_variable = { UKR_car_euro_price^car_i = { value = UKR_car_euro_next^car_i subtract = car_level multiply = 0.5 add = 1 multiply = UKR_car_euro_cost^car_i } }
+		}
+		set_variable = { UKR_car_lock^car_i = 0 }
+		if = {
+			limit = { check_variable = { UKR_car_org_steps^car_m < 3 } }
+			set_variable = { UKR_car_lock^car_i = 1 }
+		}
+		else_if = {
+			limit = { check_variable = { UKR_car_license^car_i = 0 } }
+			set_variable = { UKR_car_lock^car_i = 2 }
+		}
+		# The Dnipro Chopper, Vintage and Dynamite
+		else_if = {
+			limit = {
+				check_variable = { car_i > 54 }
+				check_variable = { car_i < 58 }
+				NOT = { has_country_flag = UKR_investments_to_kyiv_motorcycle_plant_flag }
+			}
+			set_variable = { UKR_car_lock^car_i = 4 }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					check_variable = { car_i = 55 }
+					check_variable = { car_i = 57 }
+				}
+				check_variable = { UKR_car_raised^54 = 0 }
+			}
+			set_variable = { UKR_car_lock^car_i = 3 }
+		}
+		if = {
+			limit = { check_variable = { UKR_car_closed^car_i = 1 } }
+			set_variable = { UKR_car_state^car_i = 5 }
+		}
+		else_if = {
+			limit = { check_variable = { UKR_car_project^car_i > 0 } }
+			set_variable = { UKR_car_state^car_i = 1 }
+		}
+		else_if = {
+			limit = { check_variable = { UKR_car_launched^car_i = 1 } }
+			set_variable = { UKR_car_state^car_i = 2 }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					check_variable = { UKR_car_lock^car_i > 0 }
+					check_variable = { global.year < UKR_car_from_year^car_i }
+				}
+			}
+			set_variable = { UKR_car_state^car_i = 4 }
+		}
+		else = { set_variable = { UKR_car_state^car_i = 3 } }
+	}
+	set_temp_variable = { car_site_rate = UKR_car_oblast_rate^1 }
+	694 = { UKR_car_update_site_bonus = yes }
+	set_temp_variable = { car_site_rate = UKR_car_oblast_rate^2 }
+	695 = { UKR_car_update_site_bonus = yes }
+	set_temp_variable = { car_site_rate = UKR_car_oblast_rate^3 }
+	1110 = { UKR_car_update_site_bonus = yes }
+	set_temp_variable = { car_site_rate = UKR_car_oblast_rate^4 }
+	1089 = { UKR_car_update_site_bonus = yes }
+	set_temp_variable = { car_site_rate = UKR_car_oblast_rate^5 }
+	701 = { UKR_car_update_site_bonus = yes }
+	set_temp_variable = { car_site_rate = UKR_car_oblast_rate^6 }
+	1085 = { UKR_car_update_site_bonus = yes }
+	set_temp_variable = { car_site_rate = UKR_car_oblast_rate^7 }
+	1091 = { UKR_car_update_site_bonus = yes }
+	set_temp_variable = { car_site_rate = UKR_car_oblast_rate^8 }
+	698 = { UKR_car_update_site_bonus = yes }
+	set_temp_variable = { car_site_rate = UKR_car_oblast_rate^9 }
+	700 = { UKR_car_update_site_bonus = yes }
+	set_temp_variable = { car_site_rate = UKR_car_oblast_rate^10 }
+	1075 = { UKR_car_update_site_bonus = yes }
+	UKR_car_update_tier = yes
+	if = {
+		limit = { has_country_flag = UKR_car_window_open }
+		UKR_car_refresh_window = yes
+	}
+}
+
+# Effect: UKR_car_update_site_bonus
+# Purpose: Set the bonus of a state with car plants from their output, so it is lost together with the cars
+# Parameters:
+# - car_site_rate: vehicles built in the state in a year
+UKR_car_update_site_bonus = {
+	set_temp_variable = { car_plant_factories = { value = car_site_rate divide = 300000 min = 0.2 } }
+	set_temp_variable = { car_plant_productivity = { value = car_plant_factories multiply = 200 } }
+	set_temp_variable = { car_productivity_change = { value = car_plant_productivity subtract = UKR_car_plant_productivity } }
+	set_variable = { UKR_car_plant_productivity = car_plant_productivity }
+	set_variable = { UKR_car_plant_local_factories = car_plant_factories }
+	add_to_variable = { productivity_state_var = car_productivity_change }
+	if = {
+		limit = {
+			check_variable = { car_site_rate > 0 }
+			NOT = { has_dynamic_modifier = { modifier = UKR_car_plant_modifier } }
+		}
+		add_dynamic_modifier = { modifier = UKR_car_plant_modifier }
+	}
+	else_if = {
+		limit = {
+			check_variable = { car_site_rate = 0 }
+			has_dynamic_modifier = { modifier = UKR_car_plant_modifier }
+		}
+		remove_dynamic_modifier = { modifier = UKR_car_plant_modifier }
+	}
+	force_update_dynamic_modifier = yes
+}
+
+UKR_car_update_tier = {
+	set_temp_variable = { car_tier = 0 }
+	set_temp_variable = { car_tier_start = 0 }
+	set_variable = { UKR_car_next_tier = 10000 }
+	if = {
+		limit = { check_variable = { var = UKR_car_rate^0 value = 10000 compare = greater_than_or_equals } }
+		set_temp_variable = { car_tier = 1 }
+		set_temp_variable = { car_tier_start = 10000 }
+		set_variable = { UKR_car_next_tier = 30000 }
+	}
+	if = {
+		limit = { check_variable = { var = UKR_car_rate^0 value = 30000 compare = greater_than_or_equals } }
+		set_temp_variable = { car_tier = 2 }
+		set_temp_variable = { car_tier_start = 30000 }
+		set_variable = { UKR_car_next_tier = 80000 }
+	}
+	if = {
+		limit = { check_variable = { var = UKR_car_rate^0 value = 80000 compare = greater_than_or_equals } }
+		set_temp_variable = { car_tier = 3 }
+		set_temp_variable = { car_tier_start = 80000 }
+		set_variable = { UKR_car_next_tier = 150000 }
+	}
+	if = {
+		limit = { check_variable = { var = UKR_car_rate^0 value = 150000 compare = greater_than_or_equals } }
+		set_temp_variable = { car_tier = 4 }
+		set_temp_variable = { car_tier_start = 150000 }
+		set_variable = { UKR_car_next_tier = 300000 }
+	}
+	if = {
+		limit = { check_variable = { var = UKR_car_rate^0 value = 300000 compare = greater_than_or_equals } }
+		set_temp_variable = { car_tier = 5 }
+		set_temp_variable = { car_tier_start = 300000 }
+		set_variable = { UKR_car_next_tier = 300000 }
+	}
+	# Each level fills one fifth of the bar
+	set_variable = { UKR_car_tier_left = { value = UKR_car_next_tier subtract = UKR_car_rate^0 max = 0 } }
+	set_variable = { UKR_car_fill^0 = 100 }
+	if = {
+		limit = { check_variable = { car_tier < 5 } }
+		set_temp_variable = { car_tier_size = { value = UKR_car_next_tier subtract = car_tier_start } }
+		set_variable = { UKR_car_fill^0 = { value = UKR_car_rate^0 subtract = car_tier_start divide = { value = car_tier_size max = 1 } add = car_tier multiply = 20 } }
+	}
+	if = {
+		limit = { NOT = { check_variable = { car_tier = UKR_car_tier } } }
+		if = { limit = { has_idea = UKR_car_manufacturer_idea_1 } remove_ideas = UKR_car_manufacturer_idea_1 }
+		if = { limit = { has_idea = UKR_car_manufacturer_idea_2 } remove_ideas = UKR_car_manufacturer_idea_2 }
+		if = { limit = { has_idea = UKR_car_manufacturer_idea_3 } remove_ideas = UKR_car_manufacturer_idea_3 }
+		if = { limit = { has_idea = UKR_car_manufacturer_idea_4 } remove_ideas = UKR_car_manufacturer_idea_4 }
+		if = { limit = { has_idea = UKR_car_manufacturer_idea_5 } remove_ideas = UKR_car_manufacturer_idea_5 }
+		if = { limit = { check_variable = { car_tier = 1 } } add_ideas = UKR_car_manufacturer_idea_1 }
+		else_if = { limit = { check_variable = { car_tier = 2 } } add_ideas = UKR_car_manufacturer_idea_2 }
+		else_if = { limit = { check_variable = { car_tier = 3 } } add_ideas = UKR_car_manufacturer_idea_3 }
+		else_if = { limit = { check_variable = { car_tier = 4 } } add_ideas = UKR_car_manufacturer_idea_4 }
+		else_if = { limit = { check_variable = { car_tier = 5 } } add_ideas = UKR_car_manufacturer_idea_5 }
+		# Each level pays its reward once, so closing and reopening output cannot farm it
+		if = {
+			limit = { check_variable = { car_tier > UKR_car_best_tier } }
+			set_variable = { UKR_car_best_tier = car_tier }
+			add_stability = 0.02
+			add_political_power = 10
+		}
+		set_variable = { UKR_car_tier = car_tier }
+	}
+}
+
+# Effect: UKR_car_start_project
+# Purpose: Pay for a project of one car model and start it
+# Parameters:
+# - car_model: model number
+# - car_project: 1 Increase, 2 Euro, 3 Launch, 5 Develop
+UKR_car_start_project = {
+	set_temp_variable = { treasury_change = { value = UKR_car_increase_cost^car_model multiply = -1 } }
+	set_variable = { UKR_car_project_months^car_model = 6 }
+	if = {
+		limit = { check_variable = { car_project = 2 } }
+		set_temp_variable = { treasury_change = { value = UKR_car_euro_price^car_model multiply = -1 } }
+	}
+	else_if = {
+		limit = { check_variable = { car_project = 3 } }
+		set_temp_variable = { treasury_change = { value = UKR_car_launch_cost^car_model multiply = -1 } }
+		set_variable = { UKR_car_project_months^car_model = UKR_car_launch_months^car_model }
+	}
+	else_if = {
+		limit = { check_variable = { car_project = 5 } }
+		set_temp_variable = { treasury_change = -0.12 }
+	}
+	modify_treasury_effect = yes
+	set_variable = { UKR_car_project^car_model = car_project }
+	set_variable = { UKR_car_months^car_model = UKR_car_project_months^car_model }
+	UKR_car_recalculate = yes
+}
+
+# Effect: UKR_car_get_step
+# Purpose: Set car_step_cost, car_step_pp and car_step_months of one step to open a company
+# Parameters:
+# - car_company (set by caller of UKR_car_start_step): 104 Eurocar, 105 Ostcar, 108 KMZ, 109 Etalon, 110 Ataman, 111 LMZ
+# - car_step (set by caller of UKR_car_start_step): 1 to 3
+UKR_car_get_step = {
+	set_temp_variable = { car_step_cost = 0 }
+	set_temp_variable = { car_step_pp = 0 }
+	set_temp_variable = { car_step_months = 3 }
+	# The three choices for the Kyiv Motorcycle Plant, the last one brings money
+	if = {
+		limit = { check_variable = { car_company = 108 } }
+		set_temp_variable = { car_step_cost = 3.6 }
+		set_temp_variable = { car_step_months = 4 }
+		if = {
+			limit = { check_variable = { car_step = 2 } }
+			set_temp_variable = { car_step_cost = 0.3 }
+			set_temp_variable = { car_step_months = 1 }
+		}
+		else_if = {
+			limit = { check_variable = { car_step = 3 } }
+			set_temp_variable = { car_step_cost = -0.3 }
+			set_temp_variable = { car_step_months = 0 }
+		}
+	}
+	# The agreement on land, or leaving the Bohdan group for Ataman
+	else_if = {
+		limit = {
+			OR = {
+				AND = { check_variable = { car_step = 2 } NOT = { check_variable = { car_company = 110 } } }
+				AND = { check_variable = { car_step = 1 } check_variable = { car_company = 110 } }
+			}
+		}
+		set_temp_variable = { car_step_pp = 25 }
+		set_temp_variable = { car_step_months = 2 }
+	}
+	else_if = {
+		limit = { check_variable = { car_step = 3 } }
+		set_temp_variable = { car_step_months = 6 }
+		if = {
+			limit = { check_variable = { car_company = 104 } }
+			set_temp_variable = { car_step_cost = 0.6 }
+			set_temp_variable = { car_step_months = 8 }
+		}
+		else_if = {
+			limit = { check_variable = { car_company = 105 } }
+			set_temp_variable = { car_step_cost = 0.5 }
+			set_temp_variable = { car_step_months = 8 }
+		}
+		else_if = {
+			limit = { check_variable = { car_company = 109 } }
+			set_temp_variable = { car_step_cost = 0.2 }
+		}
+		else = { set_temp_variable = { car_step_cost = 0.15 } }
+	}
+	else_if = {
+		limit = { check_variable = { car_company < 106 } }
+		set_temp_variable = { car_step_cost = 0.1 }
+	}
+	else = { set_temp_variable = { car_step_cost = 0.05 } }
+}
+
+# Effect: UKR_car_start_step
+# Purpose: Pay for one step to open a company and start it
+# Parameters:
+# - car_company: 104 Eurocar, 105 Ostcar, 108 KMZ, 109 Etalon, 110 Ataman, 111 LMZ
+# - car_step: 1 to 3
+# - car_license: model that the license is for, 0 if the step is not a license of Ostcar
+UKR_car_start_step = {
+	UKR_car_get_step = yes
+	set_temp_variable = { treasury_change = { value = car_step_cost multiply = -1 } }
+	modify_treasury_effect = yes
+	set_temp_variable = { car_step_pp = { value = car_step_pp multiply = -1 } }
+	add_political_power = car_step_pp
+	set_variable = { UKR_car_org_job^car_company = car_step }
+	set_variable = { UKR_car_org_months^car_company = car_step_months }
+	set_variable = { UKR_car_org_job_months^car_company = car_step_months }
+	if = {
+		limit = { check_variable = { car_license > 0 } }
+		set_variable = { UKR_car_license_job = car_license }
+	}
+	if = {
+		limit = { check_variable = { car_company = 108 } }
+		# Future of the Kyiv Motorcycle Plant
+		set_variable = { UKR_car_kmz_choice = car_step }
+		if = {
+			limit = { check_variable = { car_step = 3 } }
+			set_variable = { UKR_car_org_job^108 = 0 }
+			#Kyiv Oblast
+			698 = {
+				subtract_from_variable = { productivity_state_var = 5 }
+				add_state_modifier = {
+					modifier = {
+						local_manpower = -0.01
+						local_factories = -0.02
+					}
+				}
+			}
+		}
+		else = {
+			set_temp_variable = { percent_change = 2 }
+			if = {
+				limit = { check_variable = { car_step = 2 } }
+				set_temp_variable = { percent_change = 0.5 }
+			}
+			change_domestic_influence_percentage = yes
+		}
+	}
+	UKR_car_recalculate = yes
+}
+
+# The money has reached the Kyiv Motorcycle Plant
+UKR_car_finish_kmz_choice = {
+	set_variable = { UKR_car_org_steps^108 = 3 }
+	if = {
+		limit = { check_variable = { UKR_car_kmz_choice = 1 } }
+		set_country_flag = UKR_investments_to_kyiv_motorcycle_plant_flag
+		#Kyiv Oblast
+		698 = {
+			add_to_variable = { productivity_state_var = 15 }
+			add_extra_state_shared_building_slots = 1
+			add_building_construction = {
+				type = industrial_complex
+				level = 1
+				instant_build = yes
+			}
+			add_state_modifier = {
+				modifier = {
+					state_productivity_growth_modifier = 0.02
+					state_production_speed_industrial_complex_factor = 0.02
+					local_manpower = 0.03
+					local_factories = 0.03
+				}
+			}
+		}
+	}
+	else = {
+		#Kyiv Oblast
+		698 = {
+			add_to_variable = { productivity_state_var = 10 }
+			add_extra_state_shared_building_slots = 1
+			add_state_modifier = {
+				modifier = {
+					state_productivity_growth_modifier = 0.02
+				}
+			}
+		}
+	}
+}
+
+UKR_car_monthly = {
+	for_loop_effect = {
+		start = 1
+		end = UKR_car_maker^num
+		value = car_i
+		if = {
+			limit = {
+				check_variable = { UKR_car_project^car_i > 0 }
+				check_variable = { UKR_car_held^car_i = 1 }
+				OR = {
+					NOT = { check_variable = { UKR_car_maker^car_i = 108 } }
+					UKR_site_kyiv_controlled = yes
+				}
+			}
+			add_to_variable = { UKR_car_months^car_i = -1 }
+			if = {
+				limit = { check_variable = { UKR_car_months^car_i < 1 } }
+				set_temp_variable = { car_project = UKR_car_project^car_i }
+				set_temp_variable = { percent_change = 0.1 }
+				if = {
+					limit = { check_variable = { car_project = 5 } }
+					set_variable = { UKR_car_developed^car_i = 1 }
+				}
+				else_if = {
+					limit = { check_variable = { car_project = 3 } }
+					set_variable = { UKR_car_launched^car_i = 1 }
+					set_variable = { UKR_car_rate^car_i = UKR_car_start_rate^car_i }
+					set_variable = { UKR_car_euro^car_i = { value = UKR_car_euro^car_i max = UKR_car_euro_need^car_i } }
+				}
+				else_if = {
+					limit = { check_variable = { car_project = 2 } }
+					set_variable = { UKR_car_euro^car_i = UKR_car_euro_next^car_i }
+					multiply_variable = { UKR_car_rate^car_i = 1.05 }
+				}
+				else = {
+					set_temp_variable = { car_growth = { value = UKR_car_growth^car_i divide = 100 add = 1 } }
+					multiply_variable = { UKR_car_rate^car_i = car_growth }
+					set_variable = { UKR_car_raised^car_i = 1 }
+				}
+				clamp_variable = { var = UKR_car_rate^car_i min = 0 max = UKR_car_cap^car_i }
+				round_variable = UKR_car_rate^car_i
+				set_variable = { UKR_car_project^car_i = 0 }
+				if = {
+					limit = {
+						check_variable = { UKR_car_maker^car_i = 108 }
+						NOT = { check_variable = { car_project = 2 } }
+					}
+					UKR_car_finish_motorcycle = yes
+				}
+				change_domestic_influence_percentage = yes
+			}
+		}
+	}
+	for_loop_effect = {
+		start = 121
+		end = 137
+		value = car_p
+		set_temp_variable = { car_company = UKR_car_org_maker^car_p }
+		set_temp_variable = { car_c = UKR_car_org_oblast^car_p }
+		if = {
+			limit = {
+				check_variable = { UKR_car_org_job^car_company > 0 }
+				check_variable = { UKR_car_oblast_held^car_c = 1 }
+				OR = {
+					NOT = { check_variable = { car_company = 108 } }
+					UKR_site_kyiv_controlled = yes
+				}
+			}
+			add_to_variable = { UKR_car_org_months^car_company = -1 }
+			if = {
+				limit = { check_variable = { UKR_car_org_months^car_company < 1 } }
+				if = {
+					limit = {
+						check_variable = { car_company = 105 }
+						check_variable = { UKR_car_org_job^car_company = 1 }
+					}
+					set_variable = { UKR_car_license^UKR_car_license_job = 1 }
+				}
+				if = {
+					limit = { check_variable = { car_company = 108 } }
+					UKR_car_finish_kmz_choice = yes
+				}
+				# The second license of Ostcar does not count as a new step
+				set_variable = { UKR_car_org_steps^car_company = { value = UKR_car_org_steps^car_company max = UKR_car_org_job^car_company } }
+				set_variable = { UKR_car_org_job^car_company = 0 }
+			}
+		}
+	}
+	UKR_car_recalculate = yes
+	if = {
+		limit = {
+			is_ai = yes
+			check_variable = { treasury > 2 }
+			check_variable = { UKR_car_projects < 3 }
+			ai_has_high_deficit = no
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		UKR_car_ai_start_project = yes
+	}
+	if = {
+		limit = {
+			is_ai = yes
+			has_country_flag = UKR_car_kmz_choice_open_flag
+			check_variable = { UKR_car_kmz_choice = 0 }
+			UKR_site_kyiv_controlled = yes
+			check_variable = { treasury > 0.3 }
+		}
+		set_temp_variable = { car_company = 108 }
+		set_temp_variable = { car_license = 0 }
+		random_list = {
+			10 = {
+				modifier = { factor = 0 check_variable = { treasury < 3.6 } }
+				modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+				modifier = { factor = 0.5 ai_has_high_deficit = yes }
+				set_temp_variable = { car_step = 1 }
+			}
+			60 = {
+				modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+				set_temp_variable = { car_step = 2 }
+			}
+			10 = { set_temp_variable = { car_step = 3 } }
+		}
+		UKR_car_start_step = yes
+	}
+}
+
+# Effect: UKR_car_finish_motorcycle
+# Purpose: Give the extra bonuses of the Kyiv Motorcycle Plant when one of its projects ends
+# Parameters:
+# - car_i: model number, 54 to 57
+# - car_project: finished project
+# Sets percent_change, the influence that the caller adds
+UKR_car_finish_motorcycle = {
+	if = {
+		limit = {
+			check_variable = { car_i = 54 }
+			check_variable = { car_project = 3 }
+		}
+		698 = {
+			add_to_variable = { productivity_state_var = 10 }
+			add_state_modifier = {
+				modifier = {
+					state_productivity_growth_modifier = 0.02
+					local_manpower = 0.02
+					local_factories = 0.02
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { car_i = 54 } }
+		set_temp_variable = { percent_change = 0.6 }
+		698 = {
+			add_to_variable = { productivity_state_var = 15 }
+			add_state_modifier = {
+				modifier = {
+					state_productivity_growth_modifier = 0.02
+					local_manpower = 0.03
+					local_factories = 0.06
+				}
+			}
+		}
+	}
+	else = {
+		set_temp_variable = { percent_change = 0.2 }
+		698 = {
+			add_to_variable = { productivity_state_var = 5 }
+			add_state_modifier = {
+				modifier = {
+					state_productivity_growth_modifier = 0.01
+				}
+			}
+		}
+		if = {
+			limit = { check_variable = { car_i = 56 } }
+			set_temp_variable = { percent_change = 0.4 }
+			add_political_power = 20
+		}
+		else_if = {
+			limit = {
+				check_variable = { car_i = 57 }
+				check_variable = { car_project = 3 }
+			}
+			set_temp_variable = { percent_change = 0.4 }
+			698 = { add_extra_state_shared_building_slots = 1 }
+		}
+	}
+}
+
+# One random project a month at most, and a company that is not open yet comes first
+UKR_car_ai_start_project = {
+	set_temp_variable = { car_model = 0 }
+	set_temp_variable = { car_project = 0 }
+	set_temp_variable = { car_offers = 0 }
+	set_temp_variable = { car_open_company = 0 }
+	for_loop_effect = {
+		start = 104
+		end = 112
+		value = car_m
+		if = {
+			limit = {
+				check_variable = { car_open_company = 0 }
+				# KMZ has its own choice, and the plant in Lviv stayed closed
+				NOT = { check_variable = { car_m = 108 } }
+				NOT = { check_variable = { car_m = 111 } }
+				check_variable = { UKR_car_org_steps^car_m < 3 }
+				check_variable = { UKR_car_org_job^car_m = 0 }
+				check_variable = { UKR_car_org_busy^car_m < UKR_car_org_slots^car_m }
+				NOT = { check_variable = { global.year < UKR_car_org_from_year^car_m } }
+				check_variable = { political_power > 100 }
+			}
+			set_temp_variable = { car_open_company = car_m }
+		}
+	}
+	if = {
+		limit = { check_variable = { car_open_company > 0 } }
+		set_temp_variable = { car_company = car_open_company }
+		set_temp_variable = { car_step = { value = UKR_car_org_steps^car_company add = 1 } }
+		set_temp_variable = { car_license = 0 }
+		if = {
+			limit = {
+				check_variable = { car_company = 105 }
+				check_variable = { car_step = 1 }
+			}
+			set_temp_variable = { car_license = 22 }
+		}
+		UKR_car_start_step = yes
+	}
+	else = {
+		for_loop_effect = {
+			start = 1
+			end = UKR_car_maker^num
+			value = v
+			set_temp_variable = { car_offer = 0 }
+			if = {
+				limit = { UKR_car_can_launch = yes }
+				set_temp_variable = { car_offer = 3 }
+			}
+			else_if = {
+				limit = { UKR_car_can_develop = yes }
+				set_temp_variable = { car_offer = 5 }
+			}
+			else_if = {
+				limit = { UKR_car_can_get_euro = yes }
+				set_temp_variable = { car_offer = 2 }
+			}
+			else_if = {
+				limit = { UKR_car_can_increase = yes }
+				set_temp_variable = { car_offer = 1 }
+			}
+			# A new standard goes before other projects, because without it the line stops
+			if = {
+				limit = {
+					check_variable = { car_offer = 2 }
+					NOT = { check_variable = { car_project = 2 } }
+				}
+				set_temp_variable = { car_offers = 0 }
+			}
+			if = {
+				limit = {
+					check_variable = { car_offer > 0 }
+					OR = {
+						check_variable = { car_offer = 2 }
+						NOT = { check_variable = { car_project = 2 } }
+					}
+				}
+				add_to_temp_variable = { car_offers = 1 }
+				set_temp_variable = { car_roll = { value = random multiply = car_offers } }
+				if = {
+					limit = { check_variable = { car_roll < 1 } }
+					set_temp_variable = { car_model = v }
+					set_temp_variable = { car_project = car_offer }
+				}
+			}
+		}
+		if = {
+			limit = { check_variable = { car_model > 0 } }
+			UKR_car_start_project = yes
+		}
+	}
+}
+
+# Effect: UKR_car_close_model
+# Purpose: End production of one car model for good
+# Parameters:
+# - car_model: model number
+UKR_car_close_model = {
+	set_variable = { UKR_car_closed^car_model = 1 }
+	set_variable = { UKR_car_rate^car_model = 0 }
+	set_variable = { UKR_car_project^car_model = 0 }
+	UKR_car_recalculate = yes
+}
+
+# Effect: UKR_car_postpone_closure
+# Purpose: Keep an outdated car model in production for one more year at lower output, and double the price of the next delay
+# Parameters:
+# - car_model: model number
+UKR_car_postpone_closure = {
+	multiply_variable = { UKR_car_rate^car_model = 0.8 }
+	round_variable = UKR_car_rate^car_model
+	multiply_variable = { UKR_car_postpone_cost^car_model = 2 }
+	UKR_car_recalculate = yes
+}
+
+UKR_car_run_year = {
+	UKR_car_recalculate = yes
+	set_variable = { UKR_car_report_output = UKR_car_rate^0 }
+	add_to_array = { UKR_car_history_year = UKR_car_report_year }
+	random_list = {
+		65 = { set_temp_variable = { car_growth = 1.05 } set_temp_variable = { car_crisis = 0.4 } }
+		25 = { set_temp_variable = { car_growth = 1.1 } set_temp_variable = { car_crisis = 0.6 } }
+		10 = { set_temp_variable = { car_growth = 1.2 } set_temp_variable = { car_crisis = 0.75 } }
+	}
+	for_loop_effect = {
+		start = 0
+		end = UKR_car_maker^num
+		value = car_i
+		set_temp_variable = { car_output = 0 }
+		if = {
+			limit = {
+				check_variable = { car_i > 0 }
+				check_variable = { UKR_car_works^car_i = 1 }
+			}
+			set_temp_variable = { car_output = UKR_car_rate^car_i }
+			add_to_variable = { UKR_car_built^car_i = car_output }
+			clamp_variable = { var = UKR_car_built^car_i min = 0 max = 2000000 }
+			if = {
+				limit = { UKR_car_crisis_year = yes }
+				multiply_variable = { UKR_car_rate^car_i = car_crisis }
+			}
+			else = {
+				multiply_variable = { UKR_car_rate^car_i = car_growth }
+				# The newer models grow faster than the base Tavriya Nova
+				if = {
+					limit = { check_variable = { car_i > 1 } }
+					multiply_variable = { UKR_car_rate^car_i = 1.09 }
+				}
+			}
+			clamp_variable = { var = UKR_car_rate^car_i min = 0 max = UKR_car_cap^car_i }
+			round_variable = UKR_car_rate^car_i
+		}
+		add_to_array = { UKR_car_history = car_output }
+	}
+	UKR_car_recalculate = yes
+	if = {
+		limit = { UKR_car_crisis_year = yes }
+		country_event = ukraine_car_industry.2
+	}
+	else = { country_event = ukraine_car_industry.1 }
+	# The Tavriya Nova and the Kombi are due to end after 2006, the Pickup and the Slavuta after 2010
+	if = {
+		limit = {
+			check_variable = { UKR_car_report_year > 2005 }
+			check_variable = { UKR_car_closed^1 = 0 }
+		}
+		country_event = { id = ukraine_car_industry.3 days = 3 }
+	}
+	if = {
+		limit = {
+			check_variable = { UKR_car_report_year > 2005 }
+			check_variable = { UKR_car_closed^2 = 0 }
+		}
+		country_event = { id = ukraine_car_industry.4 days = 6 }
+	}
+	if = {
+		limit = {
+			check_variable = { UKR_car_report_year > 2009 }
+			check_variable = { UKR_car_closed^3 = 0 }
+		}
+		country_event = { id = ukraine_car_industry.5 days = 3 }
+	}
+	if = {
+		limit = {
+			check_variable = { UKR_car_report_year > 2009 }
+			check_variable = { UKR_car_closed^4 = 0 }
+		}
+		country_event = { id = ukraine_car_industry.6 days = 6 }
+	}
+	add_to_variable = { UKR_car_report_year = 1 }
+}
+
+# Effect: UKR_car_show
+# Purpose: Open the page of a model, a company or a plant in the window
+# Parameters:
+# - car_target: number of the model, company or plant
+# - car_from_list (optional): 1 when the click was in the list, which then keeps its order
+UKR_car_show = {
+	if = {
+		limit = { check_variable = { car_target < 101 } }
+		set_variable = { UKR_car_page = 1 }
+		set_variable = { UKR_car_selected = car_target }
+		# The first action is the one the model needs most
+		set_temp_variable = { car_type = UKR_car_type^car_target }
+		set_variable = { UKR_car_action = 1 }
+		if = {
+			limit = { check_variable = { UKR_car_launched^car_target = 0 } }
+			set_variable = { UKR_car_action = 3 }
+			if = {
+				limit = { check_variable = { UKR_car_developed^car_target = 0 } }
+				set_variable = { UKR_car_action = 5 }
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					check_variable = { UKR_car_euro^car_target < UKR_car_euro_need^car_target }
+					AND = {
+						check_variable = { UKR_car_maker^car_target = 108 }
+						OR = {
+							NOT = { check_variable = { car_target = 54 } }
+							check_variable = { UKR_car_raised^car_target = 1 }
+						}
+					}
+				}
+			}
+			set_variable = { UKR_car_action = 2 }
+		}
+	}
+	else = {
+		set_variable = { UKR_car_page = 2 }
+		set_variable = { UKR_car_view = car_target }
+	}
+	set_variable = { UKR_car_chart_back = 0 }
+	set_variable = { UKR_car_map_focus = 1 }
+	if = {
+		limit = { check_variable = { car_from_list = 0 } }
+		UKR_car_show_in_list = yes
+	}
+	UKR_car_refresh_window = yes
+}
+
+# Effect: UKR_car_show_in_list
+# Purpose: Put a model, a company or a plant that was opened outside the list at the top of the list, and drop the filters that hide it
+# Parameters:
+# - car_target (set by caller of UKR_car_show): model, company or plant
+UKR_car_show_in_list = {
+	set_variable = { UKR_car_list_first = car_target }
+	if = {
+		limit = { check_variable = { car_target > 100 } }
+		set_variable = { UKR_car_list_by_plant = 0 }
+		if = {
+			limit = { check_variable = { car_target > 120 } }
+			set_variable = { UKR_car_list_by_plant = 1 }
+		}
+	}
+	else = {
+		set_temp_variable = { car_g = UKR_car_maker^car_target }
+		set_variable = { UKR_car_org_folded^car_g = 0 }
+		set_temp_variable = { car_g = UKR_car_plant^car_target }
+		set_variable = { UKR_car_org_folded^car_g = 0 }
+	}
+	set_temp_variable = { car_by_type = 0 }
+	set_temp_variable = { car_by_both = 0 }
+	for_loop_effect = {
+		start = 1
+		end = UKR_car_maker^num
+		value = car_i
+		if = {
+			limit = {
+				OR = {
+					check_variable = { car_i = car_target }
+					check_variable = { UKR_car_maker^car_i = car_target }
+					check_variable = { UKR_car_plant^car_i = car_target }
+				}
+				OR = {
+					check_variable = { UKR_car_type_selected = 0 }
+					check_variable = { UKR_car_type_selected = UKR_car_type^car_i }
+				}
+			}
+			set_temp_variable = { car_by_type = 1 }
+			if = {
+				limit = { check_variable = { UKR_car_oblast_selected = UKR_car_oblast^car_i } }
+				set_temp_variable = { car_by_both = 1 }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { car_by_both = 0 } }
+		set_variable = { UKR_car_oblast_selected = 0 }
+	}
+	if = {
+		limit = { check_variable = { car_by_type = 0 } }
+		set_variable = { UKR_car_type_selected = 0 }
+	}
+}
+
+UKR_car_refresh_window = {
+	# Company, plant and oblast that the open page belongs to
+	set_variable = { UKR_car_focus_plant = 0 }
+	set_variable = { UKR_car_focus_oblast = 0 }
+	if = {
+		limit = { check_variable = { UKR_car_page = 2 } }
+		set_variable = { UKR_car_focus_maker = UKR_car_org_maker^UKR_car_view }
+		if = {
+			limit = { check_variable = { UKR_car_view > 120 } }
+			set_variable = { UKR_car_focus_plant = UKR_car_view }
+			set_variable = { UKR_car_focus_oblast = UKR_car_org_oblast^UKR_car_view }
+		}
+	}
+	else = {
+		set_variable = { UKR_car_focus_maker = UKR_car_maker^UKR_car_selected }
+		set_variable = { UKR_car_focus_plant = UKR_car_plant^UKR_car_selected }
+		set_variable = { UKR_car_focus_oblast = UKR_car_oblast^UKR_car_selected }
+	}
+	UKR_car_refresh_list = yes
+	UKR_car_refresh_projects = yes
+	UKR_car_refresh_page = yes
+	UKR_car_refresh_chart = yes
+	UKR_car_touch_ui = yes
+}
+
+# The type tabs, the map and the list of models
+UKR_car_refresh_list = {
+	clear_array = UKR_car_type_rate
+	clear_array = UKR_car_type_open
+	clear_array = UKR_car_type_models
+	resize_array = { array = UKR_car_type_rate size = 5 }
+	resize_array = { array = UKR_car_type_open size = 5 }
+	resize_array = { array = UKR_car_type_models size = 5 }
+	clear_array = UKR_car_oblast_shown
+	clear_array = UKR_car_oblast_models
+	clear_array = UKR_car_oblast_projects
+	clear_array = UKR_car_oblast_frame
+	resize_array = { array = UKR_car_oblast_shown size = 11 }
+	resize_array = { array = UKR_car_oblast_models size = 11 }
+	resize_array = { array = UKR_car_oblast_projects size = 11 }
+	resize_array = { array = UKR_car_oblast_frame size = 11 value = 1 }
+	set_variable = { UKR_car_list_models = 0 }
+	# What was opened outside the list comes first in it, because a script cannot scroll the list
+	set_temp_variable = { car_first_maker = UKR_car_list_first }
+	set_temp_variable = { car_first_plant = UKR_car_list_first }
+	if = {
+		limit = { check_variable = { UKR_car_list_first < 101 } }
+		set_temp_variable = { car_first_maker = UKR_car_maker^UKR_car_list_first }
+		set_temp_variable = { car_first_plant = UKR_car_plant^UKR_car_list_first }
+	}
+	clear_temp_array = car_ids
+	clear_temp_array = car_scores
+	clear_temp_array = car_order
+	clear_temp_array = car_groups
+	clear_temp_array = car_group_order
+	for_loop_effect = {
+		start = 1
+		end = UKR_car_maker^num
+		value = car_i
+		set_temp_variable = { car_type = UKR_car_type^car_i }
+		set_temp_variable = { car_c = UKR_car_oblast^car_i }
+		set_temp_variable = { car_rate = { value = UKR_car_rate^car_i multiply = UKR_car_works^car_i } }
+		set_temp_variable = { car_running = 0 }
+		if = {
+			limit = {
+				check_variable = { UKR_car_launched^car_i = 1 }
+				check_variable = { UKR_car_closed^car_i = 0 }
+			}
+			set_temp_variable = { car_running = 1 }
+		}
+		add_to_variable = { UKR_car_type_rate^0 = car_rate }
+		add_to_variable = { UKR_car_type_rate^car_type = car_rate }
+		add_to_variable = { UKR_car_type_open^0 = car_running }
+		add_to_variable = { UKR_car_type_open^car_type = car_running }
+		add_to_variable = { UKR_car_type_models^0 = 1 }
+		add_to_variable = { UKR_car_type_models^car_type = 1 }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { UKR_car_type_selected = 0 }
+					check_variable = { UKR_car_type_selected = car_type }
+				}
+			}
+			# The map also follows the open company or plant
+			if = {
+				limit = {
+					OR = {
+						NOT = { check_variable = { UKR_car_page = 2 } }
+						check_variable = { UKR_car_map_focus = 0 }
+						check_variable = { UKR_car_maker^car_i = UKR_car_view }
+						check_variable = { UKR_car_plant^car_i = UKR_car_view }
+					}
+				}
+				add_to_variable = { UKR_car_oblast_shown^0 = car_rate }
+				add_to_variable = { UKR_car_oblast_shown^car_c = car_rate }
+				add_to_variable = { UKR_car_oblast_models^car_c = 1 }
+				if = {
+					limit = { check_variable = { UKR_car_project^car_i > 0 } }
+					set_variable = { UKR_car_oblast_projects^car_c = 1 }
+				}
+			}
+			if = {
+				limit = {
+					OR = {
+						check_variable = { UKR_car_oblast_selected = 0 }
+						check_variable = { UKR_car_oblast_selected = car_c }
+					}
+				}
+				add_to_variable = { UKR_car_list_models = 1 }
+				add_to_temp_array = { car_ids = car_i }
+				add_to_temp_array = { car_groups = UKR_car_maker^car_i }
+				add_to_temp_array = { car_groups = UKR_car_plant^car_i }
+				# Models with the same output follow their state: project, production, ready, later, ended
+				set_temp_variable = { car_score = { value = UKR_car_state^car_i multiply = -0.1 add = car_rate } }
+				if = {
+					limit = { check_variable = { UKR_car_sort_by_name = 1 } }
+					set_temp_variable = { car_score = { value = UKR_car_name_rank^car_i multiply = -1 } }
+				}
+				if = {
+					limit = { check_variable = { UKR_car_list_first = car_i } }
+					add_to_temp_variable = { car_score = 1000000 }
+				}
+				add_to_temp_array = { car_scores = car_score }
+			}
+		}
+	}
+	# Map
+	set_temp_variable = { car_most = 1 }
+	for_loop_effect = {
+		start = 1
+		end = 11
+		value = car_c
+		set_temp_variable = { car_most = { value = car_most max = UKR_car_oblast_shown^car_c } }
+	}
+	set_variable = { UKR_car_map_oblasts = 0 }
+	for_loop_effect = {
+		start = 1
+		end = 11
+		value = car_c
+		if = {
+			limit = { check_variable = { UKR_car_oblast_shown^car_c > 0 } }
+			add_to_variable = { UKR_car_map_oblasts = 1 }
+			set_variable = { UKR_car_oblast_frame^car_c = { value = UKR_car_oblast_shown^car_c divide = { value = car_most max = 1 } multiply = 3 add = 2 } }
+			round_variable = UKR_car_oblast_frame^car_c
+		}
+		if = {
+			limit = {
+				OR = {
+					check_variable = { UKR_car_oblast_selected = car_c }
+					AND = {
+						check_variable = { UKR_car_map_focus = 1 }
+						check_variable = { UKR_car_focus_oblast = car_c }
+					}
+				}
+			}
+			set_variable = { UKR_car_oblast_frame^car_c = 6 }
+		}
+	}
+	# Models in order
+	set_temp_variable = { car_count = car_ids^num }
+	for_loop_effect = {
+		start = 0
+		end = car_count
+		value = car_n
+		find_highest_in_array = { array = car_scores value = car_top index = car_at }
+		add_to_temp_array = { car_order = car_ids^car_at }
+		remove_from_temp_array = { array = car_ids index = car_at }
+		remove_from_temp_array = { array = car_scores index = car_at }
+	}
+	# Companies or plants in order
+	set_temp_variable = { car_first = { value = UKR_car_list_by_plant multiply = 20 add = 101 } }
+	set_temp_variable = { car_last = { value = UKR_car_list_by_plant multiply = 22 add = 115 } }
+	clear_temp_array = car_scores
+	for_loop_effect = {
+		start = car_first
+		end = car_last
+		value = car_g
+		if = {
+			limit = { is_in_array = { car_groups = car_g } }
+			add_to_temp_array = { car_ids = car_g }
+			set_temp_variable = { car_score = { value = car_g multiply = -0.001 add = UKR_car_org_rate^car_g } }
+			if = {
+				limit = { check_variable = { UKR_car_sort_by_name = 1 } }
+				set_temp_variable = { car_score = { value = UKR_car_org_name_rank^car_g multiply = -1 } }
+			}
+			if = {
+				limit = {
+					OR = {
+						check_variable = { car_first_maker = car_g }
+						check_variable = { car_first_plant = car_g }
+					}
+				}
+				add_to_temp_variable = { car_score = 1000000 }
+			}
+			add_to_temp_array = { car_scores = car_score }
+		}
+	}
+	set_temp_variable = { car_count = car_ids^num }
+	for_loop_effect = {
+		start = 0
+		end = car_count
+		value = car_n
+		find_highest_in_array = { array = car_scores value = car_top index = car_at }
+		add_to_temp_array = { car_group_order = car_ids^car_at }
+		remove_from_temp_array = { array = car_ids index = car_at }
+		remove_from_temp_array = { array = car_scores index = car_at }
+	}
+	# Rows: a company or a plant, then its models. A company with several plants has a row for each of them.
+	clear_array = UKR_car_rows
+	set_variable = { UKR_car_unfolded = 0 }
+	for_each_loop = {
+		array = car_group_order
+		value = car_g
+		index = car_gi
+		add_to_array = { UKR_car_rows = car_g }
+		if = {
+			limit = { check_variable = { UKR_car_org_folded^car_g = 0 } }
+			set_variable = { UKR_car_unfolded = 1 }
+			if = {
+				limit = { check_variable = { UKR_car_org_plants^car_g > 1 } }
+				for_loop_effect = {
+					start = 0
+					end = 2
+					value = car_pass
+					for_loop_effect = {
+						start = 121
+						end = 137
+						value = car_p
+						if = {
+							limit = {
+								check_variable = { UKR_car_org_maker^car_p = car_g }
+								is_in_array = { car_groups = car_p }
+								# The plant of the opened model goes in the first pass, the others in the second
+								OR = {
+									AND = {
+										check_variable = { car_pass = 0 }
+										check_variable = { car_first_plant = car_p }
+									}
+									AND = {
+										check_variable = { car_pass = 1 }
+										NOT = { check_variable = { car_first_plant = car_p } }
+									}
+								}
+							}
+							add_to_array = { UKR_car_rows = car_p }
+							for_each_loop = {
+								array = car_order
+								value = car_i
+								index = car_n
+								if = {
+									limit = { check_variable = { UKR_car_plant^car_i = car_p } }
+									add_to_array = { UKR_car_rows = car_i }
+								}
+							}
+						}
+					}
+				}
+			}
+			else = {
+				for_each_loop = {
+					array = car_order
+					value = car_i
+					index = car_n
+					if = {
+						limit = {
+							OR = {
+								check_variable = { UKR_car_maker^car_i = car_g }
+								check_variable = { UKR_car_plant^car_i = car_g }
+							}
+						}
+						add_to_array = { UKR_car_rows = car_i }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Three slots for each plant: a model or a company with a running project, 0 a free slot, 301-310 a company to open first, -1 and -2 slots that open later
+UKR_car_refresh_projects = {
+	clear_array = UKR_car_cells
+	clear_array = UKR_car_page_cells
+	clear_array = UKR_car_top_cells
+	clear_array = UKR_car_project_plants
+	clear_array = UKR_car_progress
+	resize_array = { array = UKR_car_progress size = 137 }
+	for_loop_effect = {
+		start = 1
+		end = UKR_car_maker^num
+		value = car_i
+		if = {
+			limit = { check_variable = { UKR_car_project^car_i > 0 } }
+			set_variable = { UKR_car_progress^car_i = { value = UKR_car_project_months^car_i subtract = UKR_car_months^car_i divide = { value = UKR_car_project_months^car_i max = 1 } multiply = 100 } }
+		}
+	}
+	for_loop_effect = {
+		start = 121
+		end = 137
+		value = car_p
+		set_temp_variable = { car_m = UKR_car_org_maker^car_p }
+		set_temp_variable = { car_count = 0 }
+		if = {
+			limit = { check_variable = { UKR_car_page = 3 } }
+			add_to_array = { UKR_car_project_plants = car_p }
+		}
+		if = {
+			limit = { check_variable = { UKR_car_org_job^car_m > 0 } }
+			set_variable = { UKR_car_progress^car_m = { value = UKR_car_org_job_months^car_m subtract = UKR_car_org_months^car_m divide = { value = UKR_car_org_job_months^car_m max = 1 } multiply = 100 } }
+			add_to_array = { UKR_car_cells = car_m }
+			add_to_temp_variable = { car_count = 1 }
+			if = { limit = { check_variable = { UKR_car_top_cells^num < 3 } } add_to_array = { UKR_car_top_cells = car_m } }
+		}
+		for_loop_effect = {
+			start = 1
+			end = UKR_car_maker^num
+			value = car_i
+			if = {
+				limit = {
+					check_variable = { UKR_car_plant^car_i = car_p }
+					check_variable = { UKR_car_project^car_i > 0 }
+					check_variable = { car_count < 3 }
+				}
+				add_to_array = { UKR_car_cells = car_i }
+				add_to_temp_variable = { car_count = 1 }
+				if = { limit = { check_variable = { UKR_car_top_cells^num < 3 } } add_to_array = { UKR_car_top_cells = car_i } }
+			}
+		}
+		for_loop_effect = {
+			start = car_count
+			end = 3
+			value = car_n
+			set_temp_variable = { car_cell = 0 }
+			if = {
+				limit = { NOT = { check_variable = { car_n < UKR_car_org_slots^car_p } } }
+				set_temp_variable = { car_cell = { value = car_n multiply = -1 } }
+			}
+			else_if = {
+				limit = { check_variable = { UKR_car_org_steps^car_m < 3 } }
+				set_temp_variable = { car_cell = { value = car_m add = 200 } }
+			}
+			add_to_array = { UKR_car_cells = car_cell }
+		}
+		if = {
+			limit = {
+				check_variable = { UKR_car_page = 2 }
+				check_variable = { UKR_car_view = car_p }
+			}
+			set_temp_variable = { car_first = { value = car_p subtract = 121 multiply = 3 } }
+			set_temp_variable = { car_last = { value = car_first add = 3 } }
+			for_loop_effect = {
+				start = car_first
+				end = car_last
+				value = car_n
+				add_to_array = { UKR_car_page_cells = UKR_car_cells^car_n }
+			}
+		}
+	}
+	set_variable = { UKR_car_projects_more = { value = UKR_car_projects subtract = UKR_car_top_cells^num } }
+	# The strip at the top always has three cells
+	for_loop_effect = {
+		start = UKR_car_top_cells^num
+		end = 3
+		value = car_n
+		add_to_array = { UKR_car_top_cells = 0 }
+	}
+	if = {
+		limit = { NOT = { check_variable = { UKR_car_page = 3 } } }
+		clear_array = UKR_car_cells
+	}
+}
+
+# The right side of the window
+UKR_car_refresh_page = {
+	clear_array = UKR_car_page_model
+	clear_array = UKR_car_page_org
+	clear_array = UKR_car_page_models
+	clear_array = UKR_car_page_models_small
+	clear_array = UKR_car_page_plants
+	clear_array = UKR_car_page_steps
+	set_variable = { UKR_car_steps_shown = 0 }
+	if = {
+		limit = { check_variable = { UKR_car_page = 1 } }
+		add_to_array = { UKR_car_page_model = UKR_car_selected }
+		UKR_car_refresh_model = yes
+	}
+	else_if = {
+		limit = { check_variable = { UKR_car_page = 2 } }
+		add_to_array = { UKR_car_page_org = UKR_car_view }
+		set_temp_variable = { car_company = UKR_car_focus_maker }
+		# Steps to open the company, the choice for the Kyiv Motorcycle Plant, and later the second license of Ostcar
+		if = {
+			limit = {
+				check_variable = { UKR_car_view < 121 }
+				NOT = {
+					AND = {
+						check_variable = { UKR_car_view = 108 }
+						OR = {
+							check_variable = { UKR_car_kmz_choice = 3 }
+							NOT = { has_country_flag = UKR_car_kmz_choice_open_flag }
+						}
+					}
+				}
+				OR = {
+					check_variable = { UKR_car_org_steps^UKR_car_view < 3 }
+					check_variable = { UKR_car_org_job^UKR_car_view > 0 }
+					AND = {
+						check_variable = { UKR_car_view = 105 }
+						OR = {
+							check_variable = { UKR_car_license^21 = 0 }
+							check_variable = { UKR_car_license^22 = 0 }
+						}
+					}
+				}
+			}
+			set_variable = { UKR_car_steps_shown = 1 }
+			clear_array = UKR_car_step_state
+			clear_array = UKR_car_step_cost
+			clear_array = UKR_car_step_pp
+			clear_array = UKR_car_step_months
+			resize_array = { array = UKR_car_step_state size = 4 }
+			resize_array = { array = UKR_car_step_cost size = 4 }
+			resize_array = { array = UKR_car_step_pp size = 4 }
+			resize_array = { array = UKR_car_step_months size = 4 }
+			set_temp_variable = { car_next_step = { value = UKR_car_org_steps^UKR_car_view add = 1 } }
+			for_loop_effect = {
+				start = 1
+				end = 4
+				value = car_step
+				UKR_car_get_step = yes
+				set_variable = { UKR_car_step_cost^car_step = car_step_cost }
+				set_variable = { UKR_car_step_pp^car_step = car_step_pp }
+				set_variable = { UKR_car_step_months^car_step = car_step_months }
+				# 1 done, 2 next, 3 later
+				set_variable = { UKR_car_step_state^car_step = 3 }
+				if = {
+					limit = {
+						OR = {
+							check_variable = { UKR_car_org_job^UKR_car_view = car_step }
+							AND = {
+								check_variable = { UKR_car_view = 108 }
+								check_variable = { UKR_car_kmz_choice = 0 }
+							}
+							AND = {
+								check_variable = { car_step = 1 }
+								check_variable = { UKR_car_view = 105 }
+								check_variable = { UKR_car_org_steps^105 = 3 }
+							}
+						}
+					}
+					set_variable = { UKR_car_step_state^car_step = 2 }
+				}
+				else_if = {
+					limit = { NOT = { check_variable = { car_step > UKR_car_org_steps^UKR_car_view } } }
+					set_variable = { UKR_car_step_state^car_step = 1 }
+				}
+				else_if = {
+					limit = {
+						check_variable = { car_step = car_next_step }
+						NOT = { check_variable = { UKR_car_view = 108 } }
+					}
+					set_variable = { UKR_car_step_state^car_step = 2 }
+				}
+				add_to_array = { UKR_car_page_steps = car_step }
+			}
+		}
+		# Models of the company or plant, by output
+		clear_temp_array = car_ids
+		clear_temp_array = car_scores
+		for_loop_effect = {
+			start = 1
+			end = UKR_car_maker^num
+			value = car_i
+			if = {
+				limit = {
+					OR = {
+						check_variable = { UKR_car_maker^car_i = UKR_car_view }
+						check_variable = { UKR_car_plant^car_i = UKR_car_view }
+					}
+				}
+				add_to_temp_array = { car_ids = car_i }
+				set_temp_variable = { car_score = { value = UKR_car_state^car_i multiply = -0.1 add = UKR_car_rate^car_i } }
+				add_to_temp_array = { car_scores = car_score }
+			}
+		}
+		set_temp_variable = { car_count = car_ids^num }
+		for_loop_effect = {
+			start = 0
+			end = car_count
+			value = car_n
+			find_highest_in_array = { array = car_scores value = car_top index = car_at }
+			if = {
+				limit = { check_variable = { UKR_car_steps_shown = 1 } }
+				add_to_array = { UKR_car_page_models_small = car_ids^car_at }
+			}
+			else = { add_to_array = { UKR_car_page_models = car_ids^car_at } }
+			remove_from_temp_array = { array = car_ids index = car_at }
+			remove_from_temp_array = { array = car_scores index = car_at }
+		}
+		if = {
+			limit = {
+				check_variable = { UKR_car_view < 121 }
+				check_variable = { UKR_car_steps_shown = 0 }
+			}
+			for_loop_effect = {
+				start = 121
+				end = 137
+				value = car_p
+				if = {
+					limit = { check_variable = { UKR_car_org_maker^car_p = UKR_car_view } }
+					add_to_array = { UKR_car_page_plants = car_p }
+				}
+			}
+		}
+		# Bonus of the state and share of the company, in percent
+		if = {
+			limit = { check_variable = { UKR_car_view > 120 } }
+			set_variable = { UKR_car_view_factories = { value = UKR_car_oblast_rate^UKR_car_focus_oblast divide = 3000 min = 20 } }
+			set_variable = { UKR_car_view_productivity = { value = UKR_car_view_factories multiply = 2 } }
+			set_variable = { UKR_car_view_share = { value = UKR_car_org_rate^UKR_car_view divide = { value = UKR_car_org_rate^UKR_car_focus_maker max = 1 } multiply = 100 } }
+		}
+	}
+}
+
+# The projected output of the chosen action and the five emission standards of the model
+UKR_car_refresh_model = {
+	set_variable = { UKR_car_plan_rate = UKR_car_rate^UKR_car_selected }
+	if = {
+		limit = { check_variable = { UKR_car_action = 1 } }
+		set_variable = { UKR_car_plan_rate = { value = UKR_car_growth^UKR_car_selected divide = 100 add = 1 multiply = UKR_car_rate^UKR_car_selected } }
+	}
+	else_if = {
+		limit = { check_variable = { UKR_car_action = 2 } }
+		set_variable = { UKR_car_plan_rate = { value = UKR_car_rate^UKR_car_selected multiply = 1.05 } }
+	}
+	else_if = {
+		limit = { check_variable = { UKR_car_action = 3 } }
+		set_variable = { UKR_car_plan_rate = UKR_car_start_rate^UKR_car_selected }
+	}
+	clamp_variable = { var = UKR_car_plan_rate min = 0 max = UKR_car_cap^UKR_car_selected }
+	round_variable = UKR_car_plan_rate
+	set_variable = { UKR_car_plan_fill = { value = UKR_car_plan_rate divide = { value = UKR_car_cap^UKR_car_selected max = 1 } multiply = 100 } }
+	clear_array = UKR_car_norm_level
+	clear_array = UKR_car_norm_year
+	clear_array = UKR_car_norm_frame
+	if = {
+		limit = { check_variable = { UKR_car_type^UKR_car_selected = 2 } }
+		set_temp_variable = { car_level = 1 }
+		add_to_array = { UKR_car_norm_year = 2000 }
+		add_to_array = { UKR_car_norm_year = 2005 }
+		add_to_array = { UKR_car_norm_year = 2007 }
+		add_to_array = { UKR_car_norm_year = 2017 }
+		add_to_array = { UKR_car_norm_year = 2021 }
+	}
+	else = {
+		set_temp_variable = { car_level = 2 }
+		add_to_array = { UKR_car_norm_year = 2004 }
+		add_to_array = { UKR_car_norm_year = 2013 }
+		add_to_array = { UKR_car_norm_year = 2014 }
+		add_to_array = { UKR_car_norm_year = 2016 }
+		if = {
+			limit = { check_variable = { UKR_car_type^UKR_car_selected = 1 } }
+			add_to_array = { UKR_car_norm_year = 2025 }
+		}
+		else = { add_to_array = { UKR_car_norm_year = 2027 } }
+	}
+	# 1 met, 2 required but not met, 3 later, 4 can be started now, 5 chosen
+	for_loop_effect = {
+		start = 0
+		end = 5
+		value = car_n
+		set_temp_variable = { car_frame = 3 }
+		if = {
+			limit = { NOT = { check_variable = { car_level > UKR_car_euro^UKR_car_selected } } }
+			set_temp_variable = { car_frame = 1 }
+		}
+		else_if = {
+			limit = {
+				check_variable = { UKR_car_action = 2 }
+				check_variable = { car_level = UKR_car_euro_next^UKR_car_selected }
+				NOT = { check_variable = { car_level > UKR_car_euro_newest^UKR_car_selected } }
+			}
+			set_temp_variable = { car_frame = 5 }
+		}
+		else_if = {
+			limit = { NOT = { check_variable = { car_level > UKR_car_euro_need^UKR_car_selected } } }
+			set_temp_variable = { car_frame = 2 }
+		}
+		else_if = {
+			limit = {
+				check_variable = { UKR_car_launched^UKR_car_selected = 1 }
+				NOT = { check_variable = { car_level > UKR_car_euro_newest^UKR_car_selected } }
+			}
+			set_temp_variable = { car_frame = 4 }
+		}
+		add_to_array = { UKR_car_norm_level = car_level }
+		add_to_array = { UKR_car_norm_frame = car_frame }
+		add_to_temp_variable = { car_level = 1 }
+	}
+}
+
+# Columns by year, the last one is the output now. The layers stand on each other: trucks, buses, motorcycles, cars, the chosen model.
+UKR_car_refresh_chart = {
+	set_temp_variable = { car_now = UKR_car_history_year^num }
+	set_temp_variable = { car_columns = { value = car_now add = 1 } }
+	set_variable = { UKR_car_chart_last_back = { value = car_columns subtract = 10 max = 0 } }
+	clamp_variable = { var = UKR_car_chart_back min = 0 max = UKR_car_chart_last_back }
+	set_temp_variable = { car_first = { value = UKR_car_chart_last_back subtract = UKR_car_chart_back } }
+	set_temp_variable = { car_last = { value = car_first add = 10 min = car_columns } }
+	clear_array = UKR_car_chart_columns
+	clear_array = UKR_car_chart_model_columns
+	clear_array = UKR_car_chart_total
+	resize_array = { array = UKR_car_chart_total size = car_columns }
+	clear_array = UKR_car_chart_total_k
+	resize_array = { array = UKR_car_chart_total_k size = car_columns }
+	clear_array = UKR_car_chart_chosen
+	resize_array = { array = UKR_car_chart_chosen size = car_columns }
+	clear_array = UKR_car_chart_cars
+	resize_array = { array = UKR_car_chart_cars size = car_columns }
+	clear_array = UKR_car_chart_motorcycles
+	resize_array = { array = UKR_car_chart_motorcycles size = car_columns }
+	clear_array = UKR_car_chart_buses
+	resize_array = { array = UKR_car_chart_buses size = car_columns }
+	clear_array = UKR_car_chart_trucks
+	resize_array = { array = UKR_car_chart_trucks size = car_columns }
+	clear_array = UKR_car_chart_model
+	resize_array = { array = UKR_car_chart_model size = car_columns }
+	clear_array = UKR_car_chart_model_k
+	resize_array = { array = UKR_car_chart_model_k size = car_columns }
+	clear_array = UKR_car_chart_year
+	resize_array = { array = UKR_car_chart_year size = car_columns }
+	clear_array = UKR_car_frame_total
+	resize_array = { array = UKR_car_frame_total size = car_columns }
+	clear_array = UKR_car_frame_cars
+	resize_array = { array = UKR_car_frame_cars size = car_columns }
+	clear_array = UKR_car_frame_motorcycles
+	resize_array = { array = UKR_car_frame_motorcycles size = car_columns }
+	clear_array = UKR_car_frame_buses
+	resize_array = { array = UKR_car_frame_buses size = car_columns }
+	clear_array = UKR_car_frame_trucks
+	resize_array = { array = UKR_car_frame_trucks size = car_columns }
+	clear_array = UKR_car_frame_model
+	resize_array = { array = UKR_car_frame_model size = car_columns }
+	set_temp_variable = { car_most = 1 }
+	set_temp_variable = { car_model_most = 1 }
+	for_loop_effect = {
+		start = car_first
+		end = car_last
+		value = car_k
+		if = {
+			limit = { NOT = { check_variable = { UKR_car_page = 3 } } }
+			add_to_array = { UKR_car_chart_columns = car_k }
+		}
+		if = {
+			limit = { check_variable = { UKR_car_page = 1 } }
+			add_to_array = { UKR_car_chart_model_columns = car_k }
+		}
+		for_loop_effect = {
+			start = 1
+			end = UKR_car_maker^num
+			value = car_i
+			set_temp_variable = { car_output = { value = UKR_car_rate^car_i multiply = UKR_car_works^car_i } }
+			if = {
+				limit = { check_variable = { car_k < car_now } }
+				set_temp_variable = { car_slot = { value = UKR_car_maker^num multiply = car_k add = car_i } }
+				set_temp_variable = { car_output = UKR_car_history^car_slot }
+			}
+			if = {
+				limit = { check_variable = { UKR_car_selected = car_i } }
+				set_variable = { UKR_car_chart_model^car_k = car_output }
+				set_temp_variable = { car_model_most = { value = car_model_most max = car_output } }
+			}
+			set_temp_variable = { car_type = UKR_car_type^car_i }
+			if = {
+				limit = {
+					check_variable = { car_output > 0 }
+					OR = {
+						AND = {
+							check_variable = { UKR_car_page = 2 }
+							OR = {
+								check_variable = { UKR_car_maker^car_i = UKR_car_view }
+								check_variable = { UKR_car_plant^car_i = UKR_car_view }
+							}
+						}
+						AND = {
+							NOT = { check_variable = { UKR_car_page = 2 } }
+							OR = {
+								check_variable = { UKR_car_type_selected = 0 }
+								check_variable = { UKR_car_type_selected = car_type }
+							}
+							OR = {
+								check_variable = { UKR_car_oblast_selected = 0 }
+								check_variable = { UKR_car_oblast_selected = UKR_car_oblast^car_i }
+							}
+						}
+					}
+				}
+				add_to_variable = { UKR_car_chart_total^car_k = car_output }
+				if = {
+					limit = {
+						check_variable = { UKR_car_page = 1 }
+						check_variable = { UKR_car_selected = car_i }
+					}
+					set_variable = { UKR_car_chart_chosen^car_k = car_output }
+				}
+				else_if = {
+					limit = { check_variable = { car_type = 1 } }
+					add_to_variable = { UKR_car_chart_cars^car_k = car_output }
+				}
+				else_if = {
+					limit = { check_variable = { car_type = 2 } }
+					add_to_variable = { UKR_car_chart_motorcycles^car_k = car_output }
+				}
+				else_if = {
+					limit = { check_variable = { car_type = 3 } }
+					add_to_variable = { UKR_car_chart_buses^car_k = car_output }
+				}
+				else = { add_to_variable = { UKR_car_chart_trucks^car_k = car_output } }
+			}
+		}
+		set_temp_variable = { car_most = { value = car_most max = UKR_car_chart_total^car_k } }
+	}
+	# Frames 1 to 41, from an empty column to a full one
+	for_loop_effect = {
+		start = car_first
+		end = car_last
+		value = car_k
+		set_temp_variable = { car_sum = UKR_car_chart_trucks^car_k }
+		set_variable = { UKR_car_frame_trucks^car_k = { value = car_sum divide = { value = car_most max = 1 } multiply = 40 add = 1 } }
+		add_to_temp_variable = { car_sum = UKR_car_chart_buses^car_k }
+		set_variable = { UKR_car_frame_buses^car_k = { value = car_sum divide = { value = car_most max = 1 } multiply = 40 add = 1 } }
+		add_to_temp_variable = { car_sum = UKR_car_chart_motorcycles^car_k }
+		set_variable = { UKR_car_frame_motorcycles^car_k = { value = car_sum divide = { value = car_most max = 1 } multiply = 40 add = 1 } }
+		add_to_temp_variable = { car_sum = UKR_car_chart_cars^car_k }
+		set_variable = { UKR_car_frame_cars^car_k = { value = car_sum divide = { value = car_most max = 1 } multiply = 40 add = 1 } }
+		set_variable = { UKR_car_frame_total^car_k = { value = UKR_car_chart_total^car_k divide = { value = car_most max = 1 } multiply = 40 add = 1 } }
+		set_variable = { UKR_car_frame_model^car_k = { value = UKR_car_chart_model^car_k divide = { value = car_model_most max = 1 } multiply = 40 add = 1 } }
+		round_variable = UKR_car_frame_trucks^car_k
+		round_variable = UKR_car_frame_buses^car_k
+		round_variable = UKR_car_frame_motorcycles^car_k
+		round_variable = UKR_car_frame_cars^car_k
+		round_variable = UKR_car_frame_total^car_k
+		round_variable = UKR_car_frame_model^car_k
+		set_variable = { UKR_car_chart_total_k^car_k = { value = UKR_car_chart_total^car_k divide = 1000 } }
+		set_variable = { UKR_car_chart_model_k^car_k = { value = UKR_car_chart_model^car_k divide = 1000 } }
+		set_variable = { UKR_car_chart_year^car_k = UKR_car_report_year }
+		if = {
+			limit = { check_variable = { car_k < car_now } }
+			set_variable = { UKR_car_chart_year^car_k = UKR_car_history_year^car_k }
+		}
+	}
+}
+
+# Effect: UKR_car_pick_oblast
+# Purpose: Show only the models of one oblast, or all of them again if this oblast is already chosen
+# Parameters:
+# - car_c: oblast number, 1 to 8
+UKR_car_pick_oblast = {
+	if = {
+		limit = { check_variable = { UKR_car_oblast_selected = car_c } }
+		set_variable = { UKR_car_oblast_selected = 0 }
+	}
+	else = {
+		set_variable = { UKR_car_oblast_selected = car_c }
+		set_temp_variable = { car_by_oblast = 1 }
+	}
+	UKR_car_apply_filters = yes
+}
+
+# Effect: UKR_car_apply_filters
+# Purpose: After a click on a type or an oblast, open the first model that fits on the right side, unless the open model already does
+# Parameters:
+# - car_by_oblast (optional): 1 when the click was on an oblast
+UKR_car_apply_filters = {
+	set_variable = { UKR_car_list_first = 0 }
+	set_variable = { UKR_car_map_focus = 0 }
+	set_temp_variable = { car_best = -1 }
+	set_temp_variable = { car_pick = 1 }
+	for_loop_effect = {
+		start = 1
+		end = UKR_car_maker^num
+		value = car_i
+		set_temp_variable = { car_fits_type = 0 }
+		set_temp_variable = { car_fits_oblast = 0 }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { UKR_car_type_selected = 0 }
+					check_variable = { UKR_car_type_selected = UKR_car_type^car_i }
+				}
+			}
+			set_temp_variable = { car_fits_type = 1 }
+		}
+		if = {
+			limit = {
+				OR = {
+					check_variable = { UKR_car_oblast_selected = 0 }
+					check_variable = { UKR_car_oblast_selected = UKR_car_oblast^car_i }
+				}
+			}
+			set_temp_variable = { car_fits_oblast = 1 }
+		}
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						check_variable = { car_by_oblast = 1 }
+						check_variable = { car_fits_oblast = 1 }
+					}
+					AND = {
+						check_variable = { car_by_oblast = 0 }
+						check_variable = { car_fits_type = 1 }
+					}
+				}
+			}
+			set_temp_variable = { car_score = { value = UKR_car_state^car_i multiply = -0.1 add = UKR_car_rate^car_i } }
+			if = {
+				limit = {
+					check_variable = { car_fits_type = 1 }
+					check_variable = { car_fits_oblast = 1 }
+				}
+				add_to_temp_variable = { car_score = 1000000 }
+			}
+			if = {
+				limit = { check_variable = { car_score > car_best } }
+				set_temp_variable = { car_best = car_score }
+				set_temp_variable = { car_pick = car_i }
+			}
+		}
+	}
+	# This type is not built in the chosen oblast, so only the last click counts
+	if = {
+		limit = { check_variable = { car_best < 900000 } }
+		if = {
+			limit = { check_variable = { car_by_oblast = 1 } }
+			set_variable = { UKR_car_type_selected = 0 }
+		}
+		else = { set_variable = { UKR_car_oblast_selected = 0 } }
+	}
+	if = {
+		limit = {
+			OR = {
+				AND = {
+					check_variable = { UKR_car_page = 1 }
+					OR = {
+						check_variable = { UKR_car_type_selected = 0 }
+						check_variable = { UKR_car_type_selected = UKR_car_type^UKR_car_selected }
+					}
+					OR = {
+						check_variable = { UKR_car_oblast_selected = 0 }
+						check_variable = { UKR_car_oblast_selected = UKR_car_oblast^UKR_car_selected }
+					}
+				}
+				AND = {
+					check_variable = { UKR_car_page = 2 }
+					check_variable = { UKR_car_type_selected = 0 }
+					check_variable = { UKR_car_oblast_selected = 0 }
+				}
+			}
+		}
+		UKR_car_refresh_window = yes
+	}
+	else = {
+		set_temp_variable = { car_from_list = 1 }
+		set_temp_variable = { car_target = car_pick }
+		UKR_car_show = yes
+	}
+}
+
+UKR_car_fold_all = {
+	set_temp_variable = { car_fold = UKR_car_unfolded }
+	for_loop_effect = {
+		start = 101
+		end = UKR_car_org_folded^num
+		value = car_g
+		set_variable = { UKR_car_org_folded^car_g = car_fold }
+	}
+	UKR_car_refresh_window = yes
+}
 # Research bonus after Obolon-A: two artillery technologies
 UKR_tech_discount_obolon = {
 	add_tech_bonus = { name = UKR_discount_obolon bonus = 0.2 uses = 2 category = CAT_artillery }
