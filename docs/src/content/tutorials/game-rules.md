@@ -23,7 +23,7 @@ Some options turn off achievements. For the rules that help performance, see the
 - **Enable Chaotic Peace Deals**: No (default), Yes. No limits AI claims in peace conferences to majors and faction leaders. Players are not affected.
 - **Enable Player Led Peace Conferences**: No (default), Yes. Yes lets only players make claims.
 - **Allow Conditional Peace Deals**: Yes (default), No. See [Conditional Peace Deals](/player-tutorials/conditional-peace-deals/).
-- **Allow AI Conditional Peace Offers**: No (default), Yes. Yes lets the AI propose conditional peace when it judges a war lost or stalemated.
+- **Allow AI Conditional Peace Offers**: No (default), Yes. Yes lets the AI propose conditional peace when the war stalls, losses mount, or a weary public loses support for the war.
 
 ## Peace Score Distribution
 
@@ -113,7 +113,7 @@ See the [Economy Guide](/player-tutorials/economy-guide/), the [Investments Guid
 
 - **Allow Cheat Decisions**: No (default), Yes. See [Unique Cheats](/player-tutorials/unique-cheats/).
 - **(Multiplayer) Allow Toggling Cheat Decisions Globally**: No (default), Yes. Yes lets any country toggle the cheat decisions for everyone. It also needs Allow Cheat Decisions.
-- **Disable Public War Weariness**: No (default), Yes.
+- **Disable Public War Weariness**: No (default), Yes. See [Public War Weariness](/player-tutorials/public-war-weariness/).
 - **Instant War Goal Justification (Players Only)**: No (default), Yes. Yes gives every human player the Case for War spirit, which removes the justification time.
 
 ## Randomize Game Rules

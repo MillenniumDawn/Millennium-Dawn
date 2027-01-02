@@ -1075,13 +1075,13 @@ CPD_store_state_value = {
 CPD_AI_prepare_peace_offer = {
 	CPD_reset_built_peace_deal = yes
 	CPD_AI_build_peace_deal = yes
+	CPD_AI_commit_peace_offer = yes
+}
+
+CPD_AI_commit_peace_offer = {
 	if = {
 		limit = { CPD_deal_is_sendable = yes }
-		ROOT = {
-			set_variable = { CPD_AI_wants_peace_with = PREV.id }
-			set_country_flag = { flag = CPD_AI_peace_cooldown days = 180 value = 1 }
-			set_country_flag = { flag = CPD_recently_offered_peace@PREV days = 180 value = 1 }
-		}
+		ROOT = { set_variable = { CPD_AI_wants_peace_with = PREV.id } }
 	}
 	else = { CPD_reset_built_peace_deal = yes }
 }
@@ -1126,10 +1126,18 @@ CPD_AI_build_peace_deal = {
 		}
 	}
 	else_if = {
-		# — STALEMATED — status-quo ceasefire (clears state actions, sets 720-day truce)
-		limit = { CPD_AI_is_stalemated = yes }
+		# A weary sender without contribution can still offer a ceasefire in a balanced war.
+		limit = {
+			OR = {
+				CPD_one_year_stalemate = yes
+				AND = {
+					ROOT = { CPD_has_low_support_and_weariness = yes }
+					NOT = { CPD_has_war_contribution = yes }
+					CPD_balanced_war = yes
+				}
+			}
+		}
 		ROOT = { clr_country_flag = CPD_giving_concessions }
-		CPD_demand_concede_switch = yes
 		CPD_toggle_ceasefire = yes
 	}
 	else = {

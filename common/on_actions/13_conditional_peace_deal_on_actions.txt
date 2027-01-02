@@ -8,15 +8,9 @@ on_actions = {
 					is_ai = yes
 					NOT = { has_country_flag = CPD_considering_peace_deal }
 				}
-				# An unsent choice expires with the cooldown or when the enemy is no longer at war.
+				# Reconsider unsent offers each month.
 				if = {
-					limit = {
-						has_variable = CPD_AI_wants_peace_with
-						OR = {
-							NOT = { has_country_flag = CPD_AI_peace_cooldown }
-							NOT = { var:CPD_AI_wants_peace_with = { has_war_with = ROOT } }
-						}
-					}
+					limit = { has_variable = CPD_AI_wants_peace_with }
 					clear_variable = CPD_AI_wants_peace_with
 					CPD_reset_built_peace_deal = yes
 				}
@@ -31,22 +25,19 @@ on_actions = {
 							CPD_is_an_autonomy_allowed_to_send_deal = yes
 						}
 					}
-					if = {
-						limit = { CPD_AI_will_offer_peace = yes }
-						# Prefer an enemy near capitulation.
-						random_enemy_country = {
-							limit = {
-								surrender_progress > 0.3
-								CPD_AI_valid_peace_target = yes
-							}
-							CPD_AI_prepare_peace_offer = yes
+					# Prefer an enemy near capitulation.
+					random_enemy_country = {
+						limit = {
+							surrender_progress > 0.3
+							CPD_AI_will_offer_peace = yes
 						}
-						if = {
-							limit = { NOT = { has_variable = CPD_AI_wants_peace_with } }
-							random_enemy_country = {
-								limit = { CPD_AI_valid_peace_target = yes }
-								CPD_AI_prepare_peace_offer = yes
-							}
+						CPD_AI_prepare_peace_offer = yes
+					}
+					if = {
+						limit = { NOT = { has_variable = CPD_AI_wants_peace_with } }
+						random_enemy_country = {
+							limit = { CPD_AI_will_offer_peace = yes }
+							CPD_AI_prepare_peace_offer = yes
 						}
 					}
 					# The overlord can negotiate for a restricted subject only against a shared enemy.
@@ -54,12 +45,13 @@ on_actions = {
 						limit = { NOT = { has_variable = CPD_AI_wants_peace_with } }
 						random_subject_country = {
 							limit = {
+								has_war = yes
+								is_ai = yes
 								NOT = { CPD_is_an_autonomy_allowed_to_send_deal = yes }
-								CPD_AI_will_offer_peace = yes
-								any_enemy_country = { CPD_AI_valid_peace_target = yes }
+								any_enemy_country = { CPD_AI_will_offer_peace = yes }
 							}
 							random_enemy_country = {
-								limit = { CPD_AI_valid_peace_target = yes }
+								limit = { CPD_AI_will_offer_peace = yes }
 								CPD_AI_prepare_peace_offer = yes
 							}
 						}

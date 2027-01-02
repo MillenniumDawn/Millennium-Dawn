@@ -14,6 +14,7 @@ The Protests System tracks unrest in your country as **Protest Strength**. Open 
 - **A high policy rate.** A policy rate above 8.9% adds pressure every month.
 - **High interest on debt.** An interest rate above 8.9% does the same. With no debt this driver drops out.
 - **Recession or depression.** Either adds a random monthly hit. Depression is the worse of the two.
+- **[Public War Weariness](/player-tutorials/public-war-weariness/).** When War Support falls below 30%, a long or costly war adds up to 3 points of protest pressure each month.
 
 ## What You Can Do
 
