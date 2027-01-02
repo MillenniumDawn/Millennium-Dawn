@@ -1,0 +1,291 @@
+scripted_gui = {
+	NATO_road_window_gui = {
+		context_type = player_context
+		window_name = "NATO_road_window"
+		dirty = NATO_road_ui_dirty_var
+
+		visible = {
+			is_ai = no
+			has_country_flag = NATO_road_ui_open
+			NATO_road_ui_available = yes
+		}
+
+		dynamic_lists = {
+			NATO_road_core_grid = {
+				array = NATO_gate_core_list
+				entry_container = "NATO_road_voter_entry"
+			}
+			NATO_road_oppose_grid = {
+				array = NATO_gate_oppose_list
+				entry_container = "NATO_road_voter_entry"
+			}
+			NATO_road_support_grid = {
+				array = NATO_gate_support_list
+				entry_container = "NATO_road_voter_entry"
+			}
+			NATO_road_step_grid = {
+				array = NATO_road_ui_steps
+				entry_container = "NATO_road_step_entry"
+			}
+			NATO_road_card_grid = {
+				array = NATO_road_ui_cards
+				entry_container = "NATO_road_partner_card"
+			}
+		}
+
+		triggers = {
+			NATO_road_step_button_click_enabled = { NATO_road_ui_step_possible = yes }
+			NATO_road_step_button_visible = { NOT = { check_variable = { NATO_road_ui_step = 7 } } }
+			NATO_road_step_button_label_visible = { NOT = { check_variable = { NATO_road_ui_step = 7 } } }
+
+			NATO_road_open_talks_button_click_enabled = {
+				has_political_power > NATO_gate_cost_open
+				set_temp_variable = { road_partner = NATO_gate_partners^v }
+				var:road_partner = { ROOT = { NATO_road_discussions_possible = yes } }
+			}
+			NATO_road_talks_button_click_enabled = {
+				has_political_power > NATO_gate_cost_bilateral
+				set_temp_variable = { road_partner = NATO_gate_partners^v }
+				var:road_partner = { ROOT = { NATO_road_talks_possible = yes } }
+			}
+			NATO_road_exercise_button_click_enabled = {
+				has_political_power > NATO_gate_cost_joint
+				set_temp_variable = { road_partner = NATO_gate_partners^v }
+				var:road_partner = { ROOT = { NATO_road_exercise_possible = yes } }
+			}
+
+			NATO_road_corruption_button_visible = {
+				NATO_road_has_corruption_drive = yes
+				NOT = { has_idea = NATO_member }
+			}
+			NATO_road_points_label_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_points_bar_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_points_marks_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_core_label_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_oppose_label_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_support_label_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_running_label_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_core_grid_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_oppose_grid_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_support_grid_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_summary_panel_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_alliance_panel_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_corruption_name_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_corruption_label_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_exercises_name_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_exercises_button_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_exercises_label_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_f35_name_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_f35_button_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_f35_label_visible = { NOT = { has_idea = NATO_member } }
+			NATO_road_corruption_button_click_enabled = {
+				custom_trigger_tooltip = {
+					tooltip = NATO_road_ui_cooldown_tt
+					NOT = { has_country_flag = NATO_road_ui_corr_wait }
+				}
+				if = {
+					limit = { NATO_road_has_ipap = yes }
+					custom_trigger_tooltip = {
+						tooltip = NATO_road_ipap_done_tt
+						has_country_flag = NATO_road_ipap
+					}
+				}
+				else = {
+					custom_trigger_tooltip = {
+						tooltip = NATO_road_dialogue_done_tt
+						has_country_flag = NATO_road_open
+					}
+				}
+				has_political_power > 50
+				NATO_road_corruption_drive_available = yes
+			}
+			NATO_road_exercises_button_click_enabled = {
+				custom_trigger_tooltip = {
+					tooltip = NATO_road_ui_not_running_tt
+					NOT = { has_country_flag = NATO_road_ui_mx_running }
+				}
+				custom_trigger_tooltip = {
+					tooltip = NATO_road_ui_two_exercises_tt
+					check_variable = { NATO_road_joint_exercises_total > 1 }
+				}
+				NATO_gate_mx_affordable = yes
+				NATO_road_multinational_available = yes
+			}
+			NATO_road_f35_button_click_enabled = {
+				custom_trigger_tooltip = {
+					tooltip = NATO_road_ui_cooldown_tt
+					NOT = { has_country_flag = NATO_road_ui_f35_wait }
+				}
+				has_political_power > NATO_gate_cost_f35
+				NATO_f35_request_visible = yes
+			}
+		}
+
+		properties = {
+			NATO_road_points_bar = { frame = NATO_road_ui_points_frame }
+			NATO_road_step_picture = { image = "[NATO_road_ui_sel_picture]" }
+			NATO_road_step_tab = { image = "[NATO_road_ui_step_sprite]" }
+			NATO_road_card_stripe = { image = "[NATO_road_ui_stripe]" }
+			NATO_road_card_trust_bar = { frame = NATO_road_ui_trust_frame^v }
+			NATO_road_open_talks_pips = { frame = NATO_road_ui_disc_frame^v }
+			NATO_road_talks_pips = { frame = NATO_road_ui_talks_frame^v }
+			NATO_road_exercise_pips = { frame = NATO_road_ui_ex_frame^v }
+		}
+
+		effects = {
+			NATO_road_close_button_click = { clr_country_flag = NATO_road_ui_open }
+
+			NATO_road_step_tab_click = {
+				set_variable = { NATO_road_ui_step = v }
+				NATO_road_ui_touch = yes
+			}
+
+			NATO_road_step_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_road_window_gui step [?NATO_road_ui_step]"
+				if = {
+					limit = { check_variable = { NATO_road_ui_step = 1 } }
+					set_temp_variable = { road_cost = { value = NATO_gate_cost_ipap multiply = -1 } }
+					add_political_power = road_cost
+					NATO_road_ipap_take = yes
+				}
+				else_if = {
+					limit = { check_variable = { NATO_road_ui_step = 2 } }
+					set_temp_variable = { road_cost = { value = NATO_gate_cost_dialogue multiply = -1 } }
+					add_political_power = road_cost
+					NATO_road_dialogue_take = yes
+				}
+				else_if = {
+					limit = { check_variable = { NATO_road_ui_step = 3 } }
+					add_political_power = -150
+					NATO_road_end_neutrality_take = yes
+				}
+				else_if = {
+					limit = { check_variable = { NATO_road_ui_step = 4 } }
+					set_temp_variable = { road_cost = { value = NATO_gate_cost_map_request multiply = -1 } }
+					add_political_power = road_cost
+					NATO_road_map_request_take = yes
+				}
+				else_if = {
+					limit = { check_variable = { NATO_road_ui_step = 5 } }
+					set_temp_variable = { road_cost = { value = NATO_gate_cost_aspirant multiply = -1 } }
+					add_political_power = road_cost
+					NATO_become_aspirant_effect = yes
+				}
+				else_if = {
+					limit = { check_variable = { NATO_road_ui_step = 6 } }
+					set_temp_variable = { road_cost = { value = NATO_gate_cost_finish_map multiply = -1 } }
+					add_political_power = road_cost
+					NATO_finish_map_effect = yes
+				}
+				else_if = {
+					limit = { check_variable = { NATO_road_ui_step = 8 } }
+					add_political_power = -100
+					GEO_nato_pledge_take = yes
+				}
+				else_if = {
+					limit = { check_variable = { NATO_road_ui_step = 10 } }
+					add_political_power = -100
+					NATO_road_normalise_turkey_take = yes
+				}
+				else_if = {
+					limit = { check_variable = { NATO_road_ui_step = 11 } }
+					add_political_power = -50
+					NATO_road_expose_russia_take = yes
+					set_country_flag = { flag = NATO_road_ui_expose_wait days = 365 value = 1 }
+				}
+				else_if = {
+					limit = { check_variable = { NATO_road_ui_step = 9 } }
+					add_political_power = -250
+					if = {
+						limit = { original_tag = GEO }
+						GEO_nato_carveout_take = yes
+					}
+					else = { MLV_nato_carveout_take = yes }
+				}
+				NATO_road_ui_refresh = yes
+				if = {
+					limit = { check_variable = { NATO_road_ui_step < 8 } }
+					NATO_road_ui_select_current = yes
+				}
+			}
+
+			NATO_road_open_talks_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_road_window_gui discussions"
+				set_temp_variable = { road_cost = { value = NATO_gate_cost_open multiply = -1 } }
+				add_political_power = road_cost
+				set_temp_variable = { road_partner = NATO_gate_partners^v }
+				var:road_partner = {
+					ROOT = {
+						set_variable = { NATO_road_ui_disc_end@PREV = { value = global.num_days add = 30 } }
+						set_country_flag = { flag = NATO_road_discussions_wait_@PREV days = 30 value = 1 }
+						set_country_flag = { flag = NATO_road_ui_disc_running_@PREV days = 31 value = 1 }
+					}
+					country_event = { id = NATO_road_ui.1 days = 30 }
+				}
+				NATO_road_ui_refresh = yes
+			}
+			NATO_road_talks_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_road_window_gui talks"
+				set_temp_variable = { road_cost = { value = NATO_gate_cost_bilateral multiply = -1 } }
+				add_political_power = road_cost
+				set_temp_variable = { road_partner = NATO_gate_partners^v }
+				var:road_partner = {
+					ROOT = {
+						set_variable = { NATO_road_ui_talks_end@PREV = { value = global.num_days add = 60 } }
+						set_country_flag = { flag = NATO_road_talks_wait_@PREV days = 790 value = 1 }
+						set_country_flag = { flag = NATO_road_ui_talks_running_@PREV days = 61 value = 1 }
+					}
+					country_event = { id = NATO_road_ui.2 days = 60 }
+				}
+				NATO_road_ui_refresh = yes
+			}
+			NATO_road_exercise_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_road_window_gui exercises"
+				set_temp_variable = { road_cost = { value = NATO_gate_cost_joint multiply = -1 } }
+				add_political_power = road_cost
+				set_temp_variable = { road_partner = NATO_gate_partners^v }
+				var:road_partner = {
+					ROOT = {
+						set_variable = { NATO_road_ui_ex_end@PREV = { value = global.num_days add = 90 } }
+						set_country_flag = { flag = NATO_road_exercises_wait_@PREV days = 455 value = 1 }
+						set_country_flag = { flag = NATO_road_ui_ex_running_@PREV days = 91 value = 1 }
+					}
+					country_event = { id = NATO_road_ui.3 days = 90 }
+				}
+				NATO_road_ui_refresh = yes
+			}
+
+			NATO_road_corruption_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_road_window_gui corruption drive"
+				add_political_power = -50
+				set_temp_variable = { treasury_change = -0.1 }
+				modify_treasury_effect = yes
+				set_variable = { NATO_road_ui_corr_end = { value = global.num_days add = 120 } }
+				set_country_flag = { flag = NATO_road_ui_corr_running days = 121 value = 1 }
+				set_country_flag = { flag = NATO_road_ui_corr_wait days = 180 value = 1 }
+				country_event = { id = NATO_road_ui.4 days = 120 }
+				NATO_road_ui_refresh = yes
+			}
+			NATO_road_exercises_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_road_window_gui multinational exercises"
+				NATO_road_multinational_start = yes
+				set_variable = { NATO_road_ui_mx_end = { value = global.num_days add = 14 } }
+				set_country_flag = { flag = NATO_road_ui_mx_running days = 15 value = 1 }
+				country_event = { id = NATO_road_ui.5 days = 14 }
+				NATO_road_ui_refresh = yes
+			}
+			NATO_road_f35_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: NATO_road_window_gui F-35 request"
+				set_temp_variable = { road_cost = { value = NATO_gate_cost_f35 multiply = -1 } }
+				add_political_power = road_cost
+				set_variable = { NATO_road_ui_f35_end = { value = global.num_days add = 30 } }
+				set_country_flag = { flag = NATO_road_ui_f35_running days = 31 value = 1 }
+				set_country_flag = { flag = NATO_road_ui_f35_wait days = 300 value = 1 }
+				country_event = { id = NATO_road_ui.6 days = 30 }
+				NATO_road_ui_refresh = yes
+			}
+		}
+
+		ai_enabled = { always = no }
+	}
+}

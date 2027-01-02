@@ -1,0 +1,423 @@
+NATO_decisions = {
+	NATO_road_ipap = {
+		allowed = { NATO_road_has_ipap = yes }
+		icon = GFX_decision_nato
+		fire_only_once = yes
+		cost = NATO_gate_cost_ipap
+
+		visible = {
+			NATO_road_visible = yes
+			NOT = { has_country_flag = NATO_road_ipap }
+		}
+
+		available = { NATO_road_ipap_available = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_ipap"
+			NATO_road_ipap_take = yes
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = { add = 200 NATO_road_ai_on_timeline = yes }
+			modifier = { factor = 0 NATO_road_ai_blocked = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	NATO_road_intensified_dialogue = {
+		allowed = { NATO_road_has_dialogue = yes }
+		icon = GFX_decision_nato
+		fire_only_once = yes
+		cost = NATO_gate_cost_dialogue
+
+		visible = {
+			NATO_road_visible = yes
+			NOT = { has_country_flag = NATO_road_open }
+			if = {
+				limit = { NATO_road_has_ipap = yes }
+				has_country_flag = NATO_road_ipap
+			}
+		}
+
+		available = { NATO_road_dialogue_available = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_intensified_dialogue"
+			NATO_road_dialogue_take = yes
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = { add = 200 NATO_road_ai_on_timeline = yes }
+			modifier = { factor = 0 NATO_road_ai_blocked = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	NATO_road_anticorruption_drive = {
+		allowed = { NATO_gate_possible_candidate = yes }
+		icon = GFX_decision_nato
+		cost = 50
+		days_remove = 120
+		days_re_enable = 60
+
+		visible = {
+			NATO_road_visible = yes
+			NATO_road_has_corruption_drive = yes
+			if = {
+				limit = { NATO_road_has_ipap = yes }
+				has_country_flag = NATO_road_ipap
+			}
+			else = { has_country_flag = NATO_road_open }
+		}
+
+		available = { NATO_road_corruption_drive_available = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_anticorruption_drive"
+			set_temp_variable = { treasury_change = -0.1 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_road_anticorruption_drive"
+			NATO_road_corruption_drive_finish = yes
+		}
+
+		ai_will_do = {
+			base = 25
+			modifier = { add = 200 NATO_road_ai_on_timeline = yes }
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
+			modifier = { factor = 0 is_historical_focus_on = yes NOT = { NATO_road_ai_window = yes } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			# The AI pays only while corruption still blocks the Membership Action Plan.
+			modifier = { factor = 0 NOT = { has_idea = corruption_level_06 } NOT = { has_idea = corruption_level_07 } NOT = { has_idea = corruption_level_08 } NOT = { has_idea = corruption_level_09 } NOT = { has_idea = corruption_level_10 } }
+		}
+	}
+
+	NATO_road_end_neutrality = {
+		allowed = { NATO_road_has_neutrality = yes }
+		icon = GFX_decision_nato
+		fire_only_once = yes
+		cost = 150
+
+		visible = {
+			NATO_road_visible = yes
+			has_country_flag = NATO_road_ipap
+		}
+
+		available = { NATO_road_end_neutrality_available = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_end_neutrality"
+			NATO_road_end_neutrality_take = yes
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
+			modifier = { factor = 0 is_historical_focus_on = yes NOT = { NATO_road_ai_window = yes } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	NATO_road_map_request = {
+		allowed = { NATO_gate_possible_candidate = yes }
+		icon = GFX_decision_nato
+		fire_only_once = yes
+		cost = NATO_gate_cost_map_request
+
+		visible = {
+			NATO_road_visible = yes
+			NOT = { has_country_flag = NATO_gate_map_requested }
+			has_country_flag = NATO_road_open
+		}
+
+		available = { NATO_road_map_request_available = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_map_request"
+			NATO_road_map_request_take = yes
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = { add = 200 NATO_road_ai_on_timeline = yes }
+			modifier = { factor = 0 NATO_road_ai_blocked = yes }
+			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
+			modifier = { factor = 0 is_historical_focus_on = yes NOT = { NATO_road_ai_window = yes } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	NATO_road_open_discussions = {
+		allowed = { NATO_gate_possible_candidate = yes }
+		icon = GFX_decision_nato_shield_button
+		cost = NATO_gate_cost_open
+		days_remove = 30
+		target_array = NATO_gate_partners
+		target_root_trigger = { NATO_road_visible = yes }
+
+		visible = {
+			NATO_road_visible = yes
+			has_country_flag = NATO_road_open
+			NOT = { has_country_flag = NATO_road_discussions_held_@FROM }
+		}
+
+		target_trigger = {
+			FROM = {
+				has_idea = NATO_member
+				NOT = { NATO_gate_trust_maxed = yes }
+			}
+		}
+
+		available = { NOT = { has_war_with = FROM } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_open_discussions"
+			hidden_effect = { set_country_flag = { flag = NATO_road_discussions_wait_@FROM days = 30 value = 1 } }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_road_open_discussions"
+			FROM = { ROOT = { NATO_road_discussions_finish = yes } }
+		}
+
+		ai_will_do = {
+			base = 25
+			modifier = { add = 30 FROM = { NATO_gate_member_opposes_root = yes } }
+			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
+			modifier = { factor = 0 is_historical_focus_on = yes NOT = { NATO_road_ai_window = yes } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 NOT = { has_country_flag = NATO_road_open } }
+			modifier = { factor = 0 FROM = { NATO_gate_trust_won = yes } }
+			modifier = { factor = 0 NATO_road_original_candidate = no FROM = { NOT = { NATO_gate_member_opposes_root = yes } } }
+		}
+	}
+
+	NATO_road_bilateral_talks = {
+		allowed = { NATO_gate_possible_candidate = yes }
+		icon = GFX_decision_nato_shield_button
+		cost = NATO_gate_cost_bilateral
+		days_re_enable = 730
+		days_remove = 60
+		target_array = NATO_gate_partners
+		target_root_trigger = { NATO_road_visible = yes }
+
+		visible = {
+			NATO_road_visible = yes
+			NOT = { has_country_flag = NATO_road_talks_3_@FROM }
+			has_country_flag = NATO_road_discussions_held_@FROM
+		}
+
+		target_trigger = {
+			FROM = {
+				has_idea = NATO_member
+				NOT = { NATO_gate_trust_maxed = yes }
+			}
+		}
+
+		available = {
+			NOT = { has_war_with = FROM }
+			FROM = { ROOT = { NATO_road_talks_opinion_ok = yes } }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_bilateral_talks"
+			hidden_effect = { set_country_flag = { flag = NATO_road_talks_wait_@FROM days = 790 value = 1 } }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_road_bilateral_talks"
+			FROM = { ROOT = { NATO_road_talks_finish = yes } }
+		}
+
+		ai_will_do = {
+			base = 25
+			modifier = { add = 40 FROM = { NATO_gate_member_opposes_root = yes } }
+			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
+			modifier = { factor = 0 is_historical_focus_on = yes NOT = { NATO_road_ai_window = yes } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 NOT = { has_country_flag = NATO_road_open } }
+			modifier = { factor = 0 FROM = { NATO_gate_trust_won = yes } }
+			modifier = { factor = 0 NATO_road_original_candidate = no FROM = { NOT = { NATO_gate_member_opposes_root = yes } } }
+		}
+	}
+
+	NATO_road_joint_exercises = {
+		allowed = { NATO_gate_possible_candidate = yes }
+		icon = GFX_decision_nato_shield_button
+		cost = NATO_gate_cost_joint
+		days_re_enable = 365
+		days_remove = 90
+		target_array = NATO_gate_partners
+		target_root_trigger = { NATO_road_visible = yes }
+
+		visible = {
+			NATO_road_visible = yes
+			NOT = { has_country_flag = NATO_road_exercises_4_@FROM }
+			has_country_flag = NATO_road_talks_held_@FROM
+		}
+
+		target_trigger = {
+			FROM = {
+				has_idea = NATO_member
+				NOT = { NATO_gate_trust_maxed = yes }
+			}
+		}
+
+		available = {
+			NOT = { has_war_with = FROM }
+			FROM = { ROOT = { NATO_road_exercise_opinion_ok = yes } }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_joint_exercises"
+			hidden_effect = { set_country_flag = { flag = NATO_road_exercises_wait_@FROM days = 455 value = 1 } }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_road_joint_exercises"
+			FROM = { ROOT = { NATO_road_exercise_finish = yes } }
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = { add = 30 FROM = { NATO_gate_member_opposes_root = yes } }
+			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
+			modifier = { factor = 0 is_historical_focus_on = yes NOT = { NATO_road_ai_window = yes } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 NOT = { has_country_flag = NATO_road_open } }
+			modifier = { factor = 0 FROM = { NATO_gate_trust_won = yes } }
+			modifier = { factor = 0 NATO_road_original_candidate = no FROM = { NOT = { NATO_gate_member_opposes_root = yes } } }
+		}
+	}
+
+	NATO_road_multinational_exercises = {
+		allowed = { NATO_gate_possible_candidate = yes }
+		icon = GFX_decision_nato_shield_button
+		custom_cost_trigger = { NATO_gate_mx_affordable = yes }
+		custom_cost_text = NATO_gate_multinational_cost
+		ai_hint_pp_cost = 150
+		days_remove = 14
+
+		visible = {
+			NATO_road_visible = yes
+			check_variable = { NATO_road_joint_exercises_total > 1 }
+		}
+
+		available = { NATO_road_multinational_available = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_multinational_exercises"
+			custom_effect_tooltip = NATO_road_multinational_exercises_tt
+			if = {
+				limit = { NATO_gate_trust_halved = yes }
+				custom_effect_tooltip = NATO_road_half_trust_tt
+			}
+			hidden_effect = { NATO_road_multinational_start = yes }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_road_multinational_exercises"
+			NATO_road_multinational_finish = yes
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = { add = 30 NATO_gate_ai_mx_support = yes }
+			modifier = { factor = 0 has_country_flag = NATO_gate_multinational_failed }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	MLV_nato_article5_carveout = {
+		allowed = { original_tag = MLV }
+		icon = GFX_decision_nato
+		fire_only_once = yes
+		cost = 250
+		visible = {
+			NATO_road_visible = yes
+			MLV_nato_transnistria_open = yes
+		}
+
+		available = { MLV_nato_carveout_available = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision MLV_nato_article5_carveout"
+			MLV_nato_carveout_take = yes
+		}
+
+		ai_will_do = {
+			base = 30
+			modifier = {
+				factor = 0
+				is_historical_focus_on = yes
+				NOT = { MLV_nato_ai_historical_window = yes }
+			}
+		}
+	}
+
+	# Russia's opponent in the Alliance (Ukraine, or Poland before Ukraine joins) and its neighbors work against Russia's accession.
+	NATO_road_expose_russia = {
+		allowed = {
+			OR = {
+				original_tag = UKR
+				original_tag = POL
+				original_tag = LIT
+				original_tag = LAT
+				original_tag = EST
+				original_tag = GEO
+				original_tag = MLV
+			}
+		}
+		icon = GFX_decision_nato
+		cost = 50
+		days_re_enable = 365
+
+		available = { NATO_road_expose_russia_available = yes }
+
+		visible = {
+			NATO_road_expose_russia_visible = yes
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_expose_russia"
+			NATO_road_expose_russia_take = yes
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	# Armenia: Turkey's 2000 embargo keeps its opinion far below every NATO step, so Armenia can pay to lift it.
+	NATO_road_normalise_turkey = {
+		allowed = { original_tag = ARM }
+		icon = GFX_decision_nato
+		fire_only_once = yes
+		cost = 100
+
+		visible = {
+			NATO_road_visible = yes
+			country_exists = TUR
+		}
+
+		available = { NATO_road_normalise_turkey_available = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_normalise_turkey"
+			NATO_road_normalise_turkey_take = yes
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 is_historical_focus_on = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}

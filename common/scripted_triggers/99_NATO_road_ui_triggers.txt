@@ -1,0 +1,599 @@
+# Conditions shared by the Road to NATO window and the decisions the AI takes.
+# Partner triggers: THIS = the candidate, PREV = the partner.
+
+NATO_road_ipap_available = {
+	NATO_road_ipap_date = yes
+	NATO_road_ipap_ready = yes
+	NOT = { is_in_faction_with = SOV }
+	NATO_gate_sov_influence_clean = yes
+}
+
+NATO_road_dialogue_available = {
+	NATO_road_dialogue_date = yes
+	NATO_gate_government_ok = yes
+	NOT = { is_in_faction_with = SOV }
+	NATO_gate_sov_influence_clean = yes
+	if = {
+		limit = { NATO_road_has_ipap = yes }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ipap_done_tt
+			has_country_flag = NATO_road_ipap
+		}
+	}
+}
+
+NATO_road_end_neutrality_available = {
+	NATO_gate_government_ok = yes
+	has_war = no
+	has_stability > 0.49
+	NATO_gate_sov_influence_clean = yes
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ipap_done_tt
+		has_country_flag = NATO_road_ipap
+	}
+}
+
+NATO_road_map_request_available = {
+	NATO_road_map_date = yes
+	NATO_gate_government_ok = yes
+	NOT = { is_in_faction_with = SOV }
+	NATO_gate_sov_influence_clean = yes
+	if = {
+		limit = { NATO_road_has_neutrality = yes }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_neutrality_ended_tt
+			has_country_flag = NATO_road_open
+		}
+	}
+	else = {
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_dialogue_done_tt
+			has_country_flag = NATO_road_open
+			NOT = { has_country_flag = NATO_road_dialogue_running }
+		}
+	}
+}
+
+NATO_road_partner_actionable = {
+	NOT = { has_war_with = PREV }
+	PREV = {
+		has_idea = NATO_member
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_trust_room_tt
+			NOT = { NATO_gate_trust_maxed = yes }
+		}
+	}
+}
+
+NATO_road_discussions_possible = {
+	NATO_road_partner_actionable = yes
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_road_open_tt
+		has_country_flag = NATO_road_open
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_discussions_new_tt
+		NOT = { has_country_flag = NATO_road_discussions_held_@PREV }
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_not_running_tt
+		NOT = { has_country_flag = NATO_road_discussions_wait_@PREV }
+	}
+}
+
+NATO_road_talks_opinion_ok = {
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_talks_opinion_tt
+		OR = {
+			PREV = { has_opinion = { target = PREV value > 4 } }
+			AND = {
+				PREV = { has_opinion = { target = PREV value > -1 } }
+				any_of = {
+					array = NATO_gate_partners
+					value = v
+					index = i
+					check_variable = { v = PREV.id }
+					check_variable = { NATO_gate_stance^i < 0 }
+				}
+			}
+		}
+	}
+}
+
+NATO_road_talks_possible = {
+	NATO_road_partner_actionable = yes
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_discussions_held_tt
+		has_country_flag = NATO_road_discussions_held_@PREV
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_talks_left_tt
+		NOT = { has_country_flag = NATO_road_talks_3_@PREV }
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_talks_wait_tt
+		NOT = { has_country_flag = NATO_road_talks_wait_@PREV }
+	}
+	NATO_road_talks_opinion_ok = yes
+}
+
+NATO_road_exercise_opinion_ok = {
+	has_opinion = { target = PREV value > -1 }
+	PREV = { has_opinion = { target = PREV value > 9 } }
+}
+
+NATO_road_exercise_possible = {
+	NATO_road_partner_actionable = yes
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_talks_held_tt
+		has_country_flag = NATO_road_talks_held_@PREV
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_exercises_left_tt
+		NOT = { has_country_flag = NATO_road_exercises_4_@PREV }
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_exercises_wait_tt
+		NOT = { has_country_flag = NATO_road_exercises_wait_@PREV }
+	}
+	NATO_road_exercise_opinion_ok = yes
+}
+
+NATO_road_corruption_drive_available = {
+	NATO_gate_government_ok = yes
+	has_war = no
+}
+
+NATO_road_multinational_available = {
+	custom_trigger_tooltip = {
+		tooltip = NATO_gate_mx_opinion_tt
+		all_of = {
+			array = NATO_gate_partners
+			value = v
+			index = i
+			OR = {
+				var:v = { NOT = { has_idea = NATO_member } }
+				AND = {
+					check_variable = { NATO_gate_stance^i < 0 }
+					var:v = { has_opinion = { target = ROOT value > 0 } }
+				}
+				var:v = { has_opinion = { target = ROOT value > 9 } }
+			}
+		}
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_gate_mx_experience_tt
+		NATO_gate_mx_experienced = yes
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_gate_multinational_cooldown_tt
+		NOT = { has_country_flag = NATO_gate_multinational_cooldown }
+	}
+}
+
+# Decisions of one country only.
+GEO_nato_pledge_available = {
+	NATO_gate_government_ok = yes
+	NOT = { GEO_nato_at_war = yes }
+	if = {
+		limit = { has_country_flag = GEO_flag_chose_atak }
+		has_completed_focus = GEO_tskinvali_attack
+	}
+}
+
+GEO_nato_carveout_available = {
+	NOT = { GEO_nato_at_war = yes }
+	custom_trigger_tooltip = {
+		tooltip = GEO_nato_pledge_done_tt
+		has_country_flag = GEO_nato_pledge
+	}
+	custom_trigger_tooltip = {
+		tooltip = GEO_nato_carveout_support_tt
+		check_variable = { NATO_gate_supporters > 2 }
+	}
+}
+
+MLV_nato_carveout_available = {
+	has_war = no
+	custom_trigger_tooltip = {
+		tooltip = MLV_nato_carveout_support_tt
+		check_variable = { NATO_gate_supporters > 2 }
+	}
+}
+
+NATO_road_normalise_turkey_available = {
+	NOT = { has_war_with = TUR }
+	NOT = { has_war_with = AZE }
+	has_stability > 0.39
+}
+
+# Member side: Ukraine or Poland while Russia is on the Road.
+NATO_road_expose_russia_visible = {
+	has_idea = NATO_member
+	country_exists = SOV
+	SOV = {
+		NOT = { has_idea = NATO_member }
+		has_country_flag = NATO_road_ipap
+	}
+	set_temp_variable = { gate_voter = THIS.id }
+	OR = {
+		NATO_russia_shared_country = yes
+		SOV = { NATO_gate_is_extra_opponent = yes }
+	}
+}
+
+NATO_road_expose_russia_available = {
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_expose_russia_ready_tt
+		OR = {
+			NOT = { has_country_flag = NATO_road_expose_russia_cooldown }
+			SOV = { any_enemy_country = { is_in_europe = yes } }
+		}
+	}
+}
+
+# The window is for a candidate that already has partners, and for the member that can expose Russia.
+NATO_road_ui_available = {
+	OR = {
+		AND = {
+			NATO_road_visible = yes
+			check_variable = { NATO_gate_partners^num > 0 }
+		}
+		AND = {
+			OR = {
+				original_tag = UKR
+				original_tag = POL
+			}
+			NATO_road_expose_russia_visible = yes
+		}
+	}
+}
+
+# Step ids: 1 IPAP, 2 Intensified Dialogue, 3 End Neutrality, 4 MAP request, 5 Aspirant, 6 Action Plan, 7 Ratification.
+# A step counts as done once any later one is, since some candidates started in the middle of the Road.
+NATO_road_ui_done_6 = {
+	OR = {
+		has_idea = NATO_member
+		has_country_flag = NATO_Accession_Voting
+	}
+}
+
+NATO_road_ui_done_5 = {
+	OR = {
+		has_country_flag = NATO_Aspirant
+		NATO_road_ui_done_6 = yes
+	}
+}
+
+NATO_road_ui_done_4 = {
+	OR = {
+		has_country_flag = NATO_gate_map_requested
+		NATO_road_ui_done_5 = yes
+	}
+}
+
+NATO_road_ui_done_2 = {
+	OR = {
+		has_country_flag = NATO_road_open
+		NATO_road_ui_done_4 = yes
+	}
+}
+
+NATO_road_ui_done_1 = {
+	OR = {
+		has_country_flag = NATO_road_ipap
+		NATO_road_ui_done_2 = yes
+	}
+}
+
+# Whether the button of the selected step can be pressed.
+NATO_road_ui_step_possible = {
+	if = {
+		limit = { check_variable = { NATO_road_ui_step = 1 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_1 = yes }
+		}
+		has_political_power > NATO_gate_cost_ipap
+		NATO_road_ipap_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 2 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_2 = yes }
+		}
+		has_political_power > NATO_gate_cost_dialogue
+		NATO_road_dialogue_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 3 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_2 = yes }
+		}
+		has_political_power > 150
+		NATO_road_end_neutrality_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 4 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_4 = yes }
+		}
+		has_political_power > NATO_gate_cost_map_request
+		NATO_road_map_request_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 5 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_5 = yes }
+		}
+		has_political_power > NATO_gate_cost_aspirant
+		NATO_become_aspirant_visible = yes
+		NATO_become_aspirant_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 6 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_6 = yes }
+		}
+		has_political_power > NATO_gate_cost_finish_map
+		NATO_finish_map_visible = yes
+		NATO_finish_map_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 8 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { has_country_flag = GEO_nato_pledge }
+		}
+		has_political_power > 99.999
+		original_tag = GEO
+		NATO_road_visible = yes
+		GEO_nato_war_branch_started = yes
+		GEO_nato_pledge_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 9 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_carveout_done = yes }
+		}
+		has_political_power > 249.999
+		NATO_road_visible = yes
+		NATO_road_ui_carveout_ready = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 10 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { has_country_flag = NATO_road_turkey_normalised }
+		}
+		has_political_power > 99.999
+		NATO_road_visible = yes
+		country_exists = TUR
+		NATO_road_normalise_turkey_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 11 } }
+		has_political_power > 49.999
+		NATO_road_expose_russia_visible = yes
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_cooldown_tt
+			NOT = { has_country_flag = NATO_road_ui_expose_wait }
+		}
+		NATO_road_expose_russia_available = yes
+	}
+	else = { always = no }
+}
+
+NATO_road_ui_carveout_done = {
+	OR = {
+		has_country_flag = GEO_nato_carveout
+		has_country_flag = MLV_nato_carveout
+	}
+}
+
+NATO_road_ui_carveout_ready = {
+	if = {
+		limit = { original_tag = GEO }
+		GEO_nato_occupation_active = yes
+		GEO_nato_carveout_available = yes
+	}
+	else = {
+		original_tag = MLV
+		MLV_nato_transnistria_open = yes
+		MLV_nato_carveout_available = yes
+	}
+}
+
+# The category button opens the Road to NATO window for a candidate still on the road,
+# and the membership window for everyone else.
+NATO_category_opens_road = {
+	NATO_road_ui_available = yes
+	NOT = { has_idea = NATO_member }
+	NOT = { has_country_flag = NATO_Accession_Voting }
+}
+
+NATO_category_visible = {
+	OR = {
+		NATO_window_russia_any = yes
+		NATO_road_ui_available = yes
+		has_idea = NATO_member
+		has_country_flag = NATO_Accession_Voting
+		NATO_membership_f35_visible = yes
+	}
+}
+
+# NATO membership window.
+NATO_membership_poland_brigade_visible = {
+	original_tag = USA
+	has_idea = NATO_member
+	NOT = { has_country_flag = USA_nato_brigade_poland_ordered }
+}
+
+NATO_membership_turkish_brigade_visible = {
+	original_tag = USA
+	has_idea = NATO_member
+	NOT = { has_country_flag = USA_nato_brigade_turkey_ordered }
+}
+
+# A candidate has the F-35 request in the Road to NATO window.
+NATO_membership_f35_visible = {
+	NOT = { original_tag = USA }
+	NATO_f35_request_visible = yes
+	NOT = { NATO_road_human_candidate = yes }
+}
+
+# THIS = the candidate, ROOT = the voting member.
+NATO_membership_can_ratify = {
+	has_country_flag = NATO_Accession_Voting
+	is_subject = no
+	ROOT = {
+		has_political_power > 19.999
+		custom_trigger_tooltip = {
+			tooltip = NATO_membership_not_ratified_tt
+			NOT = { has_country_flag = NATO_Ratified_@PREV }
+		}
+	}
+}
+
+# Countries that answer Russian pressure with the shared actions of the window.
+NATO_russia_shared_country = {
+	OR = {
+		original_tag = LIT
+		original_tag = LAT
+		original_tag = EST
+		original_tag = GEO
+		original_tag = MLV
+	}
+	NOT = { NATO_road_pro_russian_government = yes }
+}
+
+NATO_window_POL_antagonize_visible = {
+	has_country_flag = POL_start_baltic_plans_flag
+	NOT = {
+		OR = {
+			has_country_flag = POL_baltic_plans_failed_flag
+			AND = {
+				OR = {
+					LIT = { is_in_faction_with = POL }
+					LIT = { is_subject_of = POL }
+					LIT = { all_core_state = { is_fully_controlled_by = POL } }
+				}
+				OR = {
+					LAT = { is_in_faction_with = POL }
+					LAT = { is_subject_of = POL }
+					LAT = { all_core_state = { is_fully_controlled_by = POL } }
+				}
+				OR = {
+					EST = { is_in_faction_with = POL }
+					EST = { is_subject_of = POL }
+					EST = { all_core_state = { is_fully_controlled_by = POL } }
+				}
+			}
+		}
+	}
+}
+
+NATO_window_weaken_visible = {
+	country_exists = SOV
+	OR = {
+		NATO_russia_shared_country = yes
+		AND = {
+			original_tag = POL
+			UKR = { has_country_flag = POL_ukraine_cooperation }
+		}
+	}
+}
+
+NATO_window_antagonize_visible = {
+	country_exists = SOV
+	OR = {
+		NATO_russia_shared_country = yes
+		AND = {
+			original_tag = POL
+			has_completed_focus = POL_department_of_foreign_influence
+			NATO_window_POL_antagonize_visible = yes
+		}
+	}
+}
+
+NATO_window_lease_visible = {
+	original_tag = UKR
+	date < 2010.1.1
+	SOV = { owns_state = 1112 }
+	UKR_at_war_with_russia_or_proxies = no
+	NOT = { has_idea = NATO_member }
+	NOT = { has_country_flag = NATO_window_lease_used }
+}
+
+NATO_window_lease_available = {
+	NOT = { UKR_is_pro_east = yes }
+	owns_state = 669
+	NOT = { is_subject_of = SOV }
+	NOT = { is_in_faction_with = SOV }
+	NOT = { has_country_flag = UKR_sevastopol_demand_sent }
+}
+
+NATO_window_russia_any = {
+	OR = {
+		NATO_window_weaken_visible = yes
+		NATO_window_antagonize_visible = yes
+		NATO_road_expose_russia_visible = yes
+		NATO_window_lease_visible = yes
+	}
+}
+
+NATO_window_new_ally_visible = {
+	original_tag = POL
+	UKR = {
+		has_country_flag = POL_ukraine_cooperation
+		NOT = { has_idea = NATO_member }
+	}
+}
+
+NATO_window_new_ally_available = {
+	custom_trigger_tooltip = {
+		tooltip = POL_ukraine_94_TT
+		check_variable = { THIS.ukr > 94 }
+	}
+	UKR = {
+		has_war = no
+		NATO_gate_focus_ready = yes
+		custom_trigger_tooltip = {
+			tooltip = TT_OKAY_CORRUPTION
+			NOT = {
+				OR = {
+					has_idea = corruption_level_10
+					has_idea = corruption_level_09
+					has_idea = corruption_level_08
+					has_idea = corruption_level_07
+					has_idea = corruption_level_06
+				}
+			}
+		}
+		NOT = {
+			OR = {
+				has_government = communism
+				has_government = fascism
+			}
+		}
+	}
+}
+
+# A candidate waiting for our backing, filled by the events that reach an AI member on their own.
+NATO_window_support_offer_visible = {
+	check_variable = { NATO_support_offers^num > 0 }
+	var:NATO_support_offers^0 = { NOT = { has_idea = NATO_member } }
+}
+
+NATO_window_support_any = {
+	OR = {
+		NATO_window_new_ally_visible = yes
+		NATO_window_support_offer_visible = yes
+	}
+}
