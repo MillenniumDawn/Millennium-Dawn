@@ -1,0 +1,112 @@
+scripted_gui = {
+
+	shipyard_window_button_gui = {
+		context_type = player_context
+		parent_window_token = production_tab
+		window_name = "shipyard_window_button_container"
+
+		dirty = shipyard_ui_dirty_var
+
+		visible = {
+			is_ai = no
+			has_dynamic_modifier = { modifier = shipyard_crisis_modifier }
+		}
+
+		triggers = {
+			shipyard_window_button_glow_visible = { has_country_flag = shipyard_project_news }
+		}
+
+		effects = {
+			shipyard_window_button_click = { shipyard_window_toggle = yes }
+		}
+
+		ai_enabled = { always = no }
+	}
+
+	shipyard_dockyard_hover_gui = {
+		context_type = player_context
+		parent_window_token = production_tab
+		window_name = "shipyard_dockyard_hover_container"
+
+		dirty = shipyard_ui_dirty_var
+
+		visible = {
+			is_ai = no
+			has_dynamic_modifier = { modifier = shipyard_crisis_modifier }
+		}
+
+		ai_enabled = { always = no }
+	}
+
+	shipyard_window_gui = {
+		context_type = player_context
+		parent_window_token = production_tab
+		window_name = "shipyard_window"
+
+		dirty = shipyard_ui_dirty_var
+
+		visible = {
+			is_ai = no
+			has_country_flag = shipyard_window_open
+			has_dynamic_modifier = { modifier = shipyard_crisis_modifier }
+		}
+
+		# v is the project id
+		dynamic_lists = {
+			shipyard_project_grid = {
+				array = shipyard_projects
+				entry_container = "shipyard_project_entry"
+			}
+		}
+
+		triggers = {
+			shipyard_window_no_projects_visible = { original_tag = POL }
+			shipyard_project_bar_visible = { shipyard_project_is_running = yes }
+			shipyard_project_start_button_visible = {
+				shipyard_project_is_running = no
+				shipyard_project_is_completed = no
+			}
+			shipyard_project_start_button_click_enabled = { shipyard_project_can_start = yes }
+		}
+
+		effects = {
+			shipyard_window_close_click = { shipyard_window_toggle = yes }
+			shipyard_project_start_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: shipyard_window_gui project [?v] started"
+				if = {
+					limit = { shipyard_project_can_start = yes }
+					set_temp_variable = { shipyard_project = v }
+					shipyard_project_start = yes
+				}
+			}
+		}
+
+		properties = {
+			shipyard_window_bar = { frame = shipyard_crisis_level }
+			shipyard_project_icon = { image = "[shipyard_project_icon]" }
+			shipyard_project_bar = { frame = shipyard_project_fill^v }
+		}
+
+		ai_enabled = { always = no }
+	}
+
+	# Live hull costs next to the native filters in the naval equipment picker.
+	shipyard_production_readout = {
+		context_type = player_context
+		parent_window_name = production_equipment_window
+		window_name = "shipyard_production_readout_window"
+
+		dirty = shipyard_ui_dirty_var
+
+		visible = {
+			OR = {
+				has_country_flag = shipyard_facilities_active
+				check_variable = { shipyard_capital_locked = 1 }
+				check_variable = { shipyard_submarine_locked = 1 }
+				has_dynamic_modifier = { modifier = shipyard_crisis_modifier }
+			}
+		}
+
+		ai_enabled = { always = no }
+	}
+}

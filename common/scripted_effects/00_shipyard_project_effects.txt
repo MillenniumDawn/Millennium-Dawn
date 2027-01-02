@@ -1,0 +1,443 @@
+# Shipyard investments. The player runs them as projects in the Naval Industry window and the AI as decisions.
+# Project ids: 1 drydock modernization, 2 shipwright training, 3 allied maintenance (USA), 4 new dockyard,
+# 5 frigate slipways, 6 large slipway, 7 consolidation, 8 subsidy (4 to 8 UKR), 9 national project (TUR, RAJ, BRA, CAN, AST).
+
+shipyard_window_toggle = {
+	if = {
+		limit = { has_country_flag = shipyard_window_open }
+		clr_country_flag = shipyard_window_open
+		shipyard_update_dirty_variable = yes
+	}
+	else = {
+		set_country_flag = shipyard_window_open
+		clr_country_flag = shipyard_project_news
+		shipyard_recalc = yes
+	}
+}
+
+# Country scope. Prices, lengths and the list of projects shown to the player.
+shipyard_projects_refresh = {
+	if = {
+		limit = { is_ai = no }
+		# Index 0 stays unused, so array^id lines up.
+		resize_array = { shipyard_project_end = 10 }
+		resize_array = { shipyard_project_ready = 10 }
+		resize_array = { shipyard_project_date = 10 }
+		resize_array = { shipyard_project_cost = 10 }
+		resize_array = { shipyard_project_pp = 10 }
+		resize_array = { shipyard_project_days = 10 }
+		resize_array = { shipyard_project_pause = 10 }
+		resize_array = { shipyard_project_fill = 10 }
+		clear_array = shipyard_projects
+
+		if = {
+			limit = { NOT = { original_tag = POL } }
+			add_to_array = { shipyard_projects = 1 }
+			add_to_array = { shipyard_projects = 2 }
+			set_variable = { shipyard_project_cost^1 = shipyard_cost_drydock }
+			set_variable = { shipyard_project_pause^2 = 180 }
+			if = {
+				limit = {
+					OR = {
+						original_tag = USA
+						original_tag = SOV
+						original_tag = UKR
+					}
+				}
+				set_variable = { shipyard_project_pp^1 = 100 }
+				set_variable = { shipyard_project_days^1 = 180 }
+				set_variable = { shipyard_project_pp^2 = 75 }
+				set_variable = { shipyard_project_days^2 = 120 }
+			}
+			else = {
+				set_variable = { shipyard_project_pp^1 = 75 }
+				set_variable = { shipyard_project_days^1 = 360 }
+				set_variable = { shipyard_project_pp^2 = 50 }
+				set_variable = { shipyard_project_days^2 = 180 }
+			}
+		}
+		if = {
+			limit = { original_tag = USA }
+			add_to_array = { shipyard_projects = 3 }
+			set_variable = { shipyard_project_pp^3 = 100 }
+			set_variable = { shipyard_project_days^3 = 120 }
+			set_variable = { shipyard_project_pause^3 = 240 }
+		}
+		else_if = {
+			limit = { original_tag = UKR }
+			UKR_shipyard_projects_refresh = yes
+		}
+		else_if = {
+			limit = { shipyard_has_national_project = yes }
+			add_to_array = { shipyard_projects = 9 }
+			shipyard_national_project_refresh = yes
+		}
+
+		# Losing the site cancels the work and forfeits the payment.
+		if = {
+			limit = {
+				check_variable = { shipyard_project_end^6 > 0 }
+				NOT = { AND = { owns_state = 1086 controls_state = 1086 } }
+			}
+			set_variable = { shipyard_project_end^6 = 0 }
+		}
+		if = {
+			limit = {
+				check_variable = { shipyard_project_end^9 > 0 }
+				shipyard_holds_national_project_site = no
+			}
+			set_variable = { shipyard_project_end^9 = 0 }
+		}
+
+		for_each_loop = {
+			array = shipyard_projects
+			value = shipyard_project_shown
+			set_variable = { shipyard_project_fill^shipyard_project_shown = 0 }
+			if = {
+				limit = { check_variable = { shipyard_project_end^shipyard_project_shown > 0 } }
+				set_temp_variable = { shipyard_project_progress = global.num_days }
+				subtract_from_temp_variable = { shipyard_project_progress = shipyard_project_end^shipyard_project_shown }
+				divide_temp_variable = { shipyard_project_progress = shipyard_project_days^shipyard_project_shown }
+				multiply_temp_variable = { shipyard_project_progress = 100 }
+				add_to_temp_variable = { shipyard_project_progress = 100 }
+				clamp_temp_variable = { var = shipyard_project_progress min = 0 max = 100 }
+				set_variable = { shipyard_project_fill^shipyard_project_shown = shipyard_project_progress }
+			}
+		}
+	}
+}
+
+UKR_shipyard_projects_refresh = {
+	add_to_array = { shipyard_projects = 4 }
+	if = {
+		limit = { check_variable = { ukr_yard_tier = 2 } }
+		add_to_array = { shipyard_projects = 5 }
+	}
+	if = {
+		limit = { check_variable = { ukr_yard_tier < 4 } }
+		add_to_array = { shipyard_projects = 6 }
+	}
+	add_to_array = { shipyard_projects = 7 }
+	add_to_array = { shipyard_projects = 8 }
+	set_variable = { shipyard_project_cost^4 = ukr_cost_dockyard }
+	set_variable = { shipyard_project_pp^4 = 60 }
+	set_variable = { shipyard_project_days^4 = 120 }
+	set_variable = { shipyard_project_pause^4 = 90 }
+	set_variable = { shipyard_project_cost^5 = ukr_cost_frigate }
+	set_variable = { shipyard_project_pp^5 = 100 }
+	set_variable = { shipyard_project_days^5 = 300 }
+	set_variable = { shipyard_project_cost^6 = ukr_cost_large }
+	set_variable = { shipyard_project_pp^6 = 150 }
+	set_variable = { shipyard_project_days^6 = 540 }
+	set_variable = { shipyard_project_cost^7 = ukr_cost_consolidation }
+	set_variable = { shipyard_project_pp^7 = 100 }
+	set_variable = { shipyard_project_days^7 = 150 }
+	set_variable = { shipyard_project_pause^7 = 180 }
+	set_variable = { shipyard_project_cost^8 = ukr_cost_subsidy }
+	set_variable = { shipyard_project_pp^8 = 75 }
+	set_variable = { shipyard_project_days^8 = 365 }
+	set_variable = { shipyard_project_pause^8 = 365 }
+}
+
+shipyard_national_project_refresh = {
+	set_variable = { shipyard_project_cost^9 = 6 }
+	set_variable = { shipyard_project_pp^9 = 50 }
+	set_variable = { shipyard_project_days^9 = 720 }
+	if = {
+		limit = { original_tag = TUR }
+		set_variable = { shipyard_project_cost^9 = 3 }
+		set_variable = { shipyard_project_pp^9 = 60 }
+		set_variable = { shipyard_project_days^9 = 540 }
+	}
+	else_if = {
+		limit = { original_tag = BRA }
+		set_variable = { shipyard_project_pp^9 = 75 }
+		set_variable = { shipyard_project_days^9 = 1080 }
+	}
+	else_if = {
+		limit = { original_tag = CAN }
+		set_variable = { shipyard_project_cost^9 = 20 }
+		set_variable = { shipyard_project_pp^9 = 75 }
+	}
+	else_if = {
+		limit = { original_tag = AST }
+		set_variable = { shipyard_project_days^9 = 540 }
+	}
+}
+
+# Country scope. Takes the project id in the temp variable shipyard_project.
+shipyard_project_start = {
+	set_temp_variable = { shipyard_project_length = shipyard_project_days^shipyard_project }
+	set_temp_variable = { shipyard_project_pp_change = shipyard_project_pp^shipyard_project }
+	multiply_temp_variable = { shipyard_project_pp_change = -1 }
+	add_political_power = shipyard_project_pp_change
+	if = {
+		limit = { check_variable = { shipyard_project_cost^shipyard_project > 0 } }
+		set_temp_variable = { treasury_change = shipyard_project_cost^shipyard_project }
+		multiply_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+	}
+	set_variable = { shipyard_project_end^shipyard_project = global.num_days }
+	add_to_variable = { shipyard_project_end^shipyard_project = shipyard_project_length }
+	shipyard_project_set_date = yes
+	if = {
+		limit = { check_variable = { shipyard_project = 3 } }
+		add_dynamic_modifier = { modifier = USA_shipyard_allied_maintenance_modifier days = 120 }
+	}
+	else_if = {
+		limit = { check_variable = { shipyard_project = 8 } }
+		increase_corruption = yes
+		add_dynamic_modifier = { modifier = UKR_shipyard_subsidy_modifier days = 365 }
+	}
+	country_event = { id = md_shipyard.3 days = shipyard_project_length }
+	shipyard_recalc = yes
+}
+
+# Takes shipyard_project and shipyard_project_length. One unit of global.date is 100,000 hours, so a day is 0.00024.
+shipyard_project_set_date = {
+	set_temp_variable = { shipyard_project_day = shipyard_project_length }
+	multiply_temp_variable = { shipyard_project_day = 0.00024 }
+	add_to_temp_variable = { shipyard_project_day = global.date }
+	set_variable = { shipyard_project_date^shipyard_project = shipyard_project_day }
+}
+
+# Fired by md_shipyard.3. A canceled project has no end day, so its event finds nothing to finish.
+shipyard_projects_finish = {
+	for_loop_effect = {
+		start = 1
+		end = 10
+		value = shipyard_project
+		if = {
+			limit = {
+				check_variable = { shipyard_project_end^shipyard_project > 0 }
+				NOT = { check_variable = { shipyard_project_end^shipyard_project > global.num_days } }
+			}
+			set_variable = { shipyard_project_end^shipyard_project = 0 }
+			set_temp_variable = { shipyard_project_length = shipyard_project_pause^shipyard_project }
+			set_variable = { shipyard_project_ready^shipyard_project = global.num_days }
+			add_to_variable = { shipyard_project_ready^shipyard_project = shipyard_project_length }
+			shipyard_project_set_date = yes
+			set_country_flag = shipyard_project_news
+			shipyard_project_complete = yes
+		}
+	}
+	shipyard_recalc = yes
+}
+
+# Takes the project id in the temp variable shipyard_project.
+shipyard_project_complete = {
+	if = {
+		limit = { check_variable = { shipyard_project = 1 } }
+		shipyard_modernization_complete = yes
+	}
+	else_if = {
+		limit = { check_variable = { shipyard_project = 2 } }
+		shipyard_training_complete = yes
+	}
+	else_if = {
+		limit = { check_variable = { shipyard_project = 4 } }
+		UKR_yard_dockyard_complete = yes
+	}
+	else_if = {
+		limit = { check_variable = { shipyard_project = 5 } }
+		UKR_yard_tier_up = yes
+	}
+	else_if = {
+		limit = { check_variable = { shipyard_project = 6 } }
+		UKR_yard_large_slipway_complete = yes
+	}
+	else_if = {
+		limit = { check_variable = { shipyard_project = 7 } }
+		UKR_yard_consolidate_complete = yes
+	}
+	else_if = {
+		limit = { check_variable = { shipyard_project = 8 } }
+		UKR_yard_subsidy_complete = yes
+	}
+	else_if = {
+		limit = { check_variable = { shipyard_project = 9 } }
+		shipyard_national_project_complete = yes
+	}
+}
+
+shipyard_modernization_complete = {
+	if = {
+		limit = { shipyard_is_recovering = yes }
+		add_to_variable = { shipyard_drydock_stage = 1 }
+		shipyard_recalc = yes
+	}
+	else = { shipyard_drydock_complete = yes }
+}
+
+shipyard_training_complete = {
+	if = {
+		limit = { shipyard_is_recovering = yes }
+		add_to_variable = { shipyard_workforce_stage = 1 }
+		shipyard_recalc = yes
+	}
+	else = { shipyard_workforce_complete = yes }
+}
+
+shipyard_national_project_complete = {
+	if = {
+		limit = { shipyard_holds_national_project_site = yes }
+		set_country_flag = shipyard_national_project_done
+		set_temp_variable = { shipyard_crisis_change = -8 }
+		if = {
+			limit = { original_tag = TUR }
+			155 = { shipyard_build_submarine_hall = yes }
+			set_temp_variable = { shipyard_crisis_change = -5 }
+		}
+		else_if = {
+			limit = { original_tag = RAJ }
+			471 = { shipyard_build_submarine_hall = yes }
+		}
+		else_if = {
+			limit = { original_tag = BRA }
+			883 = { shipyard_build_submarine_hall = yes }
+			set_temp_variable = { shipyard_crisis_change = -6 }
+		}
+		else_if = {
+			limit = { original_tag = CAN }
+			760 = { shipyard_build_large_slipway = yes }
+		}
+		else_if = {
+			limit = { original_tag = AST }
+			745 = { shipyard_build_submarine_hall = yes }
+		}
+		shipyard_change_crisis = yes
+	}
+}
+
+# Country scope. Hull surcharges shown to the player in the Naval Industry window and the ship picker.
+shipyard_hull_costs_refresh = {
+	if = {
+		limit = { is_ai = no }
+		# Start from the same per-step rates as the shipyard equipment effects.
+		set_variable = { shipyard_cost_small = 0.01 }
+		set_variable = { shipyard_cost_frigate = 0.02 }
+		set_variable = { shipyard_cost_destroyer = 0.03 }
+		set_variable = { shipyard_cost_heavy = 0.04 }
+		set_variable = { shipyard_cost_helicopter = 0.05 }
+		set_variable = { shipyard_cost_carrier = 0.05 }
+		set_variable = { shipyard_cost_attack_sub = 0.04 }
+		set_variable = { shipyard_cost_missile_sub = 0.05 }
+		if = {
+			limit = { original_tag = UKR }
+			set_variable = { shipyard_cost_small = 0.03 }
+			set_variable = { shipyard_cost_frigate = 0.03 }
+			set_variable = { shipyard_cost_destroyer = 0.04 }
+			set_variable = { shipyard_cost_heavy = 0.05 }
+			set_variable = { shipyard_cost_carrier = 0.06 }
+			set_variable = { shipyard_cost_attack_sub = 0.05 }
+			set_variable = { shipyard_cost_missile_sub = 0.06 }
+		}
+		else_if = {
+			limit = { original_tag = SOV }
+			set_variable = { shipyard_cost_destroyer = 0.05 }
+			set_variable = { shipyard_cost_heavy = 0.05 }
+			set_variable = { shipyard_cost_helicopter = 0.06 }
+			set_variable = { shipyard_cost_carrier = 0.06 }
+			set_variable = { shipyard_cost_attack_sub = 0.03 }
+			set_variable = { shipyard_cost_missile_sub = 0.04 }
+		}
+		else_if = {
+			limit = { original_tag = TUR }
+			set_variable = { shipyard_cost_destroyer = 0.04 }
+			set_variable = { shipyard_cost_heavy = 0.06 }
+			set_variable = { shipyard_cost_helicopter = 0.06 }
+			set_variable = { shipyard_cost_carrier = 0.07 }
+			set_variable = { shipyard_cost_attack_sub = 0.02 }
+			set_variable = { shipyard_cost_missile_sub = 0.06 }
+		}
+		else_if = {
+			limit = { original_tag = CHI }
+			set_variable = { shipyard_cost_destroyer = 0.02 }
+			set_variable = { shipyard_cost_helicopter = 0.04 }
+			set_variable = { shipyard_cost_carrier = 0.06 }
+			set_variable = { shipyard_cost_attack_sub = 0.02 }
+			set_variable = { shipyard_cost_missile_sub = 0.04 }
+		}
+		else_if = {
+			limit = { original_tag = JAP }
+			set_variable = { shipyard_cost_frigate = 0.01 }
+			set_variable = { shipyard_cost_destroyer = 0.01 }
+			set_variable = { shipyard_cost_heavy = 0.03 }
+			set_variable = { shipyard_cost_helicopter = 0.02 }
+			set_variable = { shipyard_cost_attack_sub = 0.01 }
+			set_variable = { shipyard_cost_missile_sub = 0.06 }
+		}
+		else_if = {
+			limit = { original_tag = KOR }
+			set_variable = { shipyard_cost_frigate = 0.01 }
+			set_variable = { shipyard_cost_helicopter = 0.03 }
+			set_variable = { shipyard_cost_carrier = 0.06 }
+			set_variable = { shipyard_cost_attack_sub = 0.02 }
+		}
+
+		multiply_variable = { shipyard_cost_small = shipyard_eq_steps }
+		multiply_variable = { shipyard_cost_frigate = shipyard_eq_steps }
+		multiply_variable = { shipyard_cost_destroyer = shipyard_eq_steps }
+		multiply_variable = { shipyard_cost_heavy = shipyard_eq_steps }
+		multiply_variable = { shipyard_cost_helicopter = shipyard_eq_steps }
+		multiply_variable = { shipyard_cost_carrier = shipyard_eq_steps }
+		multiply_variable = { shipyard_cost_attack_sub = shipyard_eq_steps }
+		multiply_variable = { shipyard_cost_missile_sub = shipyard_eq_steps }
+		set_variable = { shipyard_cost_cruiser = shipyard_cost_heavy }
+
+		if = {
+			limit = { original_tag = UKR has_dynamic_modifier = { modifier = shipyard_crisis_modifier } }
+			add_to_variable = { shipyard_cost_small = 0.05 }
+			add_to_variable = { shipyard_cost_frigate = 0.1 }
+			add_to_variable = { shipyard_cost_destroyer = 0.3 }
+			add_to_variable = { shipyard_cost_heavy = 0.5 }
+			add_to_variable = { shipyard_cost_helicopter = 0.5 }
+			add_to_variable = { shipyard_cost_carrier = 0.6 }
+			add_to_variable = { shipyard_cost_attack_sub = 0.5 }
+			add_to_variable = { shipyard_cost_missile_sub = 0.6 }
+			add_to_variable = { shipyard_cost_cruiser = 0.5 }
+			if = {
+				limit = { check_variable = { ukr_yard_tier < 3 } }
+				add_to_variable = { shipyard_cost_frigate = 2.0 }
+			}
+			if = {
+				limit = { check_variable = { ukr_yard_tier < 4 } }
+				add_to_variable = { shipyard_cost_destroyer = 2.0 }
+			}
+		}
+		if = {
+			limit = { check_variable = { POL_shipyard_destroyer_penalty = 1 } }
+			add_to_variable = { shipyard_cost_destroyer = 1.0 }
+		}
+
+		if = {
+			limit = { check_variable = { shipyard_capital_locked = 1 } }
+			add_to_variable = { shipyard_cost_cruiser = 2.0 }
+			add_to_variable = { shipyard_cost_heavy = 3.0 }
+			add_to_variable = { shipyard_cost_carrier = 3.0 }
+			if = {
+				limit = { original_tag = POL }
+				add_to_variable = { shipyard_cost_helicopter = 0.5 }
+			}
+			else = { add_to_variable = { shipyard_cost_helicopter = 2.0 } }
+		}
+		if = {
+			limit = { check_variable = { shipyard_submarine_locked = 1 } }
+			add_to_variable = { shipyard_cost_missile_sub = 3.0 }
+		}
+		add_to_variable = { shipyard_cost_destroyer = { value = shipyard_slipway_discount_steps multiply = -0.15 } }
+		add_to_variable = { shipyard_cost_cruiser = { value = shipyard_slipway_discount_steps multiply = -0.07 } }
+		add_to_variable = { shipyard_cost_heavy = { value = shipyard_slipway_discount_steps multiply = -0.07 } }
+		add_to_variable = { shipyard_cost_helicopter = { value = shipyard_slipway_discount_steps multiply = -0.07 } }
+		add_to_variable = { shipyard_cost_carrier = { value = shipyard_slipway_discount_steps multiply = -0.07 } }
+		add_to_variable = { shipyard_cost_attack_sub = { value = shipyard_hall_discount_steps multiply = -0.15 } }
+		add_to_variable = { shipyard_cost_missile_sub = { value = shipyard_hall_discount_steps multiply = -0.07 } }
+
+		set_variable = { shipyard_cost_corvette = shipyard_cost_small }
+		if = {
+			limit = { original_tag = USA }
+			add_to_variable = { shipyard_cost_frigate = { value = USA_shipyard_frigate_steps multiply = 0.05 } }
+			add_to_variable = { shipyard_cost_corvette = { value = USA_shipyard_corvette_steps multiply = 0.05 } }
+		}
+	}
+}

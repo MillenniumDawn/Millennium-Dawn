@@ -1,0 +1,266 @@
+shipyard_recovery_category = {
+
+	UKR_shipyard_drydock_modernization = {
+		icon = GFX_decision_shipyard_drydock
+
+		allowed = { original_tag = UKR }
+
+		available = { check_variable = { shipyard_drydock_stage < 5 } }
+
+		custom_cost_trigger = {
+			check_variable = { var = treasury value = shipyard_cost_drydock compare = greater_than_or_equals }
+			has_political_power > 99
+		}
+		custom_cost_text = shipyard_drydock_cost_pp_100
+		ai_hint_pp_cost = 100
+
+		days_remove = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_shipyard_drydock_modernization"
+			add_political_power = -100
+			shipyard_pay_drydock = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_shipyard_drydock_modernization"
+			shipyard_drydock_complete = yes
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 check_variable = { shipyard_crisis_level < 20 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_shipyard_workforce_training = {
+		icon = GFX_decision_shipyard_workforce
+
+		allowed = { original_tag = UKR }
+
+		cost = 75
+
+		available = { check_variable = { shipyard_workforce_stage < 3 } }
+
+		days_remove = 120
+		days_re_enable = 180
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_shipyard_workforce_training"
+			shipyard_workforce_complete = yes
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = { factor = 0 check_variable = { shipyard_crisis_level < 20 } }
+		}
+	}
+
+	UKR_yard_restore_dockyard = {
+		icon = GFX_decision_shipyard_drydock
+
+		allowed = { original_tag = UKR }
+
+		available = { NOT = { check_variable = { shipyard_dockyards > shipyard_effective_dockyards } } }
+
+		custom_cost_trigger = {
+			check_variable = { treasury > ukr_cost_dockyard }
+			has_political_power > 59
+		}
+		custom_cost_text = UKR_shipyard_dockyard_cost
+		ai_hint_pp_cost = 60
+
+		days_remove = 120
+		days_re_enable = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_yard_restore_dockyard"
+			add_political_power = -60
+			set_temp_variable = { treasury_change = ukr_cost_dockyard }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_yard_restore_dockyard"
+			UKR_yard_dockyard_complete = yes
+		}
+
+		ai_will_do = {
+			base = 8
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_yard_restore_frigate_slipways = {
+		icon = GFX_decision_shipyard_construction
+
+		allowed = { original_tag = UKR }
+
+		visible = { check_variable = { ukr_yard_tier = 2 } }
+
+		available = { check_variable = { shipyard_crisis_level < 80 } }
+
+		custom_cost_trigger = {
+			check_variable = { treasury > ukr_cost_frigate }
+			has_political_power > 99
+		}
+		custom_cost_text = UKR_shipyard_frigate_cost
+		ai_hint_pp_cost = 100
+
+		days_remove = 300
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_yard_restore_frigate_slipways"
+			add_political_power = -100
+			set_temp_variable = { treasury_change = ukr_cost_frigate }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_yard_restore_frigate_slipways"
+			UKR_yard_tier_up = yes
+		}
+
+		ai_will_do = {
+			base = 8
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_yard_restore_large_slipways = {
+		icon = GFX_decision_shipyard_construction
+
+		allowed = { original_tag = UKR }
+
+		visible = { check_variable = { ukr_yard_tier = 3 } }
+
+		available = {
+			check_variable = { shipyard_crisis_level < 60 }
+			check_variable = { shipyard_consolidation_stage > 0 }
+			owns_state = 1086
+			controls_state = 1086
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > ukr_cost_large }
+			has_political_power > 149
+		}
+		custom_cost_text = UKR_shipyard_large_cost
+		ai_hint_pp_cost = 150
+
+		days_remove = 540
+
+		cancel_trigger = { NOT = { AND = { owns_state = 1086 controls_state = 1086 } } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_yard_restore_large_slipways"
+			add_political_power = -150
+			set_temp_variable = { treasury_change = ukr_cost_large }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_yard_restore_large_slipways"
+			UKR_yard_large_slipway_complete = yes
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_yard_subsidize_shipbuilding = {
+		icon = GFX_decision_shipyard_subsidy
+
+		allowed = { original_tag = UKR }
+
+		custom_cost_trigger = {
+			check_variable = { treasury > ukr_cost_subsidy }
+			has_political_power > 74
+		}
+		custom_cost_text = UKR_shipyard_subsidy_cost
+		ai_hint_pp_cost = 75
+
+		days_remove = 365
+		days_re_enable = 365
+
+		modifier = {
+			industrial_capacity_dockyard = 0.1
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_yard_subsidize_shipbuilding"
+			add_political_power = -75
+			set_temp_variable = { treasury_change = ukr_cost_subsidy }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			increase_corruption = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_yard_subsidize_shipbuilding"
+			UKR_yard_subsidy_complete = yes
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = { factor = 0 check_variable = { shipyard_crisis_level < 25 } }
+			modifier = {
+				factor = 0
+				OR = {
+					has_idea = corruption_level_08
+					has_idea = corruption_level_09
+					has_idea = corruption_level_10
+				}
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_yard_consolidate_shipyards = {
+		icon = GFX_decision_shipyard_consolidation
+
+		allowed = { original_tag = UKR }
+
+		available = { check_variable = { shipyard_consolidation_stage < 3 } }
+
+		custom_cost_trigger = {
+			check_variable = { treasury > ukr_cost_consolidation }
+			has_political_power > 99
+		}
+		custom_cost_text = UKR_shipyard_consolidation_cost
+		ai_hint_pp_cost = 100
+
+		days_remove = 150
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_yard_consolidate_shipyards"
+			add_political_power = -100
+			set_temp_variable = { treasury_change = ukr_cost_consolidation }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_yard_consolidate_shipyards"
+			UKR_yard_consolidate_complete = yes
+		}
+
+		ai_will_do = {
+			base = 7
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
