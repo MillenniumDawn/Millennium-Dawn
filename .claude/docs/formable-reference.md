@@ -301,7 +301,9 @@ New decision formable:
    commit on any ungated site. Never set flags, the idea, or a commit in a
    `remove_effect`.
 5. Editing an `update_flag` state list means updating the size literal at every gate
-   and commit site, including the Spain focus for IBR.
+   and commit site, including the Spain focus for IBR. Also update the state array in
+   `set_buy_core_state_arrays`, which feeds the live tooltip count, and the "X of Y"
+   numbers in `<TAG>_integrate_trigger_tt` and `<TAG>_update_flag_tt`.
 6. If an EU guard hides the `update_flag`, AI-block `integrate_start` under the same
    condition and extend the exemption to any fallback formable.
 

@@ -106,6 +106,7 @@ _VARIANT_SOURCE_PATTERNS = [
     "common/decisions/*.txt",
     "common/special_projects/*.txt",
     "common/scripted_effects/*.txt",
+    "common/military_industrial_organization/**/*.txt",
 ]
 _NAMED_VARIANT_CONSUMER_PATTERNS = _VARIANT_SOURCE_PATTERNS + [
     "history/units/*.txt",
@@ -114,7 +115,6 @@ _NAMED_VARIANT_CONSUMER_PATTERNS = _VARIANT_SOURCE_PATTERNS + [
     "common/resistance_compliance_modifiers/*.txt",
     "common/scripted_guis/**/*.txt",
     "common/ideas/**/*.txt",
-    "common/military_industrial_organization/**/*.txt",
 ]
 _VARIANT_SOURCE_ROOTS = (
     "history/countries/",
@@ -123,6 +123,7 @@ _VARIANT_SOURCE_ROOTS = (
     "common/decisions/",
     "common/special_projects/",
     "common/scripted_effects/",
+    "common/military_industrial_organization/",
 )
 _DLC_PATH_CONSTRAINTS = (
     ("_bba.txt", "By Blood Alone", True),
@@ -807,6 +808,23 @@ def _blocks_at_offset(nodes: List[Dict], offset: int) -> List[int]:
     return [] if index == -1 else [index, *_ancestors(nodes, index)]
 
 
+def _preceding_if_siblings(nodes: List[Dict[str, Any]], index: int) -> List[Dict]:
+    """The if/else_if blocks written right before an else, nearest first."""
+    parent = nodes[index]["parent"]
+    siblings = (
+        nodes[parent]["children"]
+        if parent != -1
+        else [i for i, candidate in enumerate(nodes) if candidate["parent"] == -1]
+    )
+    position = siblings.index(index) if index in siblings else 0
+    previous = []
+    for sibling in reversed(siblings[:position]):
+        if nodes[sibling]["label"] not in {"if", "else_if"}:
+            break
+        previous.append(nodes[sibling])
+    return previous
+
+
 def _dlc_context(
     text: str,
     nodes: List[Dict[str, Any]],
@@ -823,6 +841,7 @@ def _dlc_context(
                     child in chain_set
                     and nodes[child]["label"] in {"else", "else_if"}
                     and nodes[child]["parent"] == index
+                    and not _preceding_if_siblings(nodes, child)
                     for child in chain_set
                 )
                 if not is_else_branch:
@@ -833,24 +852,9 @@ def _dlc_context(
                         return None
             elif node["label"] in {"else", "else_if"}:
                 parent = node["parent"]
-                if parent != -1 and nodes[parent]["label"] == "if":
+                previous = _preceding_if_siblings(nodes, index)
+                if not previous and parent != -1 and nodes[parent]["label"] == "if":
                     previous = [nodes[parent]]
-                else:
-                    siblings = (
-                        nodes[parent]["children"]
-                        if parent != -1
-                        else [
-                            i
-                            for i, candidate in enumerate(nodes)
-                            if candidate["parent"] == -1
-                        ]
-                    )
-                    position = siblings.index(index) if index in siblings else 0
-                    previous = []
-                    for sibling in reversed(siblings[:position]):
-                        if nodes[sibling]["label"] not in {"if", "else_if"}:
-                            break
-                        previous.append(nodes[sibling])
                 for prior in previous:
                     gate = _if_dlc_gate(text, prior)
                     if gate:

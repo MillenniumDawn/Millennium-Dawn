@@ -16,6 +16,8 @@ Rules from .claude/docs/mio-reference.md:
   * trait prerequisites have a compatible build through the included tree
   * on_complete blocks are never empty (they need expenditure_for_mio_upgrade
     = yes or custom effects)
+  * standard upgrade payments run in MIO scope and match the availability and
+    zero-weight AI guards, including when an inherited trait is overridden
   * tree_header_text uses a localisation key, never a literal quoted string
   * tree header keys and trait/initial_trait names resolve to an English
     localisation key (TAG_<key> fallback included)
@@ -64,6 +66,9 @@ from shared_utils import (
     blank_quoted_strings,
     find_unquoted_block_end,
     get_staged_files,
+    iter_direct_child_blocks,
+    iter_statement_ops,
+    iter_statements,
     list_files,
     validation_config,
 )
@@ -118,6 +123,46 @@ INITIAL_TRAIT_NAME_RE = re.compile(
 )
 POSITION_X_RE = re.compile(r"position\s*=\s*\{\s*x\s*=\s*(-?\d+)")
 ON_COMPLETE_RE = re.compile(r"on_complete\s*=\s*\{([^{}]*)\}")
+
+_STANDARD_MIO_PAYMENT = "expenditure_for_mio_upgrade"
+_MEDIUM_MIO_PAYMENT = "expenditure_medium_for_mio_upgrade"
+_LARGE_MIO_PAYMENT = "expenditure_large_for_mio_upgrade"
+_MIO_PAYMENT_GUARDS = {
+    (_STANDARD_MIO_PAYMENT,): "mio_standard_upgrade_available",
+    (_MEDIUM_MIO_PAYMENT,): "mio_medium_upgrade_available",
+    (_LARGE_MIO_PAYMENT,): "mio_large_upgrade_available",
+    (
+        _MEDIUM_MIO_PAYMENT,
+        _STANDARD_MIO_PAYMENT,
+    ): "mio_medium_then_standard_upgrade_available",
+    (
+        _STANDARD_MIO_PAYMENT,
+        _STANDARD_MIO_PAYMENT,
+    ): "mio_two_standard_upgrades_available",
+}
+_MIO_PAYMENT_EFFECTS = frozenset(
+    effect for charges in _MIO_PAYMENT_GUARDS for effect in charges
+)
+_DIRECT_TREASURY_PAYMENTS = frozenset(
+    {
+        "charge_mio_upgrade",
+        "small_expenditure",
+        "medium_expenditure",
+        "large_expenditure",
+    }
+)
+_TREASURY_DEBIT_RE = re.compile(
+    r"\s*(?:treasury_change|var\s*=\s*treasury_change\s+value)\s*=\s*"
+    r"(?:-(\d*\.?\d+)|"
+    r"\{\s*value\s*=\s*gdp_total\s+multiply\s*=\s*-(\d*\.?\d+)\s*\})\s*"
+)
+_MIO_GUARD_CALL_RE = re.compile(
+    r"\b(?:" + "|".join(_MIO_PAYMENT_GUARDS.values()) + r")\s*=\s*(?:yes|no)\b"
+)
+_MIO_TRAIT_BLOCK_RE = re.compile(r"\b(trait|add_trait|override_trait)\s*=\s*\{")
+_MIO_OVERRIDE_RE = re.compile(r"\b(override_trait)\s*=\s*\{")
+_MIO_UPGRADE_FIELDS = frozenset({"on_complete", "available", "ai_will_do"})
+_ZERO_FACTOR_RE = re.compile(r"-?0+(?:\.0+)?")
 
 # Trait-grid geometry: trait identity (token), position (absolute or relative to
 # another trait's position), parents, and mutual exclusivity. All parents and
@@ -410,6 +455,67 @@ def _parse_org_traits(body: str, keyword: str = "trait") -> Dict[str, _Trait]:
         if existing is not trait:
             existing.ambiguous = True
     return traits
+
+
+def _mio_upgrade_fields(statements, inherited=None) -> dict[str, str]:
+    fields = dict(inherited or {})
+    for key, _, block in statements:
+        if key == "delete_included_values" and block is not None:
+            for deleted in block.split():
+                fields.pop(deleted, None)
+    fields.update(
+        (key, block)
+        for key, _, block in statements
+        if key in _MIO_UPGRADE_FIELDS and block is not None
+    )
+    return fields
+
+
+def _mio_upgrade_payments(body: str, direct: bool = True):
+    """Yield each recognized payment and whether it runs unconditionally in MIO scope."""
+    debit = False
+    for key, op, value, block in iter_statement_ops(body):
+        if op == "=" and value == "yes":
+            if key in _MIO_PAYMENT_EFFECTS:
+                yield key, direct
+            elif key in _DIRECT_TREASURY_PAYMENTS or (
+                key == "modify_treasury_effect" and debit
+            ):
+                yield key, False
+        elif block is not None and key not in {"effect_tooltip", "limit"}:
+            if "treasury_change" in block:
+                # Only a known debit in this block can establish the sign at settlement.
+                amount = _TREASURY_DEBIT_RE.fullmatch(block)
+                debit = (
+                    key == "set_temp_variable"
+                    and op == "="
+                    and amount is not None
+                    and float(amount[1] or amount[2]) > 0
+                )
+            yield from _mio_upgrade_payments(block, direct and key == "hidden_effect")
+
+
+def _mio_ai_weight_guard(body: str, guard: str) -> bool:
+    # Weight operations run in script order. A later base or add can restore weight.
+    for key, _, block in reversed(list(iter_statements(body))):
+        if key in {"base", "add"}:
+            break
+        if key != "modifier" or block is None:
+            continue
+        conditions = list(iter_statement_ops(block))
+        if any(name in {"base", "add"} for name, _, _, _ in conditions):
+            break
+        if len(conditions) != 2 or (guard, "=", "no", None) not in conditions:
+            continue
+        if any(
+            name == "factor"
+            and op == "="
+            and value
+            and _ZERO_FACTOR_RE.fullmatch(value)
+            for name, op, value, _ in conditions
+        ):
+            return True
+    return False
 
 
 _Builds = set[frozenset[str]]
@@ -752,6 +858,7 @@ class Validator(BaseValidator):
                 self._check_trait_geometry(org_id, body, rel, body_offset)
                 self._check_org_modifier_range(body, rel, body_offset)
                 self._check_on_complete(body, rel, body_offset)
+                self._check_mio_upgrade_affordability(body, rel, body_offset)
                 self._check_header_text(org_id, body, rel, body_offset, loc_keys)
                 self._check_trait_localisation(org_id, body, rel, body_offset, loc_keys)
                 self._check_org_trait_bonuses(org_id, body, rel, body_offset, equipment)
@@ -1061,6 +1168,9 @@ class Validator(BaseValidator):
                 offset = universe[path][0].count("\n", 0, start)
                 local = self._local_traits(body, self._trait_index())
                 self._check_trait_reachability(org, body, rel, offset, local, set())
+                self._check_mio_upgrade_affordability(
+                    body, rel, offset, overrides_only=True
+                )
 
     def _check_trait_reachability(self, org_id, body, rel, body_offset, local, blocked):
         added = _parse_org_traits(body, "add_trait")
@@ -1600,6 +1710,124 @@ class Validator(BaseValidator):
                 "on-complete-empty",
                 "on_complete is empty; add expenditure_for_mio_upgrade = yes "
                 "or custom effects",
+                rel,
+                line,
+            )
+
+    def _included_mio_upgrade_fields(self, body: str, token: str) -> dict[str, str]:
+        ancestors = []
+        seen = set()
+        statements = list(iter_statements(body))
+        while include := next(
+            (value for key, value, _ in statements if key == "include"), None
+        ):
+            if include in seen or include not in self._org_bodies:
+                break
+            seen.add(include)
+            ancestor = blank_quoted_strings(self._org_bodies[include]).partition("{")[
+                2
+            ][:-1]
+            statements = list(iter_statements(ancestor))
+            ancestors.append(statements)
+
+        fields: dict[str, str] = {}
+        for statements in reversed(ancestors):
+            for key, _, block in statements:
+                if block is None:
+                    continue
+                if key == "delete_included_values" and "trait" in block.split():
+                    fields.clear()
+                if key == "remove_trait" and token in block.split():
+                    fields.clear()
+            for key, _, block in statements:
+                if key not in {"trait", "override_trait", "add_trait"} or block is None:
+                    continue
+                match = next(_trait_fields(block, TOKEN_RE), None)
+                if match and match[1] == token:
+                    fields = _mio_upgrade_fields(
+                        list(iter_statements(block)),
+                        fields if key == "override_trait" else None,
+                    )
+        return fields
+
+    def _check_mio_upgrade_affordability(
+        self, body: str, rel: str, body_offset: int, *, overrides_only: bool = False
+    ) -> None:
+        clean = blank_quoted_strings(body)
+        start = clean.find("{") + 1
+        org = clean[start:-1]
+        pattern = _MIO_OVERRIDE_RE if overrides_only else _MIO_TRAIT_BLOCK_RE
+        line = body_offset + clean.count("\n", 0, start) + 1
+        previous = 0
+        for match, open_idx, close_idx in iter_direct_child_blocks(org, pattern):
+            statements = list(iter_statements(org[open_idx + 1 : close_idx]))
+            token = next(
+                (value for key, value, _ in statements if key == "token"), None
+            )
+            if not token:
+                continue
+            inherited = (
+                self._included_mio_upgrade_fields(org, token)
+                if match[1] == "override_trait"
+                else None
+            )
+            fields = _mio_upgrade_fields(statements, inherited)
+            line += org.count("\n", previous, match.start())
+            previous = match.start()
+            self._check_mio_upgrade_fields(token, fields, rel, line)
+
+    def _check_mio_upgrade_fields(
+        self, token: str, fields: dict[str, str], rel: str, line: int
+    ) -> None:
+        available = fields.get("available", "")
+        ai_weight = fields.get("ai_will_do", "")
+        payments = list(_mio_upgrade_payments(fields.get("on_complete", "")))
+        if not payments:
+            if _MIO_GUARD_CALL_RE.search(available) or _MIO_GUARD_CALL_RE.search(
+                ai_weight
+            ):
+                self.add_error(
+                    "mio-upgrade-payment",
+                    f"{token} guards an upgrade with no MIO payment",
+                    rel,
+                    line,
+                )
+            return
+        misplaced = next((effect for effect, direct in payments if not direct), None)
+        if misplaced:
+            problem = (
+                f"{misplaced} bypasses the standard MIO payment effects"
+                if misplaced not in _MIO_PAYMENT_EFFECTS
+                else f"{misplaced} must run unconditionally in MIO scope"
+            )
+            self.add_error(
+                "mio-upgrade-payment-scope",
+                f"{token}: {problem}",
+                rel,
+                line,
+            )
+            return
+        sequence = tuple(effect for effect, _ in payments)
+        guard = _MIO_PAYMENT_GUARDS.get(sequence)
+        if not guard:
+            self.add_error(
+                "mio-upgrade-payment",
+                f"{token} has no matching affordability trigger for these payments in order: {', '.join(sequence)}",
+                rel,
+                line,
+            )
+            return
+        if (guard, "=", "yes", None) not in iter_statement_ops(available):
+            self.add_error(
+                "mio-upgrade-available",
+                f"{token}: available must require {guard} = yes in MIO scope",
+                rel,
+                line,
+            )
+        if not _mio_ai_weight_guard(ai_weight, guard):
+            self.add_error(
+                "mio-upgrade-ai-weight",
+                f"{token}: ai_will_do must set factor = 0 whenever {guard} = no in MIO scope, after base and add operations",
                 rel,
                 line,
             )

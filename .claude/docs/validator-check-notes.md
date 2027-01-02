@@ -759,8 +759,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_math_expressions.py
 
-- `math-sibling-operator`, `math-from-read` (ERROR). The traps are in
-  `hoi4-data-structures.md`. Plain `set_temp_variable = { x = FROM.y }` copies are valid.
+- `math-sibling-operator`, `math-from-read`, `math-limit-trigger` (ERROR). The traps are
+  in `hoi4-data-structures.md`. Plain `set_temp_variable = { x = FROM.y }` copies are
+  valid. Only expressions in variable effects are scanned, not `check_expr`.
 - `math-divisor-zero` (WARNING): the inferred range of a `divide` operand in a
   variable expression includes zero, not necessarily a runtime failure. The scan
   follows nested operands, ordered `min`, `max`, `clamp`, addition, subtraction
@@ -827,6 +828,13 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - Gates: org-id format, `allowed = { original_tag = TAG }`, non-empty `on_complete`,
   initial-trait naming, and trait-grid x above 9. Negative x is the standard
   first column. `generic_` orgs and `generic_` initial traits are exempt.
+- `mio-upgrade-payment-scope` (ERROR) catches payments that
+  change scope, run conditionally, or bypass the standard MIO payment effects.
+  `mio-upgrade-payment` catches guards without a payment and unsupported payment
+  sequences. `mio-upgrade-available` and `mio-upgrade-ai-weight` require the guard
+  for the ordered charges in both `available` and a zero-weight modifier after
+  any `base` or `add` operations. The check reads effective payment and guard
+  blocks through `include` and `override_trait`.
 - `initial-trait-missing` (ERROR): neither the org nor its `include` chain has an
   `initial_trait`. The AI crashes the game when it rates such an org as a designer. An
   unknown or circular `include` supplies none, and `delete_included_values` can remove
@@ -844,9 +852,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   trait's required parents and `any_parent` alternatives. The check follows
   `include` and `add_trait` across files and prunes supersets. Missing or
   ambiguous tokens, cycles, counted parents, removals, overrides and searches
-  exceeding 64 builds are unknown, not conflicts. A staged base change rechecks
-  only reachability in unchanged derived organizations. A direct geometry error
+  exceeding 64 builds are unknown, not conflicts. A direct geometry error
   suppresses a second warning for the same exclusive parents.
+- A staged base change rechecks trait reachability and overridden payment and
+  affordability blocks in unchanged derived organizations.
 - Localisation (ERROR): `header-text-not-tokenized` (a literal quoted `tree_header_text`
   is printed verbatim and cannot be translated), `header-text-loc-missing`,
   `trait-loc-missing`. Key resolution mirrors the engine: `TAG_<key>` wins, else the
@@ -1449,11 +1458,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 - `validate_standardization.py` is manual. It runs the standardizers in memory and
   reports rewrite drift as warnings at the first changed line, with file totals.
-  Pass `--all --kind focus --no-color` for all focus files. Failed standardizers,
-  unstable rewrites, and unexpected focus-content changes are errors. The content
-  check allows documented formatter normalizations and does not inspect properties
-  outside focus blocks or prove gameplay correctness. `--strict` fails on errors,
-  not the existing drift backlog.
+  Pass `--all --kind focus --no-color` for all focus files or `--kind decision` for
+  decisions and categories. Failed standardizers, unstable rewrites, and unsafe
+  focus or decision content changes are errors. The focus check allows documented
+  normalizations inside focus blocks. The decision check compares script tokens
+  and comments in order across the whole file. `--strict` fails on errors.
 - `validate_unused_textures.py` is a manual-stage hook. CI cannot run it.
   A reference with a directory must match a file by full path. A bare filename, as
   entity `.gfx` files and meshes write, matches any file of that name under `gfx/`.
